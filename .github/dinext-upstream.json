@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "upstream": "frappe/helpdesk",
+  "selected_tag": "v15.2.1",
+  "selected_commit": "48396784495fb0ae83849d96effb72403f2daa5d",
+  "integration_branch": "dinext/main/version-15",
+  "automatic_sync": false
+}

@@ -1,0 +1,7 @@
+{
+  "app": "helpdesk",
+  "package_dir": "helpdesk",
+  "mode": "repository",
+  "gitflow": false,
+  "frontend_tests": false
+}

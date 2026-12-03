@@ -1,0 +1,97 @@
+name: Dinext acceptance
+on:
+  pull_request:
+  push:
+    tags: ['dinext/**']
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: helpdesk-acceptance-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  release-context:
+    name: Tag source context
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Verify native tag context
+        run: test "$GITHUB_REF" = "refs/tags/$GITHUB_REF_NAME"
+
+  verify:
+    name: Upgrade from HRMS ${{ matrix.previous_hrms }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python: '3.11'
+            previous_hrms: '15.59.2'
+            previous_hrms_sha: 2ffc5aa37c1c9b5e3dc6f19bcd51c4c6f2c4fca5
+          - python: '3.12'
+            previous_hrms: '15.64.5'
+            previous_hrms_sha: b8cdb4431d6322477c4ed7c04d164fe00972298a
+    services:
+      mariadb:
+        image: mariadb:10.6
+        env:
+          MYSQL_ROOT_PASSWORD: ci
+          MYSQL_ROOT_HOST: '%'
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -pci"
+          --health-interval=10s --health-timeout=5s --health-retries=12
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+    env:
+      FRAPPE_SHA: e54dfb4a05a6200c607e658f1b12774db9477e0f
+      ERPNEXT_SHA: 90aa68293f6e7abfed212c419c7440a27f2e76e1
+      HRMS_SHA: 1236505692f27c2a854a2af1173325f3657bea3b
+      TELEPHONY_SHA: 99c0c3b2cbd70246ed33295ebe8548e2ddded17d
+      HRMS_BEFORE_SHA: ${{ matrix.previous_hrms_sha }}
+      CI: 'true'
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.15.0'
+      - name: Install Bench and build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mariadb-client libmariadb-dev libmariadb-dev-compat \
+            libxml2-dev libxslt1-dev libffi-dev libjpeg-dev zlib1g-dev redis-tools
+          python -m pip install frappe-bench==5.31.0
+          npm install --global yarn@1.22.22
+      - name: Verify installation and HRMS upgrade
+        run: python3 .github/ci/accept_helpdesk.py
+      - name: Upload verified tests and pinned sources
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: helpdesk-compatibility-hrms-${{ matrix.previous_hrms }}
+          path: ${{ runner.temp }}/helpdesk-acceptance
+          if-no-files-found: error
+          retention-days: 14
+
+  compatibility:
+    name: Compatibility acceptance
+    needs: verify
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require both upgrade paths to pass
+        env:
+          RESULT: ${{ needs.verify.result }}
+        run: test "$RESULT" = success
