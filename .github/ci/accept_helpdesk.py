@@ -91,7 +91,7 @@ def main():
     if json.loads(pong) != "pong":
         raise RuntimeError(f"Unexpected ping response: {pong}")
 
-    site_command("set-config", "allow_tests", "true", "--parse")
+    site_command("set-config", "allow_tests", "True", "--parse")
     site_command("run-tests", "--app", "helpdesk", "--junit-xml-output", report_dir / "helpdesk.xml")
     for doctype, report in (("Leave Application", "leave-application.xml"),
                            ("Leave Ledger Entry", "leave-ledger.xml")):
