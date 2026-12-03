@@ -2,6 +2,8 @@ name: Dinext acceptance
 on:
   workflow_call:
   workflow_dispatch:
+  push:
+    tags: ['dinext/**']
 permissions:
   contents: read
 concurrency:
@@ -9,6 +11,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  release-context:
+    name: Tag source context
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Verify native tag context
+        run: |
+          test "$GITHUB_REF_TYPE" = tag
+          test "$GITHUB_REF" = "refs/tags/$GITHUB_REF_NAME"
+
   verify:
     name: Upgrade from HRMS ${{ matrix.previous_hrms }}
     runs-on: ubuntu-24.04

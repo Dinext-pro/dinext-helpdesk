@@ -33,4 +33,5 @@ jobs:
       frontend_tests: false
   acceptance:
     name: Acceptance
+    if: github.event_name != 'push' || github.ref_type != 'tag'
     uses: ./.github/workflows/dinext-acceptance.yml
