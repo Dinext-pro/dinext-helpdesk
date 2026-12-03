@@ -44,6 +44,7 @@ def main():
         "hrms_before": os.environ["HRMS_BEFORE_SHA"],
         "hrms_after": os.environ["HRMS_SHA"],
         "telephony": os.environ["TELEPHONY_SHA"],
+        "payments_for_hrms_tests": os.environ["PAYMENTS_SHA"],
     }
     sources = temporary / "inputs"
     sources.mkdir()
@@ -93,6 +94,12 @@ def main():
 
     site_command("set-config", "allow_tests", "True", "--parse")
     site_command("run-tests", "--app", "helpdesk", "--junit-xml-output", report_dir / "helpdesk.xml")
+
+    # HRMS test fixtures follow an ERPNext link to Payment Gateway.
+    payments_source = fetch("frappe/payments", pins["payments_for_hrms_tests"], sources / "payments")
+    run("bench", "get-app", "--skip-assets", "payments", payments_source, cwd=bench)
+    site_command("install-app", "payments")
+    run(bench / "env/bin/python", "-m", "pip", "check")
     for doctype, report in (("Leave Application", "leave-application.xml"),
                            ("Leave Ledger Entry", "leave-ledger.xml")):
         site_command("run-tests", "--app", "hrms", "--doctype", doctype,

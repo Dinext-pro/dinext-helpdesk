@@ -41,6 +41,7 @@ jobs:
       ERPNEXT_SHA: 90aa68293f6e7abfed212c419c7440a27f2e76e1
       HRMS_SHA: 1236505692f27c2a854a2af1173325f3657bea3b
       TELEPHONY_SHA: 99c0c3b2cbd70246ed33295ebe8548e2ddded17d
+      PAYMENTS_SHA: 5e4913f9793bd00928c1a1a962a7b3fd22f5003f
       HRMS_BEFORE_SHA: ${{ matrix.previous_hrms_sha }}
       PIP_CONSTRAINT: ${{ github.workspace }}/.github/ci/constraints.txt
       UV_CONSTRAINT: ${{ github.workspace }}/.github/ci/constraints.txt
