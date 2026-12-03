@@ -1,0 +1,2 @@
+# Frappe 15.123.1 requires this series across separate Bench installs.
+python-dateutil~=2.9.0

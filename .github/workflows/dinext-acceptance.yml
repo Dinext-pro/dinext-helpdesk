@@ -1,14 +1,13 @@
 name: Dinext acceptance
 on:
-  pull_request:
-  push:
-    tags: ['dinext/**']
   workflow_call:
   workflow_dispatch:
+  push:
+    tags: ['dinext/**']
 permissions:
   contents: read
 concurrency:
-  group: helpdesk-acceptance-${{ github.event_name }}-${{ github.ref }}
+  group: helpdesk-acceptance-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -19,7 +18,9 @@ jobs:
     timeout-minutes: 2
     steps:
       - name: Verify native tag context
-        run: test "$GITHUB_REF" = "refs/tags/$GITHUB_REF_NAME"
+        run: |
+          test "$GITHUB_REF_TYPE" = tag
+          test "$GITHUB_REF" = "refs/tags/$GITHUB_REF_NAME"
 
   verify:
     name: Upgrade from HRMS ${{ matrix.previous_hrms }}
@@ -53,7 +54,10 @@ jobs:
       ERPNEXT_SHA: 90aa68293f6e7abfed212c419c7440a27f2e76e1
       HRMS_SHA: 1236505692f27c2a854a2af1173325f3657bea3b
       TELEPHONY_SHA: 99c0c3b2cbd70246ed33295ebe8548e2ddded17d
+      PAYMENTS_SHA: 5e4913f9793bd00928c1a1a962a7b3fd22f5003f
       HRMS_BEFORE_SHA: ${{ matrix.previous_hrms_sha }}
+      PIP_CONSTRAINT: ${{ github.workspace }}/.github/ci/constraints.txt
+      UV_CONSTRAINT: ${{ github.workspace }}/.github/ci/constraints.txt
       CI: 'true'
       NODE_OPTIONS: --max-old-space-size=4096
     steps:

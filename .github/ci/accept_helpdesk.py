@@ -44,6 +44,7 @@ def main():
         "hrms_before": os.environ["HRMS_BEFORE_SHA"],
         "hrms_after": os.environ["HRMS_SHA"],
         "telephony": os.environ["TELEPHONY_SHA"],
+        "payments_for_hrms_tests": os.environ["PAYMENTS_SHA"],
     }
     sources = temporary / "inputs"
     sources.mkdir()
@@ -69,11 +70,14 @@ def main():
     site_command("install-app", "erpnext")
     site_command("install-app", "hrms")
 
+    # Bench may regenerate local Yarn files while installing the starting version.
+    # Stage the target checkout separately and leave those changes in the CI snapshot.
+    upgraded_hrms = fetch("Dinext-pro/hrms", pins["hrms_after"], sources / "hrms-upgrade")
     hrms_checkout = bench / "apps/hrms"
-    run("git", "fetch", "--no-tags", "--depth", "1", "https://github.com/Dinext-pro/hrms.git",
-        pins["hrms_after"], cwd=hrms_checkout)
-    run("git", "checkout", "--detach", pins["hrms_after"], cwd=hrms_checkout)
+    hrms_checkout.rename(temporary / "hrms-before-upgrade")
+    upgraded_hrms.rename(hrms_checkout)
     run(bench / "env/bin/python", "-m", "pip", "install", "--no-deps", "-e", hrms_checkout)
+    run("yarn", "install", "--check-files", cwd=hrms_checkout)
     site_command("migrate")
 
     run("bench", "get-app", "--skip-assets", "telephony", telephony_source, cwd=bench)
@@ -88,8 +92,14 @@ def main():
     if json.loads(pong) != "pong":
         raise RuntimeError(f"Unexpected ping response: {pong}")
 
-    site_command("set-config", "allow_tests", "true", "--parse")
+    site_command("set-config", "allow_tests", "True", "--parse")
     site_command("run-tests", "--app", "helpdesk", "--junit-xml-output", report_dir / "helpdesk.xml")
+
+    # HRMS test fixtures follow an ERPNext link to Payment Gateway.
+    payments_source = fetch("frappe/payments", pins["payments_for_hrms_tests"], sources / "payments")
+    run("bench", "get-app", "--skip-assets", "payments", payments_source, cwd=bench)
+    site_command("install-app", "payments")
+    run(bench / "env/bin/python", "-m", "pip", "check")
     for doctype, report in (("Leave Application", "leave-application.xml"),
                            ("Leave Ledger Entry", "leave-ledger.xml")):
         site_command("run-tests", "--app", "hrms", "--doctype", doctype,
