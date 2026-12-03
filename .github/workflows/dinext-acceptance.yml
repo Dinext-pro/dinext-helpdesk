@@ -54,6 +54,8 @@ jobs:
       HRMS_SHA: 1236505692f27c2a854a2af1173325f3657bea3b
       TELEPHONY_SHA: 99c0c3b2cbd70246ed33295ebe8548e2ddded17d
       HRMS_BEFORE_SHA: ${{ matrix.previous_hrms_sha }}
+      PIP_CONSTRAINT: ${{ github.workspace }}/.github/ci/constraints.txt
+      UV_CONSTRAINT: ${{ github.workspace }}/.github/ci/constraints.txt
       CI: 'true'
       NODE_OPTIONS: --max-old-space-size=4096
     steps:
