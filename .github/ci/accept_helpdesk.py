@@ -69,11 +69,14 @@ def main():
     site_command("install-app", "erpnext")
     site_command("install-app", "hrms")
 
+    # Bench may regenerate local Yarn files while installing the starting version.
+    # Stage the target checkout separately and leave those changes in the CI snapshot.
+    upgraded_hrms = fetch("Dinext-pro/hrms", pins["hrms_after"], sources / "hrms-upgrade")
     hrms_checkout = bench / "apps/hrms"
-    run("git", "fetch", "--no-tags", "--depth", "1", "https://github.com/Dinext-pro/hrms.git",
-        pins["hrms_after"], cwd=hrms_checkout)
-    run("git", "checkout", "--detach", pins["hrms_after"], cwd=hrms_checkout)
+    hrms_checkout.rename(temporary / "hrms-before-upgrade")
+    upgraded_hrms.rename(hrms_checkout)
     run(bench / "env/bin/python", "-m", "pip", "install", "--no-deps", "-e", hrms_checkout)
+    run("yarn", "install", "--check-files", cwd=hrms_checkout)
     site_command("migrate")
 
     run("bench", "get-app", "--skip-assets", "telephony", telephony_source, cwd=bench)
