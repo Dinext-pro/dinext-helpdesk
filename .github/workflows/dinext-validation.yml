@@ -31,3 +31,6 @@ jobs:
       support_ref: main
       mode: repository
       frontend_tests: false
+  acceptance:
+    name: Acceptance
+    uses: ./.github/workflows/dinext-acceptance.yml
