@@ -13,7 +13,7 @@ describe("Russian customer portal", () => {
     cy.contains("button", "Свернуть").should("be.visible");
     cy.contains("Обращение о доступе к личному кабинету").should("be.visible");
     cy.contains("button", "Фильтр").should("be.visible");
-    cy.contains("button", "Обновить").should("be.visible");
+    cy.get('button[aria-label="Обновить"]').should("be.visible");
     cy.contains("button", /Показать больше|Загрузить ещё/).should("be.visible");
     cy.contains("#app", "Средний").should("be.visible");
     cy.contains("#app", "Закрыт").should("be.visible");
