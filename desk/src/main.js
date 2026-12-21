@@ -2,6 +2,7 @@ import { createApp, h } from "vue";
 import {
   Badge,
   Button,
+  dayjs,
   Dialog,
   ErrorMessage,
   FormControl,
@@ -12,6 +13,7 @@ import {
   toast,
   Tooltip,
 } from "frappe-ui";
+import "dayjs/locale/ru";
 import { createPinia } from "pinia";
 import App from "./App.vue";
 import { spritePlugin } from "frappe-ui/experimental";
@@ -84,6 +86,13 @@ for (const c in globalComponents) {
 app.config.globalProperties.$dialog = createDialog;
 
 let socket;
+function mount() {
+  dayjs.locale(document.documentElement.lang.toLowerCase());
+  socket = initSocket();
+  app.config.globalProperties.$socket = socket;
+  app.mount("#app");
+}
+
 if (import.meta.env.DEV) {
   frappeRequest({
     url: "/api/method/helpdesk.www.helpdesk.index.get_context_for_dev",
@@ -93,12 +102,8 @@ if (import.meta.env.DEV) {
     }
     if (window.dir) document.documentElement.dir = window.dir;
     if (window.lang) document.documentElement.lang = window.lang;
-    socket = initSocket();
-    app.config.globalProperties.$socket = socket;
-    app.mount("#app");
+    mount();
   });
 } else {
-  socket = initSocket();
-  app.config.globalProperties.$socket = socket;
-  app.mount("#app");
+  mount();
 }

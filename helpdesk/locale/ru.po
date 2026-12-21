@@ -18,6 +18,18 @@ msgstr ""
 "X-Crowdin-File-ID: 118\n"
 "Language: ru_RU\n"
 
+#: desk/src/pages/knowledge-base/KnowledgeBaseCustomer.vue
+msgid "Ask a question..."
+msgstr "Задайте вопрос…"
+
+#: desk/src/pages/ticket/TicketCustomerTemplateFields.vue
+msgid "Expected First Response"
+msgstr "Ожидаемый срок первого ответа"
+
+#: desk/src/pages/ticket/TicketCustomerTemplateFields.vue
+msgid "Expected Resolution"
+msgstr "Ожидаемый срок решения"
+
 #: desk/src/components/CommentBox.vue:14
 msgid " commented"
 msgstr ""

@@ -60,6 +60,7 @@ jobs:
       UV_CONSTRAINT: ${{ github.workspace }}/.github/ci/constraints.txt
       CI: 'true'
       NODE_OPTIONS: --max-old-space-size=4096
+      RUN_CYPRESS: ${{ matrix.python == '3.11' && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -99,3 +100,16 @@ jobs:
         env:
           RESULT: ${{ needs.verify.result }}
         run: test "$RESULT" = success
+
+  cypress:
+    name: Cypress acceptance
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: helpdesk-compatibility-hrms-15.59.2
+          path: results
+      - name: Require both customer localization tests
+        run: test -s results/cypress-localization.xml
