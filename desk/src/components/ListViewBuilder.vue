@@ -142,6 +142,16 @@
           @update:model-value="(count) => handlePageLength(count)"
         />
       </template>
+      <template #right>
+        <div class="flex items-center gap-3 text-base text-ink-gray-5">
+          <Button
+            v-if="list.data.row_count < list.data.total_count"
+            :label="__('Load More')"
+            @click="handlePageLength(defaultParams.page_length_count, true)"
+          />
+          <span>{{ list.data.row_count }} {{ __("of") }} {{ list.data.total_count }}</span>
+        </div>
+      </template>
     </ListFooter>
   </div>
   <!-- Empty State -->

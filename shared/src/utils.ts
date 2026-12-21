@@ -100,17 +100,25 @@ export function twoUnitDuration(milliseconds: number): string {
   const seconds = duration.seconds();
 
   if (years > 0) {
-    return `${years}y ${months}mo`;
+    return `${durationUnit(years, "year", "y")} ${durationUnit(months, "month", "mo")}`;
   } else if (months > 0) {
-    return `${months}mo ${days}d`;
+    return `${durationUnit(months, "month", "mo")} ${durationUnit(days, "day", "d")}`;
   } else if (days > 0) {
-    return `${days}d ${hours}h`;
+    return `${durationUnit(days, "day", "d")} ${durationUnit(hours, "hour", "h")}`;
   } else if (hours > 0) {
-    return `${hours}h ${minutes}m`;
+    return `${durationUnit(hours, "hour", "h")} ${durationUnit(minutes, "minute", "m")}`;
   } else if (minutes > 0) {
-    return seconds > 0 ? `${minutes}m ${seconds}s` : `${minutes}m`;
+    const label = durationUnit(minutes, "minute", "m");
+    return seconds > 0 ? `${label} ${durationUnit(seconds, "second", "s")}` : label;
   }
-  return `${seconds}s`;
+  return durationUnit(seconds, "second", "s");
+}
+
+function durationUnit(value: number, unit: string, englishSuffix: string): string {
+  if (dayjs.locale() === "ru") {
+    return new Intl.NumberFormat("ru", { style: "unit", unit, unitDisplay: "short" }).format(value);
+  }
+  return `${value}${englishSuffix}`;
 }
 
 export function isContentEmpty(content: string) {
@@ -146,24 +154,25 @@ export function shortDuration(target: string): string {
   const seconds = Math.abs(dayjsLocal(target).diff(dayjsLocal(), "second"));
   if (seconds >= YEAR) {
     const years = Math.floor(seconds / YEAR);
-    return `${years} ${years === 1 ? "year" : "years"}`;
+    return durationUnit(years, "year", years === 1 ? " year" : " years");
   }
   if (seconds >= MONTH) {
     const months = Math.floor(seconds / MONTH);
-    return `${months} ${months === 1 ? "month" : "months"}`;
+    return durationUnit(months, "month", months === 1 ? " month" : " months");
   }
   if (seconds >= DAY) {
     const days = Math.floor(seconds / DAY);
     const hours = Math.floor((seconds % DAY) / HOUR);
-    const dayLabel = `${days} ${days === 1 ? "day" : "days"}`;
-    return hours ? `${dayLabel} ${hours}h` : dayLabel;
+    const dayLabel = durationUnit(days, "day", days === 1 ? " day" : " days");
+    return hours ? `${dayLabel} ${durationUnit(hours, "hour", "h")}` : dayLabel;
   }
   if (seconds >= HOUR) {
     const hours = Math.floor(seconds / HOUR);
     const minutes = Math.floor((seconds % HOUR) / MINUTE);
-    return minutes ? `${hours}h ${minutes}m` : `${hours}h`;
+    const hourLabel = durationUnit(hours, "hour", "h");
+    return minutes ? `${hourLabel} ${durationUnit(minutes, "minute", "m")}` : hourLabel;
   }
-  return `${Math.floor(seconds / MINUTE)}m`;
+  return durationUnit(Math.floor(seconds / MINUTE), "minute", "m");
 }
 
 /**

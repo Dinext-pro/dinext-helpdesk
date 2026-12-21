@@ -5,6 +5,8 @@ from pathlib import Path
 from xml.etree import ElementTree
 import subprocess
 import sys
+import time
+from urllib.request import urlopen
 
 
 workspace = Path(os.environ["GITHUB_WORKSPACE"])
@@ -34,6 +36,43 @@ def fetch(repo, commit, directory):
 
 def site_command(*args):
     run("bench", "--site", site, *args, cwd=bench)
+
+
+def check_customer_localization():
+    site_command("compile-po-to-mo", "--app", "helpdesk", "--locale", "ru")
+    site_command("clear-cache")
+    sid = subprocess.check_output(
+        [bench / "env/bin/python", workspace / ".github/ci/seed_customer_localization.py", site],
+        cwd=bench / "sites", text=True,
+    ).splitlines()[-1]
+    env = dict(os.environ, CYPRESS_HELPDESK_SESSION=sid,
+               HELPDESK_CYPRESS_REPORT=str(report_dir / "cypress-localization.xml"))
+    with (report_dir / "cypress-server.log").open("wb") as log:
+        process = subprocess.Popen(["bench", "--site", site, "serve", "--port", "8000", "--noreload"],
+                                   cwd=bench, stdout=log, stderr=subprocess.STDOUT)
+        try:
+            for _ in range(45):
+                if process.poll() is not None:
+                    raise RuntimeError("Helpdesk test server stopped")
+                try:
+                    with urlopen("http://localhost:8000/api/method/ping", timeout=2) as response:
+                        if json.load(response).get("message") == "pong":
+                            break
+                except OSError:
+                    pass
+                time.sleep(1)
+            else:
+                raise RuntimeError("Helpdesk test server did not start")
+            subprocess.run(["npx", "--yes", "--package=cypress@13.17.0", "cypress", "run",
+                            "--project", workspace], env=env, cwd=workspace, timeout=600, check=True)
+        finally:
+            process.terminate()
+            process.wait(timeout=20)
+    cases = ElementTree.parse(report_dir / "cypress-localization.xml").findall(".//testcase")
+    if len(cases) != 2 or any(
+        case.find(status) is not None for case in cases for status in ("failure", "error", "skipped")
+    ):
+        raise RuntimeError("Both localization tests must pass")
 
 
 def main():
@@ -111,6 +150,9 @@ def main():
             raise RuntimeError(f"No executed tests in {report}")
         if any(case.find("failure") is not None or case.find("error") is not None for case in cases):
             raise RuntimeError(f"Test failures in {report}")
+
+    if os.environ.get("RUN_CYPRESS") == "true":
+        check_customer_localization()
 
     versions = subprocess.check_output(["bench", "version"], cwd=bench, text=True)
     for app, expected_version in {"frappe": "15.123.1", "erpnext": "15.123.1",
