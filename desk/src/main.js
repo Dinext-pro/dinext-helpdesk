@@ -13,7 +13,7 @@ import {
   toast,
   Tooltip,
 } from "frappe-ui";
-import "dayjs/locale/ru";
+import "dayjs/esm/locale/ru";
 import { createPinia } from "pinia";
 import App from "./App.vue";
 import { spritePlugin } from "frappe-ui/experimental";

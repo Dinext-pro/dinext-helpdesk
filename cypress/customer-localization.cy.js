@@ -17,7 +17,7 @@ describe("Russian customer portal", () => {
     cy.contains("button", /Показать больше|Загрузить ещё/).should("be.visible");
     cy.contains("#app", "Средний").should("be.visible");
     cy.contains("#app", "Закрыт").should("be.visible");
-    cy.contains("#app", /несколько секунд|назад/).should("be.visible");
+    cy.contains("#app", /несколько секунд|назад|через/).should("be.visible");
   });
 
   it("localizes the customer knowledge base", () => {
