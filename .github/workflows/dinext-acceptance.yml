@@ -137,7 +137,7 @@ jobs:
     name: Compatibility acceptance
     needs: verify
     if: always()
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
       - name: Require both upgrade paths to pass

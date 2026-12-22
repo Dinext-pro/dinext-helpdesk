@@ -101,6 +101,7 @@ def prepare_or_restore(group, sources, pins, version):
     if group == "prepare":
         install_original_site(sources, pins)
         verify_original_version(version)
+        run("bench", "build", "--apps", "frappe,erpnext", cwd=bench)
         site_command("backup")
         backups = list((bench / "sites" / site / "private/backups").glob("*-database.sql.gz"))
         if len(backups) != 1:
@@ -108,6 +109,7 @@ def prepare_or_restore(group, sources, pins, version):
         backups[0].replace(snapshot)
         metadata.write_text(json.dumps(recipe))
         shutil.rmtree(sources)
+        shutil.rmtree("/tmp/ci-package-downloads", ignore_errors=True)
         return
     if json.loads(metadata.read_text()) != recipe:
         raise RuntimeError("The prepared Helpdesk Bench has different upgrade inputs")
@@ -167,7 +169,10 @@ def main():
     site_command("install-app", "helpdesk")
     site_command("migrate")
     run(bench / "env/bin/python", "-m", "pip", "check")
-    run("bench", "build", cwd=bench)
+    if operation == "test":
+        run("bench", "build", "--apps", "hrms,telephony,helpdesk", cwd=bench)
+    else:
+        run("bench", "build", cwd=bench)
     pong = subprocess.check_output(["bench", "--site", site, "execute", "frappe.ping"], cwd=bench, text=True)
     if json.loads(pong) != "pong":
         raise RuntimeError(f"Unexpected ping response: {pong}")
