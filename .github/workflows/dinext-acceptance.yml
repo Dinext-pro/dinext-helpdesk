@@ -23,19 +23,23 @@ jobs:
           test "$GITHUB_REF" = "refs/tags/$GITHUB_REF_NAME"
 
   verify:
-    name: Upgrade from HRMS ${{ matrix.previous_hrms }}
+    name: Upgrade from HRMS ${{ matrix.previous.version }} (${{ matrix.group }})
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: read
     strategy:
       fail-fast: false
       matrix:
-        include:
+        group: [tickets, other, hrms]
+        previous:
           - python: '3.11'
-            previous_hrms: '15.59.2'
-            previous_hrms_sha: 2ffc5aa37c1c9b5e3dc6f19bcd51c4c6f2c4fca5
+            version: '15.59.2'
+            sha: 2ffc5aa37c1c9b5e3dc6f19bcd51c4c6f2c4fca5
           - python: '3.12'
-            previous_hrms: '15.64.5'
-            previous_hrms_sha: b8cdb4431d6322477c4ed7c04d164fe00972298a
+            version: '15.64.5'
+            sha: b8cdb4431d6322477c4ed7c04d164fe00972298a
     services:
       mariadb:
         image: mariadb:10.6
@@ -55,22 +59,41 @@ jobs:
       HRMS_SHA: 1236505692f27c2a854a2af1173325f3657bea3b
       TELEPHONY_SHA: 99c0c3b2cbd70246ed33295ebe8548e2ddded17d
       PAYMENTS_SHA: 5e4913f9793bd00928c1a1a962a7b3fd22f5003f
-      HRMS_BEFORE_SHA: ${{ matrix.previous_hrms_sha }}
+      HRMS_BEFORE_SHA: ${{ matrix.previous.sha }}
+      HRMS_BEFORE_VERSION: ${{ matrix.previous.version }}
+      HELPDESK_COMPATIBILITY_GROUP: ${{ matrix.group }}
       PIP_CONSTRAINT: ${{ github.workspace }}/.github/ci/constraints.txt
       UV_CONSTRAINT: ${{ github.workspace }}/.github/ci/constraints.txt
       CI: 'true'
+      DINEXT_DEPLOY_ENABLED: 'false'
       NODE_OPTIONS: --max-old-space-size=4096
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - name: Select the verified starting Bench
+        id: image
+        if: >-
+          github.event_name == 'pull_request' && github.base_ref == 'dinext/main/version-15' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          (vars.DINEXT_HELPDESK_CI_ENABLED == 'true' ||
+           format('{0}', github.event.pull_request.number) == vars.DINEXT_HELPDESK_CI_PILOT_PR)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DINEXT_HELPDESK_CI_IMAGES: ${{ vars.DINEXT_HELPDESK_CI_IMAGES }}
+        run: |
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin || true
+          python3 .github/ci/helpdesk_snapshot.py select . "$HRMS_BEFORE_VERSION" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        if: steps.image.outputs.image == ''
         with:
-          python-version: ${{ matrix.python }}
+          python-version: ${{ matrix.previous.python }}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        if: steps.image.outputs.image == ''
         with:
           node-version: '24.15.0'
       - name: Install Bench and build dependencies
+        if: steps.image.outputs.image == ''
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq mariadb-client libmariadb-dev libmariadb-dev-compat \
@@ -78,24 +101,69 @@ jobs:
           python -m pip install frappe-bench==5.31.0
           npm install --global yarn@1.22.22
       - name: Verify installation and HRMS upgrade
+        if: steps.image.outputs.image == ''
         run: python3 .github/ci/accept_helpdesk.py
+      - name: Perform the real HRMS upgrade and Helpdesk checks on the verified Bench
+        if: steps.image.outputs.image != ''
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+        run: |
+          reports="$RUNNER_TEMP/helpdesk-prepared"
+          mkdir -p "$reports"
+          status=0
+          docker run --rm --network host --env NODE_OPTIONS --env HELPDESK_COMPATIBILITY_GROUP \
+            --env FRAPPE_SHA --env ERPNEXT_SHA --env HRMS_SHA --env TELEPHONY_SHA --env PAYMENTS_SHA \
+            --env HRMS_BEFORE_SHA --env HRMS_BEFORE_VERSION --env RUNNER_TEMP=/reports \
+            --env GITHUB_WORKSPACE=/source --env HELPDESK_BENCH_WORK=/home/frappe/helpdesk-ci \
+            --env HELPDESK_SNAPSHOT_OPERATION=test --env PIP_CONSTRAINT=/source/.github/ci/constraints.txt \
+            --env UV_CONSTRAINT=/source/.github/ci/constraints.txt \
+            --volume "$GITHUB_WORKSPACE:/source:ro" --volume "$reports:/reports" \
+            "$IMAGE" python /source/.github/ci/accept_helpdesk.py || status=$?
+          if test -d "$reports/helpdesk-acceptance"; then
+            mv "$reports/helpdesk-acceptance" "$RUNNER_TEMP/"
+          fi
+          exit "$status"
       - name: Upload verified tests and pinned sources
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: helpdesk-compatibility-hrms-${{ matrix.previous_hrms }}
+          name: helpdesk-evidence-hrms-${{ matrix.previous.version }}-${{ matrix.group }}
           path: ${{ runner.temp }}/helpdesk-acceptance
           if-no-files-found: error
           retention-days: 14
+          overwrite: true
 
   compatibility:
     name: Compatibility acceptance
     needs: verify
     if: always()
-    runs-on: ubuntu-24.04
-    timeout-minutes: 2
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
     steps:
       - name: Require both upgrade paths to pass
         env:
           RESULT: ${{ needs.verify.result }}
         run: test "$RESULT" = success
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: helpdesk-evidence-hrms-*
+          path: ${{ runner.temp }}/helpdesk-evidence
+      - name: Verify and collect both complete compatibility reports
+        run: python3 .github/ci/helpdesk_evidence.py "$RUNNER_TEMP/helpdesk-evidence" "$RUNNER_TEMP/helpdesk-complete" "$(git rev-parse HEAD)"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: helpdesk-compatibility-hrms-15.59.2
+          path: ${{ runner.temp }}/helpdesk-complete/15.59.2
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: helpdesk-compatibility-hrms-15.64.5
+          path: ${{ runner.temp }}/helpdesk-complete/15.64.5
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true

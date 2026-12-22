@@ -34,4 +34,7 @@ jobs:
   acceptance:
     name: Acceptance
     if: github.event_name != 'push' || github.ref_type != 'tag'
+    permissions:
+      contents: read
+      packages: read
     uses: ./.github/workflows/dinext-acceptance.yml
