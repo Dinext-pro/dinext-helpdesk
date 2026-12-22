@@ -1,0 +1,110 @@
+name: Prepare Helpdesk upgrade images
+
+on:
+  push:
+    branches: ['dinext/feature/helpdesk-ci-image-bootstrap']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: helpdesk-ci-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  prepare:
+    name: Prepare and restore the HRMS ${{ matrix.previous.version }} starting site
+    if: github.repository == 'Dinext-pro/dinext-helpdesk' && github.ref == 'refs/heads/dinext/feature/helpdesk-ci-image-bootstrap' && github.actor_id == '132717451'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        previous:
+          - python: '3.11'
+            version: '15.59.2'
+            sha: 2ffc5aa37c1c9b5e3dc6f19bcd51c4c6f2c4fca5
+          - python: '3.12'
+            version: '15.64.5'
+            sha: b8cdb4431d6322477c4ed7c04d164fe00972298a
+    services:
+      mariadb:
+        image: mariadb:10.6
+        env:
+          MYSQL_ROOT_PASSWORD: ci
+          MYSQL_ROOT_HOST: '%'
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -h localhost -pci" --health-interval=10s --health-timeout=5s --health-retries=12
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+    env:
+      PYTHON_VERSION: ${{ matrix.previous.python }}
+      NODE_VERSION: '24.15.0'
+      FRAPPE_SHA: e54dfb4a05a6200c607e658f1b12774db9477e0f
+      ERPNEXT_SHA: 90aa68293f6e7abfed212c419c7440a27f2e76e1
+      HRMS_SHA: 1236505692f27c2a854a2af1173325f3657bea3b
+      TELEPHONY_SHA: 99c0c3b2cbd70246ed33295ebe8548e2ddded17d
+      PAYMENTS_SHA: 5e4913f9793bd00928c1a1a962a7b3fd22f5003f
+      HRMS_BEFORE_SHA: ${{ matrix.previous.sha }}
+      HRMS_BEFORE_VERSION: ${{ matrix.previous.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: Dinext-pro/dinext-common
+          ref: 6bfac99263af1a2c8ebcd4c37f179bd49ea58fdc
+          path: shared-ci
+          persist-credentials: false
+          sparse-checkout: .github/ci
+      - name: Verify preparation and restoration of the original HRMS database
+        run: |
+          set -euo pipefail
+          image="ghcr.io/dinext-pro/dinext-helpdesk-ci-bench:hrms-${HRMS_BEFORE_VERSION}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          key=$(python3 .github/ci/helpdesk_snapshot.py key .)
+          docker build --build-arg PYTHON_VERSION="$PYTHON_VERSION" --build-arg NODE_VERSION="$NODE_VERSION" \
+            --file shared-ci/.github/ci/common-bench.Dockerfile --tag helpdesk-ci-toolchain shared-ci/.github/ci
+          options=(--network host --env FRAPPE_SHA --env ERPNEXT_SHA --env HRMS_SHA --env TELEPHONY_SHA --env PAYMENTS_SHA
+            --env HRMS_BEFORE_SHA --env HRMS_BEFORE_VERSION --env RUNNER_TEMP=/tmp
+            --env GITHUB_WORKSPACE=/source --env HELPDESK_BENCH_WORK=/home/frappe/helpdesk-ci
+            --env PIP_CONSTRAINT=/source/.github/ci/constraints.txt --env UV_CONSTRAINT=/source/.github/ci/constraints.txt
+            --volume "$GITHUB_WORKSPACE:/source:ro")
+          container=$(docker create "${options[@]}" --env HELPDESK_SNAPSHOT_OPERATION=prepare helpdesk-ci-toolchain \
+            bash -ec 'mkdir -p "$HELPDESK_BENCH_WORK"; exec python /source/.github/ci/accept_helpdesk.py')
+          trap 'docker rm "$container" >/dev/null' EXIT
+          docker start --attach "$container"
+          test "$(docker inspect --format '{{.State.ExitCode}}' "$container")" = 0
+          docker commit --change 'LABEL org.opencontainers.image.source=https://github.com/Dinext-pro/dinext-helpdesk' \
+            --change "LABEL org.dinext.ci.key=$key org.dinext.ci.hrms=$HRMS_BEFORE_VERSION" "$container" "$image"
+          docker run --rm "${options[@]}" --env HELPDESK_SNAPSHOT_OPERATION=restore \
+            "$image" python /source/.github/ci/accept_helpdesk.py
+          {
+            echo "HELPDESK_IMAGE=$image"
+            echo "HELPDESK_KEY=$key"
+          } >> "$GITHUB_ENV"
+      - name: Publish the verified upgrade image by digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$HELPDESK_IMAGE" || docker push "$HELPDESK_IMAGE"
+          reference=$(docker image inspect "$HELPDESK_IMAGE" --format '{{range .RepoDigests}}{{println .}}{{end}}' \
+            | grep -E '^ghcr\.io/dinext-pro/dinext-helpdesk-ci-bench@sha256:[a-f0-9]{64}$')
+          python3 - "$HELPDESK_KEY" "$HRMS_BEFORE_VERSION" "$reference" > "$RUNNER_TEMP/helpdesk-image.json" <<'PYTHON'
+          import json
+          import sys
+
+          print(json.dumps({"key": sys.argv[1], "version": sys.argv[2], "image": sys.argv[3]}))
+          PYTHON
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: helpdesk-image-hrms-${{ matrix.previous.version }}
+          path: ${{ runner.temp }}/helpdesk-image.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
