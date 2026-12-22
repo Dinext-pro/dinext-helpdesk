@@ -7,16 +7,19 @@ import frappe
 from frappe import test_runner
 
 
+TEST_GROUPS = {"test_hd_ticket.py": "tickets", "test_erpnext_hd_settings.py": "hrms"}
+
+
 def main():
     site, group, report = sys.argv[1:]
-    if group not in {"tickets", "other"}:
+    if group not in {"tickets", "other", "hrms"}:
         raise SystemExit("Unknown Helpdesk test group")
     original = test_runner._add_test
 
     def add_selected(app, path, filename, verbose, test_suite=None):
         module_suite = TestSuite()
         original(app, path, filename, verbose, module_suite)
-        if (filename == "test_hd_ticket.py") == (group == "tickets"):
+        if TEST_GROUPS.get(filename, "other") == group:
             test_suite.addTest(module_suite)
 
     frappe.init(site)
