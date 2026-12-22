@@ -72,7 +72,7 @@ def install_original_site(sources, pins):
     hrms_source = fetch("Dinext-pro/hrms", pins["hrms_before"], sources / "hrms")
     run("bench", "init", bench, "--frappe-path", frappe_source,
         "--frappe-branch", "dinext-ci-input", "--skip-assets",
-        "--skip-redis-config-generation", "--python", sys.executable, cwd=work)
+        "--skip-redis-config-generation", "--no-backups", "--python", sys.executable, cwd=work)
     common_config = bench / "sites/common_site_config.json"
     values = json.loads(common_config.read_text())
     values.update(db_host="127.0.0.1", db_port=3306, redis_cache="redis://127.0.0.1:6379/0",
