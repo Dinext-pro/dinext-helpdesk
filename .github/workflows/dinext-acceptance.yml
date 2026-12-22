@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [tickets, other]
+        group: [tickets, other, hrms]
         previous:
           - python: '3.11'
             version: '15.59.2'

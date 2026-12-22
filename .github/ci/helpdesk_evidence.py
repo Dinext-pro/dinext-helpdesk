@@ -23,14 +23,14 @@ def read_report(path):
 def assemble(input_dir, output_dir, revision):
     for version in UPGRADES:
         prefix = input_dir / f"helpdesk-evidence-hrms-{version}"
-        main = Path(f"{prefix}-other")
+        main = Path(f"{prefix}-hrms")
         environment = json.loads((main / "environment.json").read_text())
         if environment["helpdesk"] != revision:
             raise ValueError(f"HRMS {version} evidence is from a different revision")
         expected = {key: environment[key] for key in ("input_shas", "helpdesk", "python", "node")}
         combined = ET.Element("testsuites")
         found = set()
-        for group in ("tickets", "other"):
+        for group in ("tickets", "other", "hrms"):
             part = Path(f"{prefix}-{group}")
             details = json.loads((part / "environment.json").read_text())
             if any(details[key] != value for key, value in expected.items()):

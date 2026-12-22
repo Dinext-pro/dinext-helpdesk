@@ -122,7 +122,7 @@ def prepare_or_restore(group, sources, pins, version):
 
 def main():
     group = os.getenv("HELPDESK_COMPATIBILITY_GROUP", "all")
-    if group not in {"all", "tickets", "other"}:
+    if group not in {"all", "tickets", "other", "hrms"}:
         raise ValueError(f"Unknown Helpdesk compatibility group: {group}")
     pins = {
         "frappe": os.environ["FRAPPE_SHA"],
@@ -174,7 +174,7 @@ def main():
 
     site_command("set-config", "allow_tests", "True", "--parse")
     reports = [helpdesk_tests(group)]
-    if group in {"all", "other"}:
+    if group in {"all", "hrms"}:
         # Use the fixtures created by Frappe's Helpdesk test runner before testing HRMS.
         reports.extend(hrms_tests(sources, pins["payments_for_hrms_tests"]))
 
