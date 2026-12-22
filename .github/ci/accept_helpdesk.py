@@ -63,7 +63,7 @@ def hrms_tests(source, pin):
 
 def main():
     group = os.getenv("HELPDESK_COMPATIBILITY_GROUP", "all")
-    if group not in {"all", "tickets", "other", "hrms"}:
+    if group not in {"all", "tickets", "other"}:
         raise ValueError(f"Unknown Helpdesk compatibility group: {group}")
     report_dir.mkdir()
     pins = {
@@ -121,12 +121,9 @@ def main():
         raise RuntimeError(f"Unexpected ping response: {pong}")
 
     site_command("set-config", "allow_tests", "True", "--parse")
-    reports = []
-    if group != "hrms":
-        reports.append(helpdesk_tests(group))
-    else:
-        site_command("execute", "helpdesk.test_utils.before_tests")
-    if group in {"all", "hrms"}:
+    reports = [helpdesk_tests(group)]
+    if group in {"all", "other"}:
+        # Use the fixtures created by Frappe's Helpdesk test runner before testing HRMS.
         reports.extend(hrms_tests(sources, pins["payments_for_hrms_tests"]))
 
     for report in reports:

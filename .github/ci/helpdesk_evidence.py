@@ -23,8 +23,8 @@ def read_report(path):
 def assemble(input_dir, output_dir, revision):
     for version in UPGRADES:
         prefix = input_dir / f"helpdesk-evidence-hrms-{version}"
-        hrms = Path(f"{prefix}-hrms")
-        environment = json.loads((hrms / "environment.json").read_text())
+        main = Path(f"{prefix}-other")
+        environment = json.loads((main / "environment.json").read_text())
         if environment["helpdesk"] != revision:
             raise ValueError(f"HRMS {version} evidence is from a different revision")
         expected = {key: environment[key] for key in ("input_shas", "helpdesk", "python", "node")}
@@ -46,9 +46,9 @@ def assemble(input_dir, output_dir, revision):
         output.mkdir(parents=True)
         ET.ElementTree(combined).write(output / "helpdesk.xml", encoding="utf-8", xml_declaration=True)
         for report in ("leave-application.xml", "leave-ledger.xml"):
-            read_report(hrms / report)
-            shutil.copyfile(hrms / report, output / report)
-        shutil.copyfile(hrms / "environment.json", output / "environment.json")
+            read_report(main / report)
+            shutil.copyfile(main / report, output / report)
+        shutil.copyfile(main / "environment.json", output / "environment.json")
 
 
 if __name__ == "__main__":
