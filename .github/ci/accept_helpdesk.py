@@ -36,7 +36,35 @@ def site_command(*args):
     run("bench", "--site", site, *args, cwd=bench)
 
 
+def helpdesk_tests(group):
+    report = report_dir / "helpdesk.xml"
+    if group == "all":
+        site_command("run-tests", "--app", "helpdesk", "--junit-xml-output", report)
+    else:
+        run(bench / "env/bin/python", workspace / ".github/ci/helpdesk_test_group.py", site, group, report,
+            cwd=bench / "sites")
+    return report.name
+
+
+def hrms_tests(source, pin):
+    # HRMS test fixtures follow an ERPNext link to Payment Gateway.
+    payments = fetch("frappe/payments", pin, source / "payments")
+    run("bench", "get-app", "--skip-assets", "payments", payments, cwd=bench)
+    site_command("install-app", "payments")
+    run(bench / "env/bin/python", "-m", "pip", "check")
+    reports = []
+    for doctype, report in (("Leave Application", "leave-application.xml"),
+                           ("Leave Ledger Entry", "leave-ledger.xml")):
+        site_command("run-tests", "--app", "hrms", "--doctype", doctype,
+                     "--junit-xml-output", report_dir / report)
+        reports.append(report)
+    return reports
+
+
 def main():
+    group = os.getenv("HELPDESK_COMPATIBILITY_GROUP", "all")
+    if group not in {"all", "tickets", "other", "hrms"}:
+        raise ValueError(f"Unknown Helpdesk compatibility group: {group}")
     report_dir.mkdir()
     pins = {
         "frappe": os.environ["FRAPPE_SHA"],
@@ -87,25 +115,20 @@ def main():
     site_command("install-app", "helpdesk")
     site_command("migrate")
     run(bench / "env/bin/python", "-m", "pip", "check")
-    run("bench", "build", cwd=bench)
+    if group in {"all", "hrms"}:
+        run("bench", "build", cwd=bench)
     pong = subprocess.check_output(["bench", "--site", site, "execute", "frappe.ping"], cwd=bench, text=True)
     if json.loads(pong) != "pong":
         raise RuntimeError(f"Unexpected ping response: {pong}")
 
     site_command("set-config", "allow_tests", "True", "--parse")
-    site_command("run-tests", "--app", "helpdesk", "--junit-xml-output", report_dir / "helpdesk.xml")
+    reports = []
+    if group != "hrms":
+        reports.append(helpdesk_tests(group))
+    if group in {"all", "hrms"}:
+        reports.extend(hrms_tests(sources, pins["payments_for_hrms_tests"]))
 
-    # HRMS test fixtures follow an ERPNext link to Payment Gateway.
-    payments_source = fetch("frappe/payments", pins["payments_for_hrms_tests"], sources / "payments")
-    run("bench", "get-app", "--skip-assets", "payments", payments_source, cwd=bench)
-    site_command("install-app", "payments")
-    run(bench / "env/bin/python", "-m", "pip", "check")
-    for doctype, report in (("Leave Application", "leave-application.xml"),
-                           ("Leave Ledger Entry", "leave-ledger.xml")):
-        site_command("run-tests", "--app", "hrms", "--doctype", doctype,
-                     "--junit-xml-output", report_dir / report)
-
-    for report in ("helpdesk.xml", "leave-application.xml", "leave-ledger.xml"):
+    for report in reports:
         cases = ElementTree.parse(report_dir / report).findall(".//testcase")
         if not any(case.find("skipped") is None for case in cases):
             raise RuntimeError(f"No executed tests in {report}")
