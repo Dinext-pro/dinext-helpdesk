@@ -2,14 +2,18 @@
 import json
 import os
 from pathlib import Path
+import shutil
 from xml.etree import ElementTree
 import subprocess
 import sys
 
+from helpdesk_snapshot import key
+
 
 workspace = Path(os.environ["GITHUB_WORKSPACE"])
 temporary = Path(os.environ["RUNNER_TEMP"])
-bench = temporary / "helpdesk-bench"
+work = Path(os.environ.get("HELPDESK_BENCH_WORK", temporary))
+bench = work / "helpdesk-bench"
 report_dir = temporary / "helpdesk-acceptance"
 site = "helpdesk.test"
 site_admin_password = "ci-admin"
@@ -61,11 +65,65 @@ def hrms_tests(source, pin):
     return reports
 
 
+def install_original_site(sources, pins):
+    sources.mkdir()
+    frappe_source = fetch("Dinext-pro/dinext_platform", pins["frappe"], sources / "frappe")
+    erpnext_source = fetch("Dinext-pro/dinext_erp", pins["erpnext"], sources / "erpnext")
+    hrms_source = fetch("Dinext-pro/hrms", pins["hrms_before"], sources / "hrms")
+    run("bench", "init", bench, "--frappe-path", frappe_source,
+        "--frappe-branch", "dinext-ci-input", "--skip-assets",
+        "--skip-redis-config-generation", "--python", sys.executable, cwd=work)
+    common_config = bench / "sites/common_site_config.json"
+    values = json.loads(common_config.read_text())
+    values.update(db_host="127.0.0.1", db_port=3306, redis_cache="redis://127.0.0.1:6379/0",
+                  redis_queue="redis://127.0.0.1:6379/1", redis_socketio="redis://127.0.0.1:6379/2",
+                  mute_emails=True, pause_scheduler=1)
+    common_config.write_text(json.dumps(values))
+    run("bench", "get-app", "--skip-assets", "erpnext", erpnext_source, cwd=bench)
+    run("bench", "get-app", "--skip-assets", "hrms", hrms_source, cwd=bench)
+    run("bench", "new-site", site, "--db-host", "127.0.0.1", "--no-mariadb-socket",
+        "--mariadb-root-password", "ci", "--admin-password", site_admin_password, "--set-default", cwd=bench)
+    site_command("install-app", "erpnext")
+    site_command("install-app", "hrms")
+
+
+def verify_original_version(expected):
+    versions = subprocess.check_output(["bench", "version"], cwd=bench, text=True)
+    if not any(line.split()[:2] == ["hrms", expected] for line in versions.splitlines()):
+        raise RuntimeError(f"Missing starting HRMS version {expected}")
+
+
+def prepare_or_restore(group, sources, pins, version):
+    revisions = {"frappe": pins["frappe"], "erpnext": pins["erpnext"], "hrms": pins["hrms_before"]}
+    recipe = {"key": key(workspace), "revisions": revisions, "version": version}
+    metadata = work / "legacy-profile.json"
+    snapshot = work / "legacy-database.sql.gz"
+    if group == "prepare":
+        install_original_site(sources, pins)
+        verify_original_version(version)
+        site_command("backup")
+        backups = list((bench / "sites" / site / "private/backups").glob("*-database.sql.gz"))
+        if len(backups) != 1:
+            raise RuntimeError("Expected one clean HRMS database backup")
+        backups[0].replace(snapshot)
+        metadata.write_text(json.dumps(recipe))
+        shutil.rmtree(sources)
+        return
+    if json.loads(metadata.read_text()) != recipe:
+        raise RuntimeError("The prepared Helpdesk Bench has different upgrade inputs")
+    for app, revision in revisions.items():
+        actual = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=bench / "apps" / app, text=True).strip()
+        if actual != revision:
+            raise RuntimeError(f"The prepared Helpdesk Bench starts at a different {app} revision")
+    site_command("restore", snapshot, "--db-root-password", "ci", "--force")
+    verify_original_version(version)
+    sources.mkdir()
+
+
 def main():
     group = os.getenv("HELPDESK_COMPATIBILITY_GROUP", "all")
     if group not in {"all", "tickets", "other"}:
         raise ValueError(f"Unknown Helpdesk compatibility group: {group}")
-    report_dir.mkdir()
     pins = {
         "frappe": os.environ["FRAPPE_SHA"],
         "erpnext": os.environ["ERPNEXT_SHA"],
@@ -74,40 +132,34 @@ def main():
         "telephony": os.environ["TELEPHONY_SHA"],
         "payments_for_hrms_tests": os.environ["PAYMENTS_SHA"],
     }
-    sources = temporary / "inputs"
-    sources.mkdir()
-    frappe_source = fetch("Dinext-pro/dinext_platform", pins["frappe"], sources / "frappe")
-    erpnext_source = fetch("Dinext-pro/dinext_erp", pins["erpnext"], sources / "erpnext")
-    hrms_source = fetch("Dinext-pro/hrms", pins["hrms_before"], sources / "hrms")
-    telephony_source = fetch("Dinext-pro/telephony", pins["telephony"], sources / "telephony")
-    run("bench", "init", bench, "--frappe-path", frappe_source,
-        "--frappe-branch", "dinext-ci-input", "--skip-assets",
-        "--skip-redis-config-generation", "--python", sys.executable, cwd=temporary)
-    common_config = bench / "sites/common_site_config.json"
-    values = json.loads(common_config.read_text())
-    values.update(db_host="127.0.0.1", db_port=3306, redis_cache="redis://127.0.0.1:6379/0",
-                  redis_queue="redis://127.0.0.1:6379/1", redis_socketio="redis://127.0.0.1:6379/2",
-                  mute_emails=True, pause_scheduler=1)
-    common_config.write_text(json.dumps(values))
+    sources = work / "inputs"
+    operation = os.getenv("HELPDESK_SNAPSHOT_OPERATION", "")
+    version = os.environ["HRMS_BEFORE_VERSION"]
     run("mariadb", "-h", "127.0.0.1", "-uroot", "-pci", "-e",
         "SET GLOBAL character_set_server='utf8mb4'; SET GLOBAL collation_server='utf8mb4_unicode_ci';")
-    run("bench", "get-app", "--skip-assets", "erpnext", erpnext_source, cwd=bench)
-    run("bench", "get-app", "--skip-assets", "hrms", hrms_source, cwd=bench)
-    run("bench", "new-site", site, "--db-host", "127.0.0.1", "--no-mariadb-socket",
-        "--mariadb-root-password", "ci", "--admin-password", site_admin_password, "--set-default", cwd=bench)
-    site_command("install-app", "erpnext")
-    site_command("install-app", "hrms")
+    if operation:
+        if (operation not in {"prepare", "restore", "test"} or os.environ.get("CI") != "true"
+                or os.environ.get("DINEXT_DEPLOY_ENABLED") != "false"):
+            raise RuntimeError("Helpdesk snapshots require disposable CI")
+        prepare_or_restore(operation, sources, pins, version)
+        if operation in {"prepare", "restore"}:
+            return
+    else:
+        install_original_site(sources, pins)
+        verify_original_version(version)
+    report_dir.mkdir()
 
     # Bench may regenerate local Yarn files while installing the starting version.
     # Stage the target checkout separately and leave those changes in the CI snapshot.
     upgraded_hrms = fetch("Dinext-pro/hrms", pins["hrms_after"], sources / "hrms-upgrade")
     hrms_checkout = bench / "apps/hrms"
-    hrms_checkout.rename(temporary / "hrms-before-upgrade")
+    hrms_checkout.rename(work / "hrms-before-upgrade")
     upgraded_hrms.rename(hrms_checkout)
     run(bench / "env/bin/python", "-m", "pip", "install", "--no-deps", "-e", hrms_checkout)
     run("yarn", "install", "--check-files", cwd=hrms_checkout)
     site_command("migrate")
 
+    telephony_source = fetch("Dinext-pro/telephony", pins["telephony"], sources / "telephony")
     run("bench", "get-app", "--skip-assets", "telephony", telephony_source, cwd=bench)
     run("bench", "get-app", "--skip-assets", "helpdesk", workspace, cwd=bench)
     run("bench", "setup", "requirements", "--dev", cwd=bench)
