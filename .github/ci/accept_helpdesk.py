@@ -153,8 +153,8 @@ def main():
     # Stage the target checkout separately and leave those changes in the CI snapshot.
     upgraded_hrms = fetch("Dinext-pro/hrms", pins["hrms_after"], sources / "hrms-upgrade")
     hrms_checkout = bench / "apps/hrms"
-    hrms_checkout.rename(work / "hrms-before-upgrade")
-    upgraded_hrms.rename(hrms_checkout)
+    shutil.move(hrms_checkout, work / "hrms-before-upgrade")
+    shutil.move(upgraded_hrms, hrms_checkout)
     run(bench / "env/bin/python", "-m", "pip", "install", "--no-deps", "-e", hrms_checkout)
     run("yarn", "install", "--check-files", cwd=hrms_checkout)
     site_command("migrate")
