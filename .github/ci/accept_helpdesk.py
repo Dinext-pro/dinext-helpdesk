@@ -115,8 +115,7 @@ def main():
     site_command("install-app", "helpdesk")
     site_command("migrate")
     run(bench / "env/bin/python", "-m", "pip", "check")
-    if group in {"all", "hrms"}:
-        run("bench", "build", cwd=bench)
+    run("bench", "build", cwd=bench)
     pong = subprocess.check_output(["bench", "--site", site, "execute", "frappe.ping"], cwd=bench, text=True)
     if json.loads(pong) != "pong":
         raise RuntimeError(f"Unexpected ping response: {pong}")
@@ -125,6 +124,8 @@ def main():
     reports = []
     if group != "hrms":
         reports.append(helpdesk_tests(group))
+    else:
+        site_command("execute", "helpdesk.test_utils.before_tests")
     if group in {"all", "hrms"}:
         reports.extend(hrms_tests(sources, pins["payments_for_hrms_tests"]))
 
