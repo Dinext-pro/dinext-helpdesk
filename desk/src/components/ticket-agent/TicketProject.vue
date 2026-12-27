@@ -123,6 +123,12 @@
         </ul>
       </template>
     </details>
+    <a
+      v-if="details.data.can_create_task"
+      data-testid="create-issue-task"
+      class="block text-sm underline"
+      :href="'/app/dinext?dinext_task_from_ticket=' + encodeURIComponent(props.ticket)"
+    >{{ __("Create Task") }}</a>
     <details v-if="details.data.tasks?.length">
       <summary class="cursor-pointer">
         {{ __("Tasks") }} ({{ details.data.tasks.length }})
