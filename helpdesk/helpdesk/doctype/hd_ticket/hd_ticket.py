@@ -1509,6 +1509,8 @@ def remove_guest_ticket_creation_permission():
 
 
 def close_tickets_after_n_days():
+    for handler in frappe.get_hooks("hd_daily_close"):
+        frappe.get_attr(handler)()
     if frappe.db.get_single_value("HD Settings", "auto_close_tickets") == 0:
         return
 
@@ -1545,6 +1547,8 @@ def close_tickets_after_n_days():
 
     # cant do set_value because SLA will not be applied as setting directly to db and doc is not running.
     for ticket in tickets_to_close:
+        if any(frappe.get_attr(check)(ticket) for check in frappe.get_hooks("hd_managed_closure")):
+            continue
         doc = frappe.get_doc("HD Ticket", ticket)
         doc.status = "Closed"
         doc.flags.ignore_validate = True
