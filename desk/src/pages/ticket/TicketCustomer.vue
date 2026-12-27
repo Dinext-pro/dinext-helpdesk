@@ -143,7 +143,7 @@ import {
   provide,
   ref,
 } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { ITicket } from "./symbols";
 import TicketConversation from "./TicketConversation.vue";
 import TicketCustomerTemplateFields from "./TicketCustomerTemplateFields.vue";
@@ -156,6 +156,7 @@ interface P {
   ticketId: string;
 }
 const router = useRouter();
+const route = useRoute();
 const props = defineProps<P>();
 
 const { getStatus } = useTicketStatusStore();
@@ -381,7 +382,10 @@ const setValue = createResource({
 });
 
 const breadcrumbs = computed(() => {
-  let items = [{ label: __("Tickets"), route: { name: "TicketsCustomer" } }];
+  const query = route.query.dinext_form ? {
+    dinext_form: route.query.dinext_form, issue_search: route.query.issue_search,
+  } : undefined;
+  let items = [{ label: __("Tickets"), route: { name: "TicketsCustomer", ...(query && { query }) } }];
   items.push({
     label: ticket.data?.subject,
     route: { name: "TicketCustomer" },

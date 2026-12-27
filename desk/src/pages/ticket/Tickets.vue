@@ -2,7 +2,11 @@
   <div>
     <LayoutHeader>
       <template #left-header>
+        <span v-if="issueRoute" class="font-medium">
+          {{ listViewRef?.list?.data?.portal_title || __("Tickets") }}
+        </span>
         <ViewBreadcrumbs
+          v-else
           :label="__('Tickets')"
           :route-name="isCustomerPortal ? 'TicketsCustomer' : 'TicketsAgent'"
           :options="dropdownOptions"
@@ -12,8 +16,10 @@
       </template>
       <template #right-header>
         <RouterLink
+          v-if="!issueRoute || listViewRef?.list?.data?.can_create"
           class="inline-flex"
-          :to="{ name: isCustomerPortal ? 'TicketNew' : 'TicketAgentNew' }"
+          :to="{ name: isCustomerPortal ? 'TicketNew' : 'TicketAgentNew', query: issueQuery }"
+          data-testid="ticket-create"
         >
           <Button
             class="rtl:flex-row-reverse"
@@ -28,7 +34,14 @@
         </RouterLink>
       </template>
     </LayoutHeader>
+    <form v-if="issueRoute" class="mx-4 mt-3 flex gap-2 sm:mx-5" @submit.prevent="search">
+      <input v-model="searchText" name="issue_search" type="search" maxlength="140"
+        class="form-input min-w-0 grow rounded border-outline-gray-2 text-sm"
+        :aria-label="__('Search')" :placeholder="__('Subject or ticket number')" />
+      <Button type="submit" :label="__('Search')" />
+    </form>
     <ListViewBuilder
+      :key="JSON.stringify(issueQuery)"
       ref="listViewRef"
       :options="options"
       @row-click="
@@ -36,6 +49,7 @@
           $router.push({
             name: isCustomerPortal ? 'TicketCustomer' : 'TicketAgent',
             params: { ticketId: row },
+            query: issueQuery,
           })
       "
     />
@@ -89,11 +103,25 @@ import { __ } from "@/translation";
 import { View } from "@/types";
 import { isCustomerPortal, shortDuration } from "@/utils";
 import { Badge, dayjsLocal, Tooltip, usePageMeta } from "frappe-ui";
-import { computed, h, onMounted, onUnmounted, reactive, ref } from "vue";
+import { computed, h, onMounted, onUnmounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 const router = useRouter();
 const route = useRoute();
+const issueRoute = computed(() =>
+  isCustomerPortal.value && typeof route.query.dinext_form === "string"
+    ? route.query.dinext_form : ""
+);
+const term = computed(() => String(route.query.issue_search || ""));
+const searchText = ref(term.value);
+watch(term, value => { searchText.value = value; });
+const issueQuery = computed(() => issueRoute.value
+  ? { dinext_form: issueRoute.value, issue_search: term.value }
+  : undefined
+);
+function search() {
+  router.replace({ query: { ...route.query, issue_search: searchText.value.trim() || undefined } });
+}
 
 const {
   getCurrentUserViews,
@@ -170,6 +198,11 @@ const selectBannerActions = [
 
 const options = computed(() => ({
   doctype: "HD Ticket",
+  ...(issueRoute.value ? {
+    listMethod: "dinext_projects.helpdesk_migration.portal.list_data",
+    listParams: { route: issueRoute.value, text: term.value },
+    rowQuery: issueQuery.value,
+  } : {}),
   columnConfig: {
     subject: {
       custom: ({ row, item }) => {
@@ -180,7 +213,7 @@ const options = computed(() => ({
           {
             class: ["truncate flex-1", !isSeen && "font-semibold"],
           },
-          item
+          issueRoute.value && row.issue_key ? row.issue_key + " · " + item : item
         );
       },
     },
@@ -221,8 +254,8 @@ const options = computed(() => ({
     },
   },
   isCustomerPortal: isCustomerPortal.value,
-  selectable: true,
-  showSelectBanner: true,
+  selectable: !issueRoute.value,
+  showSelectBanner: !issueRoute.value,
   selectBannerActions,
   emptyState: {
     title: __("No tickets found"),

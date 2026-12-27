@@ -67,7 +67,7 @@
       getRowRoute: (row) => ({
         name: options.rowRoute?.name,
         params: { [options.rowRoute?.prop]: row.name },
-        query: { view: route.query?.view },
+        query: { view: route.query?.view, ...options.rowQuery },
       }),
       emptyState,
     }"
@@ -216,6 +216,9 @@ interface P {
   options: {
     doctype: string;
     defaultFilters?: Record<string, any>;
+    listMethod?: string;
+    listParams?: Record<string, string>;
+    rowQuery?: Record<string, string>;
     columnConfig?: Record<string, any>;
     emptyState?: {
       // type of a h componnt
@@ -388,6 +391,7 @@ const pageLengthCount = useStorage(
 );
 
 const defaultParams = reactive({
+  ...options.value.listParams,
   doctype: options.value.doctype,
   filters: {},
   default_filters: options.value.defaultFilters,
@@ -408,7 +412,7 @@ const emptyState = computed(() => {
 const isViewUpdated = ref(false);
 
 const list = createResource({
-  url: "helpdesk.api.doc.get_list_data",
+  url: options.value.listMethod || "helpdesk.api.doc.get_list_data",
   params: defaultParams,
   transform: (data) => {
     data.columns.forEach((column) => {

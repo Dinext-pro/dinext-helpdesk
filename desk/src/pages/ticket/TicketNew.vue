@@ -342,6 +342,7 @@ const ticket = createResource({
   onSuccess: (data) => {
     router.push({
       name: isCustomerPortal.value ? "TicketCustomer" : "TicketAgent",
+      query: issueRoute ? { dinext_form: issueRoute } : undefined,
       params: {
         ticketId: data.name,
       },
@@ -366,6 +367,7 @@ const breadcrumbs = computed(() => {
       label: __("Tickets"),
       route: {
         name: isCustomerPortal.value ? "TicketsCustomer" : "TicketsAgent",
+        query: issueRoute ? { dinext_form: issueRoute } : undefined,
       },
     },
     {
