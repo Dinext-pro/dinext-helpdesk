@@ -5,6 +5,19 @@ from helpdesk.utils import agent_only, is_admin
 
 
 @frappe.whitelist()
+def timesheet_reminder(ticket: str):
+    providers = frappe.get_hooks("hd_ticket_timesheet_reminder")
+    if not providers:
+        return
+    doc = frappe.get_doc("HD Ticket", ticket)
+    doc.check_permission("read")
+    for provider in providers:
+        summary = frappe.get_attr(provider)(doc)
+        if summary:
+            return summary
+
+
+@frappe.whitelist()
 @agent_only
 def project_context(ticket: str):
     providers = frappe.get_hooks("hd_ticket_project_context")
