@@ -102,6 +102,27 @@
         {{ __("Could not load development activity") }}
       </p>
       <template v-else-if="git.data">
+        <dl v-if="git.data.summary" class="space-y-1" data-testid="ticket-git-summary">
+          <div class="flex justify-between gap-2">
+            <dt>{{ __("Development status") }}</dt>
+            <dd>{{ git.data.summary.development_status_label }}</dd>
+          </div>
+          <div v-if="git.data.summary.last_pipeline_status" class="flex justify-between gap-2">
+            <dt>{{ __("Pipeline") }}</dt>
+            <dd>{{ __(git.data.summary.last_pipeline_status) }}</dd>
+          </div>
+          <div v-if="git.data.summary.last_deployment_status" class="flex justify-between gap-2">
+            <dt>{{ __("Deployment") }}</dt>
+            <dd>{{ __(git.data.summary.last_deployment_status) }}</dd>
+          </div>
+          <div v-for="badge in git.data.summary.discrepancy_badges" :key="badge.code">
+            <dt class="sr-only">{{ __("Discrepancy") }}</dt>
+            <dd class="text-ink-amber-7">{{ __(badge.label) }}</dd>
+          </div>
+        </dl>
+        <Button v-if="git.data.can_create_branch" :label="__('Create Branch')"
+          @click="branchDialog = true" />
+        <p v-else-if="git.data.branch_error" class="text-ink-gray-6">{{ git.data.branch_error }}</p>
         <p v-if="!artifacts.length">{{ git.data.empty_state_message }}</p>
         <ul class="max-h-56 overflow-y-auto">
           <li v-for="row in artifacts" :key="row.name" class="mt-2 break-words">
@@ -121,6 +142,8 @@
         </ul>
       </template>
     </details>
+    <TicketGitBranch v-if="branchDialog && git.data" v-model="branchDialog"
+      :ticket="ticket" :panel="git.data" @created="loadGit" />
     <a
       v-if="details.data.can_create_task"
       data-testid="create-issue-task"
@@ -147,9 +170,10 @@
 </template>
 
 <script setup lang="ts">
-import { createResource } from "frappe-ui";
+import { Button, createResource } from "frappe-ui";
 import TicketEstimates from "./TicketEstimates.vue";
 import TicketIssueDetails from "./TicketIssueDetails.vue";
+import TicketGitBranch from "./TicketGitBranch.vue";
 import { computed, ref, watch } from "vue";
 import { __ } from "@/translation.ts";
 
@@ -212,9 +236,13 @@ function saveWork(event: Event, previous: string) {
 const git = createResource({
   url: "dinext_git.api.development_panel.get_panel",
 });
+const branchDialog = ref(false);
+function loadGit() {
+  return git.fetch({ doctype: "HD Ticket", name: props.ticket }).catch(() => {});
+}
 function openGit(event: Event) {
   if ((event.target as HTMLDetailsElement).open && !git.loading)
-    git.fetch({ doctype: "HD Ticket", name: props.ticket }).catch(() => {});
+    loadGit();
 }
 const artifacts = computed(() =>
   Object.values<any>(git.data?.grouped_artifacts || {}).flatMap((group) =>
