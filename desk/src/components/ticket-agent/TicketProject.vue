@@ -145,6 +145,14 @@
     <TicketGitBranch v-if="branchDialog && git.data" v-model="branchDialog"
       :ticket="ticket" :panel="git.data" @created="loadGit" />
     <a
+      v-if="details.data.can_plan_workload"
+      data-testid="ticket-plan-workload"
+      class="block text-sm underline"
+      :href="'/app/dinext?dinext_workload_from_ticket=' + encodeURIComponent(ticket)"
+      target="_blank"
+      rel="noopener noreferrer"
+    >{{ __("Plan workload") }}</a>
+    <a
       v-if="details.data.can_create_task"
       data-testid="create-issue-task"
       class="block text-sm underline"
