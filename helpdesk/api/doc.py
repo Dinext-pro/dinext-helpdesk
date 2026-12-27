@@ -458,6 +458,34 @@ def get_visible_custom_fields() -> list[str]:
     )
 
 
+@frappe.whitelist()
+def get_saved_views(filters=None, limit_start: int = 0, limit_page_length: int = 1000):
+    """Saved views are optional for users granted access to individual tickets."""
+    if not frappe.has_permission("HD View", "read"):
+        return []
+    from frappe.client import get_list
+
+    return get_list("HD View", fields=["*"], filters=filters, limit_start=max(0, limit_start),
+                    limit_page_length=min(1000, max(1, limit_page_length)))
+
+
+@frappe.whitelist()
+def get_ticket_status_labels():
+    """Use ordinary status access, or label only tickets already visible to a shared reader."""
+    doctype = "HD Ticket Status"
+    fields = ["name", "label_agent", "label_customer", "order", "different_view", "category", "color", "enabled"]
+    order_by = "`tabHD Ticket Status`.`order` asc"
+    if frappe.has_permission(doctype, "read"):
+        return frappe.get_list(doctype, fields=fields, order_by=order_by, limit_page_length=1000)
+    try:
+        names = frappe.get_list("HD Ticket", pluck="status", distinct=True, limit_page_length=0)
+    except frappe.PermissionError:
+        return []
+    if not names:
+        return []
+    return frappe.get_all(doctype, filters={"name": ["in", names]}, fields=fields, order_by=order_by)
+
+
 def default_view_exists(doctype):
     return frappe.db.exists(
         "HD View",

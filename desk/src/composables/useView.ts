@@ -28,6 +28,7 @@ const debouncedSetValue = useDebounceFn(
 
 export const views = createListResource({
   doctype: "HD View",
+  url: "helpdesk.api.doc.get_saved_views",
   fields: ["*"],
   transform: (data: any) => {
     data.forEach((view: View) => {
