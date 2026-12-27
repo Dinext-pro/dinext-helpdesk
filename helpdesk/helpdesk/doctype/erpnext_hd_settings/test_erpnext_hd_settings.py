@@ -19,11 +19,16 @@ class IntegrationTestERPNextHDSettings(FrappeTestCase):
     Use this class for testing interactions between multiple components.
     """
 
-    @patch("frappe.get_installed_apps", return_value=["frappe", "helpdesk", "erpnext"])
-    def test_validate_with_erpnext_installed(self, mock_get_installed_apps):
+    def test_validate_with_erpnext_installed(self):
         settings_doc = frappe.get_single("ERPNext HD Settings")
         settings_doc.enabled = 1
-        try:
+        installed = frappe.get_installed_apps()
+        if "erpnext" in installed:
+            # Exercise real save hooks, including those owned by other apps.
             settings_doc.save()
-        except Exception as e:
-            self.fail(f"Validation failed when ERPNext is installed: {e}")
+            self.assertTrue(frappe.db.get_single_value("ERPNext HD Settings", "enabled"))
+        else:
+            with self.assertRaises(frappe.ValidationError):
+                settings_doc.validate()
+            with patch("frappe.get_installed_apps", return_value=[*installed, "erpnext"]):
+                settings_doc.validate()

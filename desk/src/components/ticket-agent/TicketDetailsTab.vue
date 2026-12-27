@@ -15,6 +15,12 @@
       @scroll.passive="trimScrollSpacer"
     >
       <div ref="scrollContentRef" class="divide-y-[1px]">
+        <TicketProject
+          v-if="ticket.doc?.name"
+          :key="ticket.doc.name"
+          :ticket="String(ticket.doc.name)"
+          :modified="ticket.doc.modified"
+        />
         <!-- Feedback, only once the contact has rated the ticket -->
         <div v-if="ticket.doc?.feedback_rating">
           <TicketFeedback
@@ -172,6 +178,7 @@ import Tags from "../tag/Tags.vue";
 import TicketField from "../TicketField.vue";
 import AssignTo from "./AssignTo.vue";
 import TicketContact from "./TicketContact.vue";
+import TicketProject from "./TicketProject.vue";
 import TicketFeedback from "./TicketFeedback.vue";
 import TicketSLA from "./TicketSLA.vue";
 
