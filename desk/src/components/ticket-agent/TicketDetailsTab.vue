@@ -11,7 +11,7 @@
     <!-- Scrollable sections: Key Info + Ticket Info + Recent / Similar Tickets -->
     <div
       ref="scrollAreaRef"
-      class="min-h-0 flex-1 overflow-y-auto border-t"
+      class="min-h-0 flex-1 overflow-y-auto border-t [scrollbar-gutter:stable]"
       @scroll.passive="trimScrollSpacer"
     >
       <div ref="scrollContentRef" class="divide-y-[1px]">
@@ -171,7 +171,7 @@ import {
 } from "@/types";
 import { useResizeObserver, useStorage } from "@vueuse/core";
 import { dayjs } from "frappe-ui";
-import { computed, inject, ref } from "vue";
+import { computed, inject, onBeforeUnmount, ref } from "vue";
 import FieldLabel from "../FieldLabel.vue";
 import Section from "../Section.vue";
 import Tags from "../tag/Tags.vue";
@@ -251,8 +251,18 @@ const scrollAreaRef = ref<HTMLElement | null>(null);
 const scrollContentRef = ref<HTMLElement | null>(null);
 const scrollSpacerHeight = ref(0);
 
+// Opening project details can change the scrollbar and the content width.
+// Coalesce measurements and write outside the observer's delivery cycle.
+let spacerFrame: number | undefined;
 useResizeObserver(scrollContentRef, () => {
-  scrollSpacerHeight.value = neededScrollSpacer();
+  if (spacerFrame !== undefined) return;
+  spacerFrame = requestAnimationFrame(() => {
+    spacerFrame = undefined;
+    scrollSpacerHeight.value = neededScrollSpacer();
+  });
+});
+onBeforeUnmount(() => {
+  if (spacerFrame !== undefined) cancelAnimationFrame(spacerFrame);
 });
 
 function neededScrollSpacer(): number {
