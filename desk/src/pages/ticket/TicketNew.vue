@@ -21,8 +21,15 @@
         </p>
         <template v-if="issueSettings.data">
           <div class="text-base font-medium">
-            {{ issueSettings.data.title }} · {{ issueSettings.data.issue_type }}
+            {{ issueSettings.data.title }} · {{ service || issueSettings.data.issue_type }}
           </div>
+          <label v-if="issueSettings.data.services?.length" class="flex flex-col gap-2 text-sm text-ink-gray-6">
+            {{ __("Service") }}
+            <select v-model="service" name="internal_service" class="form-select">
+              <option value="">{{ issueSettings.data.issue_type }}</option>
+              <option v-for="item in issueSettings.data.services" :key="item">{{ item }}</option>
+            </select>
+          </label>
           <label class="flex flex-col gap-2 text-sm text-ink-gray-6">
             {{ __("Priority") }}
             <select v-model="issuePriority" name="issue_priority" class="form-select">
@@ -215,6 +222,7 @@ const route = useRoute();
 const issueRoute = isCustomerPortal.value && typeof route.query.dinext_form === "string"
   ? route.query.dinext_form : "";
 const issuePriority = ref("");
+const service = ref("");
 const requestId = issueRoute ? crypto.randomUUID() : "";
 const issueSettings = createResource({
   url: "dinext_projects.helpdesk_migration.portal.describe",
@@ -318,6 +326,7 @@ const ticket = createResource({
     description: description.value,
     attachments: attachments.value,
     priority: issuePriority.value,
+    service: service.value,
     route: issueRoute,
     request_id: requestId,
   } : ({

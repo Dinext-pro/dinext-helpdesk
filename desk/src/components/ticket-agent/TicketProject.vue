@@ -1,5 +1,10 @@
 <template>
   <div v-if="details.data" class="space-y-2 px-4 py-3 text-sm">
+    <section v-if="details.data.internal_service" data-testid="internal-service">
+      <strong>{{ details.data.internal_service.service }}</strong>
+      <p>{{ details.data.internal_service.employee_name }}</p>
+      <p>{{ details.data.internal_service.department }}</p>
+    </section>
     <div class="flex items-center justify-between gap-2">
       <span class="font-medium text-ink-gray-9">{{ details.data.issue }}</span>
       <span v-if="details.data.overdue" class="text-ink-red-4">{{

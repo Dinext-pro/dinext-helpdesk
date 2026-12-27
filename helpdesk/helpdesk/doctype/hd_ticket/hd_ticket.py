@@ -86,12 +86,18 @@ class HDTicket(Document, CustomerEditController):
     def validate_higher_perm_levels(self):
         # ahead of the framework's silent reset of fields the user cannot write,
         # so a customer's change is refused out loud instead of vanishing
+        self.apply_internal_policy()
         self.prevent_customer_edits()
         super().validate_higher_perm_levels()
 
+    def apply_internal_policy(self):
+        return any(frappe.get_attr(provider)(self) for provider in frappe.get_hooks("hd_internal_ticket"))
+
     def before_validate(self):
+        internal = self.apply_internal_policy()
         self.check_update_perms()
-        self.set_ticket_type()
+        if not internal:
+            self.set_ticket_type()
         self.set_raised_by()
         self.set_priority()
         self.set_first_responded_on()

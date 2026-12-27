@@ -42,6 +42,8 @@ def get_one(name: str):
     ticket.pop("_comments", None)
     for provider in frappe.get_hooks("hd_portal_edit"):
         ticket["portal_edit"] = frappe.get_attr(provider)(name)
+    for provider in frappe.get_hooks("hd_internal_details"):
+        ticket["internal_service"] = frappe.get_attr(provider)(doc)
 
     QBContact = frappe.qb.DocType("Contact")
     contact = (

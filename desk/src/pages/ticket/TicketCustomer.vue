@@ -16,7 +16,7 @@
           :actions="ticket.data._customActions"
         />
         <Button
-          v-if="ticket.data.status !== 'Closed'"
+          v-if="ticket.data.status !== 'Closed' && !ticket.data.internal_service?.status_locked"
           :label="__('Close')"
           theme="gray"
           variant="solid"
@@ -28,6 +28,11 @@
         </Button>
       </template>
     </LayoutHeader>
+    <section v-if="ticket.data.internal_service" data-testid="internal-service" class="border-b px-5 py-3">
+      <strong>{{ ticket.data.internal_service.service }}</strong>
+      <p>{{ ticket.data.internal_service.employee_name }}</p>
+      <p>{{ ticket.data.internal_service.department }}</p>
+    </section>
     <section v-if="revision" data-testid="issue-revision" class="space-y-3 overflow-auto p-5">
       <label v-if="'subject' in revision" class="block">
         {{ __("Subject") }}
