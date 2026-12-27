@@ -309,6 +309,11 @@ def split_ticket(subject: str, communication_id: str):
         frappe.throw(_("Email is not part of a ticket"), frappe.DoesNotExistError)
     frappe.has_permission("HD Ticket", "write", doc=ticket_id, throw=True)
 
+    for handler in frappe.get_hooks("hd_split_ticket"):
+        result = frappe.get_attr(handler)(ticket_id, subject, communication_id)
+        if result is not None:
+            return result
+
     ticket_doc = frappe.get_doc("HD Ticket", ticket_id)
     new_ticket = duplicate_ticket(ticket_doc, subject)
 
