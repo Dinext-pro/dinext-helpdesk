@@ -5,6 +5,12 @@
         <Breadcrumbs :items="breadcrumbs" class="-ms-0.5" />
       </template>
       <template #right-header>
+        <Button
+          v-if="ticket.data.portal_edit && !revision"
+          data-testid="issue-edit"
+          :label="__('Edit')"
+          @click="beginRevision"
+        />
         <CustomActions
           v-if="ticket.data._customActions"
           :actions="ticket.data._customActions"
@@ -22,7 +28,36 @@
         </Button>
       </template>
     </LayoutHeader>
-    <div class="flex overflow-hidden h-full w-full">
+    <section v-if="revision" data-testid="issue-revision" class="space-y-3 overflow-auto p-5">
+      <label v-if="'subject' in revision" class="block">
+        {{ __("Subject") }}
+        <input v-model="revision.subject" maxlength="140" class="w-full rounded border p-2" />
+      </label>
+      <label v-if="'priority' in revision" class="block">
+        {{ __("Priority") }}
+        <select v-model="revision.priority" class="rounded border p-2">
+          <option v-for="value in revision.priorities" :key="value">{{ value }}</option>
+        </select>
+      </label>
+      <template v-if="'description' in revision">
+        <p class="text-sm">{{ __("Changes to the description appear as a new message.") }}</p>
+        <TicketTextEditor
+          v-if="revision.attach"
+          v-model:content="revision.description"
+          v-model:attachments="revisionFiles"
+          :expand="true"
+          :placeholder="__('Description')"
+          :uploadFunction="(file: any, options: any) => track(uploadFunction(file, null, null, true, options))"
+        />
+        <textarea v-else v-model="revision.description" class="w-full" />
+      </template>
+      <div class="flex justify-end gap-2">
+        <Button :disabled="saveRevision.loading || isUploading" @click="revision = null">{{ __("Cancel") }}</Button>
+        <Button data-testid="issue-save" variant="solid" :loading="saveRevision.loading"
+          :disabled="isUploading" @click="submitRevision">{{ __("Save") }}</Button>
+      </div>
+    </section>
+    <div v-show="!revision" class="flex overflow-hidden h-full w-full">
       <!-- Main Ticket Comm -->
       <section class="flex flex-col flex-1 w-full md:max-w-[calc(100%-382px)]">
         <div
@@ -191,6 +226,39 @@ const ticket = createResource({
 });
 
 provide(ITicket, ticket);
+
+const revision = ref(null);
+const revisionFiles = ref([]);
+function beginRevision() {
+  revisionFiles.value = [];
+  const initial = ticket.data.portal_edit;
+  revision.value = { ...initial, initial, name: props.ticketId };
+}
+
+function submitRevision() {
+  const draft = revision.value;
+  const changes = {};
+  for (const field of ["subject", "priority", "description"]) {
+    if (draft[field] !== draft.initial[field]) changes[field] = draft[field];
+  }
+  saveRevision.submit({
+    name: draft.name,
+    previous: draft.previous,
+    changes,
+    attachments: revisionFiles.value.map(({ name }) => ({ name })),
+  });
+}
+
+const saveRevision = createResource({
+  url: "dinext_projects.helpdesk_migration.portal_edit.save",
+  onSuccess() {
+    revision.value = null;
+    ticket.reload();
+  },
+  onError(err) {
+    toast.error(err.messages?.[0] || __("Could not save changes."));
+  },
+});
 const { isUploading, track } = useUploadTracker();
 
 // Read off the content model, not the editor ref: the ref is empty on the first

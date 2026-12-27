@@ -40,6 +40,8 @@ def get_one(name: str):
     ticket = fields.strip_hidden_fields(doc.as_dict())
     # core caches comment and email snippets here; nothing in the SPA reads it
     ticket.pop("_comments", None)
+    for provider in frappe.get_hooks("hd_portal_edit"):
+        ticket["portal_edit"] = frappe.get_attr(provider)(name)
 
     QBContact = frappe.qb.DocType("Contact")
     contact = (

@@ -71,8 +71,8 @@ const communications = computed(() => {
 
 function scroll(id: string) {
   const e = document.getElementById(id);
-  if (!isElementInViewport(e)) {
-    e.scrollIntoViewIfNeeded();
+  if (e && e.getClientRects().length && !isElementInViewport(e)) {
+    e.scrollIntoView({ block: "nearest" });
   }
 }
 

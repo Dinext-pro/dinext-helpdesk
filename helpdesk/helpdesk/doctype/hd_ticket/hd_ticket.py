@@ -838,9 +838,15 @@ class HDTicket(Document, CustomerEditController):
         c.reference_name = self.name
         c.ignore_permissions = True
         c.ignore_mandatory = True
-        c.save(ignore_permissions=True)
-
         _attachments = self.get("attachments") or attachments or []
+        previous = frappe.flags.get("hd_contact_reply")
+        try:
+            if not new_ticket:
+                frappe.flags.hd_contact_reply = (str(self.name), frappe.session.user, _attachments)
+            c.save(ignore_permissions=True)
+        finally:
+            frappe.flags.hd_contact_reply = previous
+        self.flags.last_contact_communication = c.name
         if not len(_attachments):
             return
         QBFile = frappe.qb.DocType("File")
