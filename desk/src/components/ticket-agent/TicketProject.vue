@@ -44,8 +44,34 @@
     <p v-if="details.data.groups?.length" class="break-words text-ink-gray-6">
       {{ __("User Groups") }} · {{ details.data.groups.join(", ") }}
     </p>
-    <p v-if="details.data.story_points != null">
+    <label v-if="details.data.can_edit_story" class="block">
+      {{ __("Story Points") }}
+      <select
+        name="custom_story_point"
+        class="w-full rounded text-sm"
+        :value="details.data.story_points || ''"
+        :disabled="work.loading"
+        @change="saveWork($event, details.data.story_points || '')"
+      >
+        <option value="">{{ __("Not set") }}</option>
+        <option v-for="name in details.data.story_options" :key="name" :value="name">{{ name }}</option>
+      </select>
+    </label>
+    <p v-else-if="details.data.story_points != null">
       {{ __("Story Points") }} · {{ details.data.story_points }}
+    </p>
+    <label v-if="details.data.include != null" class="flex items-center gap-2">
+      <input
+        name="custom_include"
+        type="checkbox"
+        :checked="!!details.data.include"
+        :disabled="!details.data.can_edit_include || work.loading"
+        @change="saveWork($event, String(details.data.include))"
+      />
+      {{ __("Include in Timesheets") }}
+    </label>
+    <p v-if="work.error" role="alert" class="text-ink-red-4">
+      {{ __("Could not save. Reload the ticket and try again.") }}
     </p>
     <ul v-if="details.data.identification?.length">
       <li
@@ -70,23 +96,7 @@
         </li>
       </ul>
     </details>
-    <details v-if="details.data.estimations?.length">
-      <summary class="cursor-pointer">
-        {{ __("Estimates") }} ({{ details.data.estimations.length }})
-      </summary>
-      <ul>
-        <li
-          v-for="row in details.data.estimations"
-          :key="row.name"
-          class="mt-2 break-words"
-        >
-          <p>{{ row.role }} · {{ row.grade }} · {{ row.status }}</p>
-          <p class="text-xs text-ink-gray-6">
-            {{ row.category }} {{ row.task }}
-          </p>
-        </li>
-      </ul>
-    </details>
+    <TicketEstimates :ticket="ticket" :data="details.data" @updated="details.setData($event)" />
     <details v-if="details.data.git" @toggle="openGit">
       <summary class="cursor-pointer">{{ __("Development") }}</summary>
       <p v-if="git.loading">{{ __("Loading...") }}</p>
@@ -134,6 +144,7 @@
 
 <script setup lang="ts">
 import { createResource } from "frappe-ui";
+import TicketEstimates from "./TicketEstimates.vue";
 import { computed, ref, watch } from "vue";
 import { __ } from "@/translation.ts";
 
@@ -163,6 +174,21 @@ function saveDate() {
       expected: expected.value,
     })
     .catch(() => {});
+}
+const work = createResource({
+  url: "dinext_projects.helpdesk_migration.project.set_work_field",
+  onSuccess(data) {
+    details.setData(data);
+  },
+});
+function saveWork(event: Event, previous: string) {
+  const el = event.target as HTMLInputElement;
+  const checkbox = el.type === "checkbox";
+  const value = checkbox ? String(Number(el.checked)) : el.value;
+  work.submit({ ticket: props.ticket, field: el.name, value, previous }).catch(() => {
+    if (checkbox) el.checked = previous === "1";
+    else el.value = previous;
+  });
 }
 const git = createResource({
   url: "dinext_git.api.development_panel.get_panel",
