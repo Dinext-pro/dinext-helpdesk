@@ -976,6 +976,11 @@ class HDTicket(Document, CustomerEditController):
 
         If no SLA is found, clear the SLA fields. If an SLA is found, set the SLA field
         """
+        if not self.is_new() and any(
+            frappe.get_attr(provider)(self)
+            for provider in frappe.get_hooks("hd_ticket_preserve_deadlines")
+        ):
+            return
         if sla := get_sla(self):
             self.sla = sla.name
         else:
