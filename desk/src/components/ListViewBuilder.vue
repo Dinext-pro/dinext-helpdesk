@@ -77,6 +77,7 @@
         v-for="column in columns"
         :key="column.key"
         :item="column"
+        :data-column-key="column.key"
         @columnWidthUpdated="handleColumnResize"
       />
     </ListHeader>
@@ -173,7 +174,7 @@ import {
 import { useAuthStore } from "@/stores/auth";
 import { globalStore } from "@/stores/globalStore";
 import { capture } from "@/telemetry";
-import { View, ViewType } from "@/types";
+import { Column, View, ViewType } from "@/types";
 import { getIcon } from "@/utils";
 import { useStorage } from "@vueuse/core";
 import { useTicketStatusStore } from "@/stores/ticketStatus";
@@ -220,6 +221,7 @@ interface P {
     listParams?: Record<string, string>;
     rowQuery?: Record<string, string>;
     columnConfig?: Record<string, any>;
+    initialColumnWidth?: (column: Column) => string | undefined;
     emptyState?: {
       // type of a h componnt
       icon?: string | VNode;
@@ -423,6 +425,11 @@ const list = createResource({
   },
   onSuccess: (data) => {
     list.params = defaultParams;
+    if (defaultParams.is_default && !defaultView.value && options.value.initialColumnWidth) {
+      for (const column of data.columns) {
+        column.width = options.value.initialColumnWidth(column) ?? column.width;
+      }
+    }
     columns.value = data.columns;
   },
 });

@@ -100,7 +100,7 @@ import { useAuthStore } from "@/stores/auth";
 import { globalStore } from "@/stores/globalStore";
 import { useTicketStatusStore } from "@/stores/ticketStatus";
 import { __ } from "@/translation";
-import { View } from "@/types";
+import { Column, View } from "@/types";
 import { isCustomerPortal, shortDuration } from "@/utils";
 import { Badge, dayjsLocal, Tooltip, usePageMeta } from "frappe-ui";
 import { computed, h, onMounted, onUnmounted, reactive, ref, watch } from "vue";
@@ -156,6 +156,34 @@ const showBulkAssignModal = ref(false);
 // Replying, assigning and editing in bulk are agent-side actions only.
 const agentOnly = () => !isCustomerPortal.value;
 
+const issueColumnLabels: Record<string, string> = {
+  subject: "Subject",
+  status: "Status",
+  priority: "Priority",
+  customer: "Customer",
+  ticket_type: "Issue Type",
+  modified: "Last Modified",
+};
+
+function readIssueWidths(): Record<string, number> {
+  try {
+    return JSON.parse(localStorage.getItem("column_widths_Issue") || "{}") || {};
+  } catch {
+    return {};
+  }
+}
+
+const issueWidths = readIssueWidths();
+
+function issueColumnWidth(column: Column) {
+  const label = issueColumnLabels[column.key];
+  if (typeof label !== "string") return;
+  const width = issueWidths[__(label)] ?? issueWidths[label];
+  if (Number.isSafeInteger(width) && width > 0) {
+    return `${Math.min(width, Math.floor(window.innerWidth * 0.4))}px`;
+  }
+}
+
 const selectBannerActions = [
   {
     label: __("Reply"),
@@ -198,6 +226,7 @@ const selectBannerActions = [
 
 const options = computed(() => ({
   doctype: "HD Ticket",
+  initialColumnWidth: agentOnly() ? issueColumnWidth : undefined,
   ...(issueRoute.value ? {
     listMethod: "dinext_projects.helpdesk_migration.portal.list_data",
     listParams: { route: issueRoute.value, text: term.value },
@@ -234,7 +263,16 @@ const options = computed(() => ({
       },
     },
     priority: {
-      custom: ({ item }) => h(TicketPriority, { priority: item }),
+      custom: ({ item }) => {
+        if (agentOnly() && (item === "High" || item === "Medium")) {
+          return h(Badge, {
+            label: __(item),
+            theme: item === "High" ? "red" : "amber",
+            variant: "subtle",
+          });
+        }
+        return h(TicketPriority, { priority: item });
+      },
     },
     agreement_status: {
       custom: ({ item }) => {
