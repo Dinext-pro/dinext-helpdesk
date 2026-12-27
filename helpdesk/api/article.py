@@ -1,7 +1,9 @@
 import re
+from html import escape
 
 import frappe
 from frappe import _
+from redis.exceptions import ResponseError
 from textblob import TextBlob
 from textblob.exceptions import MissingCorpusError
 
@@ -13,7 +15,7 @@ from helpdesk.utils import is_agent
 def get_nouns(blob: TextBlob):
     try:
         return [word for word, pos in blob.pos_tags if pos[0] == "N"]
-    except LookupError:
+    except (LookupError, MissingCorpusError):
         return []
 
 
@@ -52,7 +54,7 @@ def filter_public_articles(articles: list) -> list:
 
 def sanitize_query(query: str) -> str:
     q = query.strip().lower()
-    q = re.sub(r"[^a-z0-9\s]", " ", q)
+    q = re.sub(r"[\W_]+", " ", q)
     # Collapse multiple spaces into one
     q = re.sub(r"\s+", " ", q)
     return q.strip()
@@ -89,10 +91,37 @@ def get_article_stats(article_name: str):
     }
 
 
+def published_matches(query: str) -> list:
+    """Sites without RediSearch use the caller's normal article list permissions."""
+    if not frappe.has_permission("HD Article", "read"):
+        return []
+    pattern = f"%{query}%"
+    rows = frappe.get_list(
+        "HD Article",
+        filters={"status": "Published"},
+        or_filters={"title": ["like", pattern], "content": ["like", pattern]},
+        fields=["name", "title", "content"],
+        order_by="modified desc, name asc",
+        limit_page_length=NUM_RESULTS,
+    )
+    return [
+        dict(id=f"HD Article:{row.name}", name=row.name, subject=row.title,
+             headings="", description=escape(frappe.utils.strip_html(row.content or "")[:250]))
+        for row in rows
+    ]
+
+
 @frappe.whitelist()
 def search(query: str) -> list:
     query = sanitize_query(query)
-    ret, enough = search_with_enough_results([], query)
+    if not query:
+        return []
+    try:
+        ret, enough = search_with_enough_results([], query)
+    except ResponseError as exc:
+        if "unknown command" not in str(exc).lower() or "ft.search" not in str(exc).lower():
+            raise
+        return published_matches(query)
     if enough:
         return ret
     blob = TextBlob(query)  # fallback

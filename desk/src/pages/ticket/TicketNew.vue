@@ -6,7 +6,7 @@
       </template>
       <template #right-header>
         <CustomActions
-          v-if="template.data?._customActions"
+          v-if="!issueRoute && template.data?._customActions"
           :actions="template.data?._customActions"
         />
       </template>
@@ -15,6 +15,24 @@
     <div
       class="flex flex-col gap-5 py-6 h-full flex-1 self-center overflow-auto mx-auto w-full max-w-4xl px-5"
     >
+      <div v-if="issueRoute" class="flex flex-col gap-2">
+        <p v-if="issueSettings.error" role="alert" class="text-ink-red-4">
+          {{ issueSettings.error.messages?.[0] || __("Unable to load form") }}
+        </p>
+        <template v-if="issueSettings.data">
+          <div class="text-base font-medium">
+            {{ issueSettings.data.title }} · {{ issueSettings.data.issue_type }}
+          </div>
+          <label class="flex flex-col gap-2 text-sm text-ink-gray-6">
+            {{ __("Priority") }}
+            <select v-model="issuePriority" name="issue_priority" class="form-select">
+              <option v-for="item in issueSettings.data.priorities" :key="item">
+                {{ item }}
+              </option>
+            </select>
+          </label>
+        </template>
+      </div>
       <!-- custom fields descriptions -->
       <div v-if="Boolean(template.data?.about)" class="">
         <div class="prose-f" v-html="sanitize(template.data.about)" />
@@ -194,6 +212,16 @@ const props = withDefaults(defineProps<P>(), {
 });
 
 const route = useRoute();
+const issueRoute = isCustomerPortal.value && typeof route.query.dinext_form === "string"
+  ? route.query.dinext_form : "";
+const issuePriority = ref("");
+const requestId = issueRoute ? crypto.randomUUID() : "";
+const issueSettings = createResource({
+  url: "dinext_projects.helpdesk_migration.portal.describe",
+  auto: Boolean(issueRoute),
+  makeParams: () => ({ route: issueRoute }),
+  onSuccess: (data) => { issuePriority.value = data.priority; },
+});
 const router = useRouter();
 const { $dialog } = globalStore();
 const { updateOnboardingStep } = useOnboarding("helpdesk") ?? {};
@@ -205,7 +233,10 @@ const { isUploading, track } = useUploadTracker();
 const canSubmit = computed(
   () =>
     Boolean(subject.value) &&
-    !isContentEmpty(description.value) &&
+    (issueRoute
+      ? Boolean(issueSettings.data && issuePriority.value) &&
+        (!attachments.value.length || !isContentEmpty(description.value))
+      : !isContentEmpty(description.value)) &&
     !ticket.loading &&
     !isUploading.value
 );
@@ -220,7 +251,7 @@ const template = createResource({
   makeParams: () => ({
     name: props.templateId || "Default",
   }),
-  auto: true,
+  auto: !issueRoute,
   onSuccess: (data) => {
     description.value = data.description_template || "";
     oldFields = window.structuredClone(data.fields || []);
@@ -279,9 +310,17 @@ function handleOnFieldChange(e: any, fieldname: string, fieldtype: string) {
 }
 
 const ticket = createResource({
-  url: "helpdesk.helpdesk.doctype.hd_ticket.api.new",
+  url: issueRoute ? "dinext_projects.helpdesk_migration.portal.submit"
+    : "helpdesk.helpdesk.doctype.hd_ticket.api.new",
   debounce: 300,
-  makeParams: () => ({
+  makeParams: () => issueRoute ? {
+    subject: subject.value,
+    description: description.value,
+    attachments: attachments.value,
+    priority: issuePriority.value,
+    route: issueRoute,
+    request_id: requestId,
+  } : ({
     doc: {
       description: description.value,
       subject: subject.value,
@@ -291,6 +330,7 @@ const ticket = createResource({
     attachments: attachments.value,
   }),
   validate: (params) => {
+    if (issueRoute) return;
     const fields = visibleFields.value?.filter((f) => f.required) || [];
     const toVerify = [...fields, "subject", "description"];
     for (const field of toVerify) {
