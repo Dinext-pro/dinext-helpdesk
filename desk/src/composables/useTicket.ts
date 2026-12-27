@@ -53,13 +53,25 @@ export const useTicket = (ticketId: string | number): MapValue => {
           },
         },
         setValue: {
+          validate(params: { fieldname: Record<string, unknown> }) {
+            const changes = params.fieldname;
+            const original = ticketMap[ticketId]?.ticket.originalDoc;
+            if (!original || !changes || changes.__hd_previous) return;
+            // Send only edited scalar fields. The server compares them under the save lock.
+            const previous: Record<string, unknown> = {};
+            for (const key of Object.keys(changes)) {
+              if (!Object.prototype.hasOwnProperty.call(original, key)) continue;
+              const value = original[key as keyof HDTicket];
+              if (value == null || typeof value !== "object") previous[key] = value;
+            }
+            if (Object.keys(previous).length) changes.__hd_previous = previous;
+          },
           onSuccess: () => {
             toast.success(__("Ticket updated successfully."));
           },
           onError: (error) => {
-            const msg = error.exc_type
-              ? (error.messages || error.message || []).join(", ")
-              : error.message;
+            if (error.exc_type === "TimestampMismatchError") reloadTicket(String(ticketId));
+            const msg = Array.isArray(error.messages) ? error.messages.join(", ") : error.message;
             toast.error(msg);
           },
         },
