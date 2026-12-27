@@ -7,8 +7,19 @@ export const useConfigStore = defineStore("config", () => {
   const { $socket } = globalStore();
   const configResource = createResource({
     url: "helpdesk.api.config.get_config",
-    auto: true,
   });
+
+  async function reloadConfig() {
+    try {
+      await configResource.reload();
+    } catch (error) {
+      if (error instanceof TypeError && window.navigator.onLine) {
+        await configResource.reload().catch(() => {});
+      }
+    }
+  }
+
+  void reloadConfig();
 
   const config = computed(() => configResource.data || {});
   const brandName = computed(() => config.value.brand_name);
@@ -37,7 +48,7 @@ export const useConfigStore = defineStore("config", () => {
     () => !!parseInt(config.value.enable_comment_reactions)
   );
 
-  $socket.on("helpdesk:settings-updated", () => configResource.reload());
+  $socket.on("helpdesk:settings-updated", reloadConfig);
 
   return {
     configResource,
