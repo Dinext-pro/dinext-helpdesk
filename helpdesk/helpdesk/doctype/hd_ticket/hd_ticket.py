@@ -1454,9 +1454,14 @@ def _agent_query(user: str) -> str | None:
 def _get_base_visibility(user: str) -> str:
     """WHERE fragment for tickets a user is directly tied to: owner, contact, or raiser."""
 
-    return "(`tabHD Ticket`.owner = {u} OR `tabHD Ticket`.contact = {u} OR `tabHD Ticket`.raised_by = {u})".format(
+    base = "(`tabHD Ticket`.owner = {u} OR `tabHD Ticket`.contact = {u} OR `tabHD Ticket`.raised_by = {u})".format(
         u=frappe.db.escape(user)
     )
+    for provider in frappe.get_hooks("hd_ticket_transferred_shares"):
+        names = frappe.get_attr(provider)(user)
+        if names:
+            base = f"({base} OR {_build_in_clause('name', sorted(names))})"
+    return base
 
 
 def _get_managed_customers(user: str) -> list[str]:
