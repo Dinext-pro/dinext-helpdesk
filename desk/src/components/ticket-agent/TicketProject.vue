@@ -93,29 +93,7 @@
     <p v-if="work.error" role="alert" class="text-ink-red-4">
       {{ __("Could not save. Reload the ticket and try again.") }}
     </p>
-    <ul v-if="details.data.identification?.length">
-      <li
-        v-for="row in details.data.identification"
-        :key="row.name"
-        class="break-words"
-      >
-        {{ row.type }} · {{ row.code }}
-      </li>
-    </ul>
-    <details v-if="details.data.participants?.length">
-      <summary class="cursor-pointer">
-        {{ __("Participants") }} ({{ details.data.participants.length }})
-      </summary>
-      <ul>
-        <li
-          v-for="row in details.data.participants"
-          :key="row.name"
-          class="mt-2 break-words"
-        >
-          {{ row.role }} · {{ row.participant }}
-        </li>
-      </ul>
-    </details>
+    <TicketIssueDetails :ticket="ticket" :data="details.data" @updated="details.setData($event)" />
     <TicketEstimates :ticket="ticket" :data="details.data" @updated="details.setData($event)" />
     <details v-if="details.data.git" @toggle="openGit">
       <summary class="cursor-pointer">{{ __("Development") }}</summary>
@@ -171,6 +149,7 @@
 <script setup lang="ts">
 import { createResource } from "frappe-ui";
 import TicketEstimates from "./TicketEstimates.vue";
+import TicketIssueDetails from "./TicketIssueDetails.vue";
 import { computed, ref, watch } from "vue";
 import { __ } from "@/translation.ts";
 

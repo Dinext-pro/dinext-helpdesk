@@ -169,6 +169,12 @@
                   "
                   class="!border-0"
                 />
+                <TicketProject
+                  v-if="ticket.doc?.name"
+                  :key="ticket.doc.name"
+                  :ticket="String(ticket.doc.name)"
+                  :modified="ticket.doc.modified"
+                />
               </div>
 
               <!-- Rest Activities -->
@@ -289,6 +295,7 @@ import CustomActions from "@helpdesk/shared/CustomActions.vue";
 import AssignTo from "@/components/ticket-agent/AssignTo.vue";
 import SetContactPhoneModal from "@/components/ticket/SetContactPhoneModal.vue";
 import TicketSLA from "@/components/ticket-agent/TicketSLA.vue";
+import TicketProject from "@/components/ticket-agent/TicketProject.vue";
 import TicketAgentFields from "@/components/ticket/TicketAgentFields.vue";
 import {
   createToast,
