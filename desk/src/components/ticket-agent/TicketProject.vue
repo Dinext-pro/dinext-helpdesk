@@ -11,12 +11,27 @@
         __("Overdue")
       }}</span>
     </div>
-    <a
-      v-if="details.data.project"
-      class="block truncate underline"
-      :href="'/app/project/' + encodeURIComponent(details.data.project)"
-      >{{ __("Project") }} · {{ details.data.project }}</a
-    >
+    <details v-if="details.data.project || details.data.reference" open data-testid="ticket-reference">
+      <summary class="cursor-pointer font-medium">{{ __("Reference") }}</summary>
+      <a v-if="details.data.project" class="block truncate underline"
+        :href="'/app/project/' + encodeURIComponent(details.data.project)"
+      >{{ __("Project") }} · {{ details.data.project }}</a>
+      <p v-if="details.data.reference?.contact">{{ __("Contact") }} · {{ details.data.reference.contact }}</p>
+      <p v-if="details.data.reference?.email_account">
+        {{ __("Email Account") }} · {{ details.data.reference.email_account }}
+      </p>
+      <p v-if="details.data.reference?.company">{{ __("Company") }} · {{ details.data.reference.company }}</p>
+    </details>
+    <details v-if="details.data.response_resolution" data-testid="ticket-response-resolution">
+      <summary class="cursor-pointer font-medium">{{ __("Response & Resolution") }}</summary>
+      <dl>
+        <div v-for="[key, label] in responseFields" :key="key" class="flex justify-between gap-2"
+          v-show="details.data.response_resolution[key] != null">
+          <dt>{{ __(label) }}</dt>
+          <dd>{{ formatResponse(key, details.data.response_resolution[key]) }}</dd>
+        </div>
+      </dl>
+    </details>
     <form
       v-if="details.data.can_edit_date"
       class="space-y-1"
@@ -160,6 +175,20 @@ import { computed, ref, watch } from "vue";
 import { __ } from "@/translation.ts";
 
 const props = defineProps<{ ticket: string; modified?: string }>();
+const responseFields = [
+  ["first_responded_on", "First Responded On"],
+  ["first_response_time", "First Response Time"],
+  ["avg_response_time", "Average Response Time"],
+  ["resolution_date", "Resolution Date"],
+  ["resolution_time", "Resolution Time"],
+  ["user_resolution_time", "User Resolution Time"],
+];
+
+function formatResponse(key: string, value: string | number | undefined) {
+  if (value == null) return "";
+  if (key.endsWith("_time")) return __("{0} seconds", [String(value)]);
+  return String(value);
+}
 const expected = ref("");
 const details = createResource({
   url: "helpdesk.api.ticket.project_context",
