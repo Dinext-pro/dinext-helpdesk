@@ -728,37 +728,37 @@
 "A virtual task cannot become an ordinary Task.","Нельзя превратить виртуальную задачу в обычную.",""
 "Create virtual tasks from the ticket.","Создавайте виртуальные задачи из тикета.",""
 "Select a unique project task before approval","Перед согласованием выберите одну задачу проекта.",""]
-"Check the planning dates before approval","Перед согласованием проверьте даты планирования.",""]
-"This task and role already have a plan. Reconcile it before approval.","Для этой задачи и роли уже есть план. Сверьте его перед согласованием.",""]
-"The Issue work effort rule is unavailable","Правило расчёта трудозатрат для обращения недоступно.",""]
-"No working hours were allocated","Рабочие часы не распределены.",""]
-"Reload the ticket before changing estimates","Обновите карточку обращения перед изменением оценок.",""]
-"Invalid estimate fields","Проверьте поля оценки.",""]
-"Invalid estimate values","Проверьте значения оценки.",""]
-"Approved estimates are locked","Согласованные оценки заблокированы для изменений.",""]
-"Cannot remove a graded estimate","Нельзя удалить оценку с выставленным баллом.",""]
-"Select a role from the project team","Выберите роль из команды проекта.",""]
-"Invalid grade","Проверьте значение балла.",""]
-"Unknown estimate status or category","Проверьте статус или категорию оценки.",""]
-"Approval requires positive hours","Для согласования укажите число часов больше нуля.",""]
-"Reload the ticket before changing its details","Обновите карточку обращения перед изменением сведений.",""]
-"Invalid row","Проверьте строку.",""]
-"Invalid row fields","Проверьте поля строки.",""]
-"Missing ticket revision","Не удалось определить версию обращения. Обновите карточку.",""]
-"Internal requests require Open status","Новое внутреннее обращение должно иметь статус «Открыто».",""]
-"Unknown or unavailable story point","Выберите доступное значение баллов сложности.",""]
-"Expected a checkbox value","Проверьте значение флажка.",""]
-"Reload the ticket before changing the project fields","Обновите карточку обращения перед изменением полей проекта.",""]
-"Reload the ticket before changing the expected date","Обновите карточку обращения перед изменением планового срока.",""]
-"Invalid expected resolution date","Проверьте плановый срок решения.",""]
-"Unexpected Issue to Task mapping","Не удалось сопоставить обращение с задачей.",""]
-"Missing or altered portal revision","Форма обращения изменилась. Обновите её и повторите действие.",""]
-"Missing or altered portal attachment","Вложение отсутствует или изменилось.",""]
-"Missing portal revision","Не удалось определить версию обращения. Обновите форму.",""]
-"Missing portal attachment","Вложение обращения отсутствует.",""]
-"Keep the first email in the original ticket","Оставьте первое письмо в исходном обращении.",""]
-"Missing linked communication","Связанное сообщение отсутствует.",""]
-"Select a split point that keeps the comment thread together","Выберите сообщение, с которого начинается отдельная ветка переписки.",""]
-"Splitting is suspended during the handover","Разделение обращений приостановлено на время перехода.",""]
-"This message already starts a split ticket","С этого сообщения уже начинается отдельное обращение.",""]
-"The split ticket needs a shipped priority and type","Для разделения выберите тип и приоритет из стандартных значений.",""]
+"Check the planning dates before approval","Перед согласованием проверьте даты планирования.",""
+"This task and role already have a plan. Reconcile it before approval.","Для этой задачи и роли уже есть план. Сверьте его перед согласованием.",""
+"The Issue work effort rule is unavailable","Правило расчёта трудозатрат для обращения недоступно.",""
+"No working hours were allocated","Рабочие часы не распределены.",""
+"Reload the ticket before changing estimates","Обновите карточку обращения перед изменением оценок.",""
+"Invalid estimate fields","Проверьте поля оценки.",""
+"Invalid estimate values","Проверьте значения оценки.",""
+"Approved estimates are locked","Согласованные оценки заблокированы для изменений.",""
+"Cannot remove a graded estimate","Нельзя удалить оценку с выставленным баллом.",""
+"Select a role from the project team","Выберите роль из команды проекта.",""
+"Invalid grade","Проверьте значение балла.",""
+"Unknown estimate status or category","Проверьте статус или категорию оценки.",""
+"Approval requires positive hours","Для согласования укажите число часов больше нуля.",""
+"Reload the ticket before changing its details","Обновите карточку обращения перед изменением сведений.",""
+"Invalid row","Проверьте строку.",""
+"Invalid row fields","Проверьте поля строки.",""
+"Missing ticket revision","Не удалось определить версию обращения. Обновите карточку.",""
+"Internal requests require Open status","Новое внутреннее обращение должно иметь статус «Открыто».",""
+"Unknown or unavailable story point","Выберите доступное значение баллов сложности.",""
+"Expected a checkbox value","Проверьте значение флажка.",""
+"Reload the ticket before changing the project fields","Обновите карточку обращения перед изменением полей проекта.",""
+"Reload the ticket before changing the expected date","Обновите карточку обращения перед изменением планового срока.",""
+"Invalid expected resolution date","Проверьте плановый срок решения.",""
+"Unexpected Issue to Task mapping","Не удалось сопоставить обращение с задачей.",""
+"Missing or altered portal revision","Форма обращения изменилась. Обновите её и повторите действие.",""
+"Missing or altered portal attachment","Вложение отсутствует или изменилось.",""
+"Missing portal revision","Не удалось определить версию обращения. Обновите форму.",""
+"Missing portal attachment","Вложение обращения отсутствует.",""
+"Keep the first email in the original ticket","Оставьте первое письмо в исходном обращении.",""
+"Missing linked communication","Связанное сообщение отсутствует.",""
+"Select a split point that keeps the comment thread together","Выберите сообщение, с которого начинается отдельная ветка переписки.",""
+"Splitting is suspended during the handover","Разделение обращений приостановлено на время перехода.",""
+"This message already starts a split ticket","С этого сообщения уже начинается отдельное обращение.",""
+"The split ticket needs a shipped priority and type","Для разделения выберите тип и приоритет из стандартных значений.",""
