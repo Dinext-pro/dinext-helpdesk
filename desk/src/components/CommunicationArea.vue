@@ -92,7 +92,7 @@
             :ticketId="ticketId"
             :editable="showCommentBox"
             :doctype="doctype"
-            placeholder="@John could you please look into this?"
+            :placeholder="__('@John could you please look into this?')"
             @sending="
               () => {
                 showCommentBox = false;
