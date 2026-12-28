@@ -98,8 +98,19 @@ def main():
             bench.path, artifacts / "realtime.log", "node", "apps/frappe/socketio.js",
         ))
         wait_for_web(web)
-        bench.run(python, scripts / "run_helpdesk_server_tests.py", timeout=2700)
-        bench.run(python, scripts / "run_helpdesk_smtp.py", "--all", timeout=3000)
+        failed = []
+        for suite, arguments, timeout in (
+            ("server", ("run_helpdesk_server_tests.py",), 2700),
+            ("browser and SMTP", ("run_helpdesk_smtp.py", "--all"), 3000),
+        ):
+            script, *options = arguments
+            try:
+                bench.run(python, scripts / script, *options, timeout=timeout)
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+                failed.append({"suite": suite, "error": str(error)})
+        if failed:
+            (artifacts / "failures.json").write_text(json.dumps(failed, indent=2) + "\n")
+            raise RuntimeError("Helpdesk acceptance failed: " + ", ".join(item["suite"] for item in failed))
 
 
 if __name__ == "__main__":

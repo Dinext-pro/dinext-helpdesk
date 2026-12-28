@@ -130,7 +130,7 @@ module.exports = {
           return current;
         },
         seedNativeVirtual(direct) {
-          current = { ...invoke("native_virtual.seed", Boolean(direct)), native_virtual: true };
+          current = { ...invoke("native_virtual.seed", direct ? 1 : 0), native_virtual: true };
           return current;
         },
         estimatePlan() { return invoke("estimate_plan", current.key); },
@@ -150,7 +150,7 @@ module.exports = {
             const args = [current.key];
             if (scope === "smtp") args.push(smtpPort);
             if (scope === "bulk" && current.job) args.push(current.job);
-            if (scope === "native_virtual" && current.direct) args.push(true);
+            if (scope === "native_virtual" && current.direct) args.push(1);
             invoke(scope ? scope + ".cleanup" : "cleanup", ...args);
           }
         } catch (error) {

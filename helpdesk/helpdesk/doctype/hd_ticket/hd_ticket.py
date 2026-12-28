@@ -241,6 +241,14 @@ class HDTicket(Document, CustomerEditController):
 
         self.add_tag(FIRST_TICKET_TAG, FIRST_TICKET_TAG_COLOR)
 
+    def run_method(self, method, *args, **kwargs):
+        if method == "on_update":
+            from helpdesk.issue_migration.rotation import assignment_scope
+
+            with assignment_scope(self):
+                return super().run_method(method, *args, **kwargs)
+        return super().run_method(method, *args, **kwargs)
+
     def on_update(self):
         # flake8: noqa
         if self.status_category == "Open":
@@ -256,7 +264,8 @@ class HDTicket(Document, CustomerEditController):
                         reopened_by=self.flags.reopened_by,
                     )
 
-        self.remove_assignment_if_not_in_team()
+        if not frappe.flags.get("dinext_internal_queue"):
+            self.remove_assignment_if_not_in_team()
         self.publish_update()
         self.capture_update_telemetry_events()
 

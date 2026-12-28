@@ -92,11 +92,18 @@ def main():
     bench = project.parent.parent
     os.environ["DEV_SERVER"] = "1"
     check_site(bench)
-    subprocess.run([sys.executable, "-m", "unittest", f"{PACKAGE}.test_contract"], cwd=project, check=True)
+    failed = []
+    result = subprocess.run([sys.executable, "-m", "unittest", f"{PACKAGE}.test_contract"], cwd=project)
+    if result.returncode:
+        failed.append("test_contract")
     for number, scenario in enumerate(SCENARIOS, 1):
         print(f"[{number}/{len(SCENARIOS)}] {scenario}", flush=True)
-        subprocess.run(["bench", "--site", SITE, "execute", f"{PACKAGE}.{scenario}"], cwd=bench, check=True)
-    check_site(bench)
+        result = subprocess.run(["bench", "--site", SITE, "execute", f"{PACKAGE}.{scenario}"], cwd=bench)
+        if result.returncode:
+            failed.append(scenario)
+        check_site(bench)
+    if failed:
+        raise SystemExit("Failed server scenarios: " + ", ".join(failed))
     print(f"Passed {len(SCENARIOS)} server scenarios and the mapping contract suite")
 
 

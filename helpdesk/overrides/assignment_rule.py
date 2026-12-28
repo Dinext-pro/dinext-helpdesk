@@ -21,6 +21,11 @@ def get_agents_by_category(category: str) -> set[str]:
 
 
 class HelpdeskAssignmentRule(AssignmentRule):
+    def is_rule_not_applicable_today(self):
+        if self.document_type == "HD Ticket" and frappe.flags.get("dinext_internal_queue"):
+            return True
+        return super().is_rule_not_applicable_today()
+
     def get_user(self, doc):
         """
         Override get_user method from framework.
@@ -29,6 +34,8 @@ class HelpdeskAssignmentRule(AssignmentRule):
         is available, so the ticket is never left unassigned.
         """
 
+        if self.flags.dinext_keep_assignment_order:
+            return super().get_user(doc)
         away = get_agents_by_category("Away")
         unavailable = get_agents_by_category("Unavailable")
         if not away and not unavailable:

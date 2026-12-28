@@ -9,7 +9,7 @@ def run():
     browser.guard()
     from unittest.mock import patch
     from . import portal, rotation
-    from frappe.automation.doctype.assignment_rule.assignment_rule import apply
+    from frappe.automation.doctype.assignment_rule import assignment_rule as stock
 
     flags = {k: frappe.flags.get(k) for k in ("in_test", "initial_sync", "mute_emails")}
     writer = frappe.conf.get("dinext_issue_writer")
@@ -23,8 +23,8 @@ def run():
         assert kinds
         rules = rotation.rules(company)
         assert set(kinds) == set(rules)
-        assert not frappe.db.exists("HD Agent", {"is_active": 1})
         baseline = rotation.readiness()
+        assert baseline["active_agents"] == 0
         assert baseline["matched"] == baseline["queues_without_agents"] == len(kinds)
         frappe.db.set_value("Issue", key, dict(company=company, issue_type=kinds[0]))
         before = frappe.db.get_value("Assignment Rule", rules[kinds[0]], "last_user")
@@ -42,12 +42,29 @@ def run():
         assert not assignments(target)
         frappe.set_user("Administrator")
         ticket = frappe.get_doc("HD Ticket", target)
-        with patch("frappe.automation.doctype.assignment_rule.assignment_rule.get_doctype_map",
-                   side_effect=AssertionError("Native rules must not run for this service")):
+        competing = frappe.get_doc(
+            doctype="Assignment Rule", name=key + "-generic", document_type="HD Ticket", rule="Round Robin",
+            description=key, priority=100, assign_condition="True", close_condition="False",
+        )
+        competing.db_insert()
+        competing.append("users", {"user": "Administrator"}).db_insert()
+        original_map = stock.get_doctype_map
+
+        def generic_rules(doctype, name, **kwargs):
+            if doctype == "Assignment Rule" and name == "HD Ticket":
+                return [{"name": competing.name}]
+            return original_map(doctype, name, **kwargs)
+
+        with patch.object(stock, "get_doctype_map", side_effect=generic_rules):
             for team in ("Billing", "Product Experts"):
                 ticket.agent_group = team
-                apply(ticket)
+                ticket.run_method("on_update")
                 assert not assignments(target)
+            ordinary = frappe.get_doc(doctype="HD Ticket", subject=key + " ordinary", status="Open")
+            ordinary.generate_key()
+            ordinary.db_insert()
+            ordinary.run_method("on_update")
+            assert assignments(ordinary.name) == ["Administrator"]
         assert frappe.db.get_value("Assignment Rule", rules[kinds[0]], "last_user") == before
         browser.make_agent(key)
         frappe.get_doc(doctype="Has Role", parent=peer, parenttype="User",
@@ -70,22 +87,31 @@ def run():
             rule.db_insert()
             for n, user in enumerate((owner, peer), 1):
                 rule.append("users", {"user": user, "idx": n}).db_insert()
-            with patch.object(rotation, "rules", return_value={service: name}):
+            with (patch.object(rotation, "rules", return_value={service: name}),
+                  patch.object(stock, "get_doctype_map", side_effect=generic_rules)):
                 for seq, user in enumerate((owner, peer)):
                     frappe.set_user(owner)
                     result = portal.submit(**dict(args, request_id=name + str(seq), service=service))["name"]
                     frappe.set_user("Administrator")
                     ticket = frappe.get_doc("HD Ticket", result)
+                    assert assignments(result) == [user], "Submission did not use the internal queue"
                     ticket.agent_group = "Billing"
-                    apply(ticket)
-                    assert assignments(result) == [user]
+                    ticket.run_method("on_update")
+                    assert assignments(result) == [user], {
+                        "service_index": index, "round": seq,
+                        "current": ["first" if assignee == owner else "second" if assignee == peer else "other"
+                                    for assignee in assignments(result)],
+                    }
                     assert frappe.db.get_value("Assignment Rule", name, "last_user") == user
                     if not index and not seq:
                         ticket.status = "Resolved"
-                        apply(ticket)
+                        ticket.run_method("on_update")
+                        assert not assignments(result)
+                        ticket.run_method("on_update")
                         assert not assignments(result)
                         ticket.status = "Open"
-                        apply(ticket)
+                        frappe.db.set_value("HD Ticket", ticket.name, "status", "Open", update_modified=False)
+                        rotation.bulk_apply("HD Ticket", [str(ticket.name)])
                         assert assignments(result) == [owner]
                         assert frappe.db.get_value("Assignment Rule", name, "last_user") == owner
                     if not index and seq:

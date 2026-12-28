@@ -1,5 +1,6 @@
 """Use a single assignment queue for each site-local internal service."""
 import ast
+from contextlib import contextmanager
 
 import frappe
 
@@ -61,13 +62,51 @@ def readiness():
                 fingerprint=digest([company, services, evidence]))
 
 
-def apply(doc):
+def registering(doc):
+    pending = frappe.flags.get("dinext_internal_insert")
+    return pending is doc or bool(pending and pending.name and str(pending.name) == str(doc.name))
+
+
+@contextmanager
+def assignment_scope(doc):
+    """Run the legacy queue once around the normal HD Ticket update hooks."""
+    creating = registering(doc)
+    info = None if creating else stored(doc.name)
+    previous = frappe.flags.get("dinext_internal_queue")
+    frappe.flags.dinext_internal_queue = creating or bool(info)
+    try:
+        yield
+        if info and not (frappe.flags.in_patch or frappe.flags.in_install or frappe.flags.in_setup_wizard):
+            apply(doc, info)
+    finally:
+        frappe.flags.dinext_internal_queue = previous
+
+
+@frappe.whitelist()
+def bulk_apply(doctype: str, docnames: str | list[str]):
+    from frappe.automation.doctype.assignment_rule.assignment_rule import bulk_apply as apply_native
+
+    if doctype != "HD Ticket":
+        return apply_native(doctype, docnames)
+    ordinary = []
+    for name in frappe.parse_json(docnames):
+        if info := stored(name):
+            ticket = frappe.get_doc("HD Ticket", name, for_update=True)
+            ticket.check_permission()
+            apply(ticket, info)
+        else:
+            ordinary.append(name)
+    if ordinary:
+        return apply_native(doctype, ordinary)
+
+
+def apply(doc, info=None):
     if doc.doctype != "HD Ticket":
         return False
     # Intake registers the immutable snapshot only after insert. Dispatch then.
-    if frappe.flags.get("dinext_internal_insert") is doc:
+    if registering(doc):
         return True
-    info = stored(doc.name)
+    info = info or stored(doc.name)
     if not info:
         return False
     name = rules(info["company"]).get(info["issue_type"])
@@ -92,5 +131,6 @@ def apply(doc):
     if candidates:
         # Use the source queue under the same lock. Only the cursor is persisted.
         rule.users = candidates
+        rule.flags.dinext_keep_assignment_order = True
         rule.do_assignment(values)
     return True

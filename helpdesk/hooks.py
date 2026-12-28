@@ -191,7 +191,6 @@ hd_inbound_create_ticket = ["helpdesk.issue_migration.intake.create_from_email"]
 hd_portal_edit = ["helpdesk.issue_migration.portal_edit.describe"]
 hd_internal_ticket = ["helpdesk.issue_migration.internal.protect"]
 hd_internal_details = ["helpdesk.issue_migration.internal.describe"]
-assignment_rule_handlers = {"HD Ticket": "helpdesk.issue_migration.rotation.apply"}
 hd_split_ticket = ["helpdesk.issue_migration.split.perform"]
 hd_daily_close = ["helpdesk.issue_migration.deadlines.close_replied"]
 hd_managed_closure = ["helpdesk.issue_migration.lifecycle.tracked"]
@@ -266,6 +265,8 @@ doc_events["Tag Link"] = {"after_insert": _issue_task + "dispatch_mirror"}
 dinext_gantt_mirror_target_providers = [_issue_task + "mirror_target"]
 
 override_whitelisted_methods.update({
+    "frappe.automation.doctype.assignment_rule.assignment_rule.bulk_apply":
+        "helpdesk.issue_migration.rotation.bulk_apply",
     "dinext_project_tasks_gantt.api.get_children": "helpdesk.issue_migration.gantt.get_children",
     "dinext_common.dinext_dashboard.api.get_dashboard": "helpdesk.issue_migration.dashboard.get_dashboard",
     "dinext_common.dinext_dashboard.api.preview_widget": "helpdesk.issue_migration.dashboard.preview_widget",
