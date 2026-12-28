@@ -225,7 +225,7 @@ const issuePriority = ref("");
 const service = ref("");
 const requestId = issueRoute ? crypto.randomUUID() : "";
 const issueSettings = createResource({
-  url: "dinext_projects.helpdesk_migration.portal.describe",
+  url: "helpdesk.issue_migration.portal.describe",
   auto: Boolean(issueRoute),
   makeParams: () => ({ route: issueRoute }),
   onSuccess: (data) => { issuePriority.value = data.priority; },
@@ -318,7 +318,7 @@ function handleOnFieldChange(e: any, fieldname: string, fieldtype: string) {
 }
 
 const ticket = createResource({
-  url: issueRoute ? "dinext_projects.helpdesk_migration.portal.submit"
+  url: issueRoute ? "helpdesk.issue_migration.portal.submit"
     : "helpdesk.helpdesk.doctype.hd_ticket.api.new",
   debounce: 300,
   makeParams: () => issueRoute ? {

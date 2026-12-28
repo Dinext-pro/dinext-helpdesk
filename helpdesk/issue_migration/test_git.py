@@ -1,0 +1,181 @@
+"""Check the Git API without contacting any Git server."""
+from unittest.mock import patch
+
+import frappe
+
+from . import runner
+from .test_site import seed
+
+
+def run():
+    runner.operator()
+    if frappe.local.site != "localhost":
+        raise frappe.PermissionError
+    from dinext_git.api import development_panel as native_panel
+    from dinext_git.services.gitlab import branch_actions as native_service
+    from . import git as panel
+    branches = panel
+    flags = {key: frappe.flags.get(key) for key in ("in_test", "initial_sync", "mute_emails")}
+
+    def denied(ticket):
+        try:
+            panel.work_item_identity("HD Ticket", ticket)
+        except frappe.PermissionError:
+            return
+        raise AssertionError("Unexpected Git access")
+
+    try:
+        frappe.flags.update(in_test=True, initial_sync=True, mute_emails=True)
+        key = seed()
+        ticket = runner.apply(key)
+        with patch("helpdesk.utils.is_agent", return_value=True):
+            denied(ticket)
+            runner.activate(key)
+            with patch.object(native_panel, "get_mappings_for_project", return_value=[]):
+                denied(ticket)
+            with patch.object(native_panel, "get_mappings_for_project", return_value=["synthetic"]), \
+                    patch.object(native_panel, "_should_show_gitlab_tab", return_value=True):
+                for call, method in ((branches.preview, "preview_branch"), (branches.create, "create_branch"),
+                                      (branches.options, "get_branch_dialog_options")):
+                    with patch.object(native_service, method) as mock:
+                        call("HD Ticket", ticket)
+                        mock.assert_called_once()
+                        assert mock.call_args.args[:2] == ("Issue", key)
+                with patch.object(native_panel, "get_panel", return_value={"can_create_branch": True}) as payload:
+                    assert panel.get_panel("Issue", key) == {"show_gitlab_tab": False}
+                    payload.assert_not_called()
+                    panel.get_panel("HD Ticket", ticket)
+                    payload.assert_called_once_with("Issue", key)
+                with patch.object(panel, "work_item_identity", return_value=("Issue", key)), \
+                        patch.object(native_panel, "get_panel", return_value={"can_create_branch": True}) as payload, \
+                        patch.object(frappe, "has_permission", return_value=False):
+                    assert not panel.get_panel("HD Ticket", ticket)["can_create_branch"]
+                    payload.assert_called_once_with("Issue", key)
+                with patch("helpdesk.utils.is_agent", return_value=False):
+                    denied(ticket)
+                    try:
+                        panel.work_item_identity("Issue", key)
+                    except frappe.PermissionError:
+                        pass
+                    else:
+                        raise AssertionError("Legacy alias bypassed the active ticket")
+            from dinext_git.services.gitlab.projector import update_work_item_summary
+            before = frappe.get_doc("Issue", key).as_dict()
+            summary = update_work_item_summary("Issue", key)
+            assert before == frappe.get_doc("Issue", key).as_dict()
+            assert "custom_git_artifact_count" in runner.reverse_delta(key)
+            runner.rollback(key)
+            assert frappe.db.get_value("Issue", key, "custom_git_artifact_count") == summary["artifact_count"]
+        branch_round_trip()
+    finally:
+        frappe.flags.update(flags)
+        frappe.db.rollback()
+    return True
+
+
+def branch_round_trip():
+    from . import git as development_panel, git as gitlab_branches
+    from dinext_git.services.gitlab import branch_actions as service
+    from dinext_git.tests.test_utils import make_gitlab_instance, make_mapping, make_project
+
+    key = seed()
+    project = make_project()
+    frappe.db.set_value("Issue", key, "project", project, update_modified=False)
+    instance = make_gitlab_instance()
+    mapping = make_mapping(project, instance)
+    ticket = runner.apply(key)
+    runner.activate(key)
+    expected = "bugfix/" + key
+    with patch.object(service, "_get_user_gitlab_branch_token", return_value="synthetic"), \
+            patch.object(service, "GitLabClient") as mock_client:
+        client = mock_client.return_value
+        client.get_project.return_value = {"id": 99}
+        client.list_branches.return_value = [{"name": "develop"}, {"name": "main"}]
+        client.get_branch.side_effect = lambda project, name: {"name": name} if name == "main" else None
+        client.create_branch.return_value = {"name": expected, "commit": {"id": "synthetic"}}
+        assert development_panel.get_panel("HD Ticket", ticket)["can_create_branch"]
+        assert "main" in gitlab_branches.options("HD Ticket", ticket, mapping)["available_base_branches"]
+        assert gitlab_branches.preview("HD Ticket", ticket, mapping, "bugfix/{key}", "main")["branch_name"] == expected
+        result = gitlab_branches.create("HD Ticket", ticket, mapping, "bugfix/{key}", "main")
+        assert result["branch_name"] == expected
+        client.create_branch.assert_called_once()
+        project_id, branch_name, base_branch = client.create_branch.call_args.args
+        assert (str(project_id), branch_name, base_branch) == ("99", expected, "main")
+        assert frappe.db.exists("Development Artifact Link", {
+            "artifact": result["artifact"], "target_doctype": "Issue", "target_name": key, "extracted_key": key,
+        })
+        panel = development_panel.get_panel("HD Ticket", ticket)
+        assert panel["summary"]["artifact_count"] == 1
+        assert panel["grouped_artifacts"][mapping]["artifacts_by_type"]["branch"][0]["artifact_name"] == expected
+    assert not frappe.db.get_value("Issue", key, "custom_git_artifact_count")
+    pipeline = reconcile_pipeline_round_trip(instance, mapping, key, expected)
+    assert development_panel.get_panel("HD Ticket", ticket)["summary"]["last_pipeline_status"] == "success"
+    runner.reverse_delta(key)
+    runner.rollback(key)
+    assert frappe.db.get_value("Issue", key, ["custom_git_artifact_count", "custom_git_last_pipeline_status"]) == (
+        2, "success",
+    )
+    assert frappe.db.exists("Development Artifact Link", {
+        "artifact": pipeline, "target_doctype": "Issue", "target_name": key, "extracted_key": key,
+    })
+
+
+def reconcile_pipeline_round_trip(instance, mapping, key, branch):
+    from dinext_git.api import gitlab_webhooks
+    from dinext_git.services.gitlab import reconcile
+
+    secret = frappe.get_doc("GitLab Instance", instance).get_password("webhook_secret")
+    project_path = frappe.db.get_value("GitLab Project Mapping", mapping, "gitlab_project_path")
+    pipeline_id = 42
+    url = "https://gitlab.example.com/pipelines/42"
+    attributes = {"id": pipeline_id, "iid": 1, "ref": branch, "sha": "a" * 40, "url": url}
+
+    def deliver(status, delivery_id):
+        payload = {
+            "project": {"id": 99, "path_with_namespace": project_path},
+            "object_attributes": {**attributes, "status": status},
+        }
+        headers = {
+            "X-Gitlab-Event": "Pipeline Hook",
+            "X-Gitlab-Event-UUID": delivery_id,
+            "X-Gitlab-Token": secret,
+        }
+        with patch.object(gitlab_webhooks, "read_webhook_payload", return_value=payload), \
+                patch.object(frappe, "get_request_header", side_effect=headers.get):
+            result = gitlab_webhooks.receive()
+        assert result["ok"]
+        return result["event_log"]
+
+    latest = deliver("success", "latest")
+    assert deliver("success", "latest") == latest
+    deliver("running", "earlier")
+    filters = {"gitlab_instance": instance, "artifact_type": "pipeline", "external_id": str(pipeline_id)}
+    pipeline = frappe.db.get_value("Development Artifact", filters)
+    assert pipeline
+    with patch.object(reconcile, "GitLabClient") as mock_client:
+        client = mock_client.return_value
+        client.get_project.return_value = {"id": 99}
+        client.list_merge_requests.return_value = []
+        client.list_releases.return_value = []
+        client.list_branches.return_value = [{"name": branch}]
+        client.list_pipelines.side_effect = [ConnectionError("synthetic interruption"), [{"id": pipeline_id}]]
+        client.get_pipeline.return_value = {**attributes, "status": "success", "web_url": url}
+        client.get_pipeline_jobs.return_value = []
+        try:
+            reconcile.reconcile_mapping(mapping)
+        except ConnectionError:
+            pass
+        else:
+            raise AssertionError("Expected interrupted GitLab reconciliation")
+        cursor = {"project_mapping": mapping, "artifact_type": "pipeline"}
+        assert frappe.db.get_value("Reconciliation Cursor", cursor, "status") == "failed"
+        assert not frappe.db.get_value("GitLab Project Mapping", mapping, "last_reconciled_pipeline_at")
+        assert reconcile.reconcile_mapping(mapping)["pipelines"] == 1
+    assert frappe.db.get_value("Reconciliation Cursor", cursor, "status") == "idle"
+    assert frappe.db.get_all("Development Artifact", filters=filters, pluck="name") == [pipeline]
+    assert frappe.db.get_value("Development Artifact", pipeline, "artifact_status") == "success"
+    assert frappe.db.get_all("Development Artifact Link", filters={"artifact": pipeline},
+                             fields=["target_doctype", "target_name", "extracted_key"]) == [
+        {"target_doctype": "Issue", "target_name": key, "extracted_key": key},
+    ]
+    return pipeline

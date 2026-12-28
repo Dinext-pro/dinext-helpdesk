@@ -1,0 +1,40 @@
+"""Keep saved portal layouts while resolving their assigned work through Helpdesk."""
+
+import frappe
+
+from .cards import enabled
+from .cabinet_widget import deadlines
+
+
+def update(row, workspace):
+    if (enabled() and row.get("kind") == "project_deadlines"
+            and not row.get("unavailable") and row.get("data") is not None
+            and "options" in row):
+        options = frappe.parse_json(row["options"] or "{}")
+        data = deadlines(workspace, options)
+        if data is not None:
+            if row.get("limit"):
+                data["items"] = data["items"][:row["limit"]]
+            row["data"] = data
+    return row
+
+
+@frappe.whitelist()
+def get_dashboard(workspace: str, shared: int = 0, recent_routes: str | list | None = None,
+                  patch: str | dict | None = None, reset: int = 0, include_records: int = 0,
+                  include_source_settings: int = 0, include_published_content: int = 0):
+    from dinext_common.dinext_dashboard.api import get_dashboard as original
+
+    result = original(workspace, shared, recent_routes, patch, reset, include_records,
+                      include_source_settings, include_published_content)
+    for row in result.get("widgets", []):
+        update(row, workspace)
+    return result
+
+
+@frappe.whitelist()
+def preview_widget(workspace: str, definition: str | dict, shared: int = 0,
+                   recent_routes: str | list | None = None, include_source_settings: int = 0):
+    from dinext_common.dinext_dashboard.api import preview_widget as original
+
+    return update(original(workspace, definition, shared, recent_routes, include_source_settings), workspace)

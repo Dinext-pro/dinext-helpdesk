@@ -1,0 +1,25 @@
+"""Verify delivery of the Dinext translations through the Helpdesk dictionary."""
+
+import frappe
+from helpdesk.api.general import get_translations
+
+from . import browser
+
+
+def run():
+    fixture = browser.seed()
+    try:
+        browser.set_language(fixture["key"], "ru")
+        frappe.set_user(fixture["owner"])
+        translations = get_translations()
+        assert translations["Ticket details"] == "Сведения об обращении"
+        assert "{0}" in translations["Bulk reply sent successfully to {0} tickets."]
+        assert frappe.db.get_value("HD Ticket", fixture["ticket"], "priority") == "High"
+        frappe.set_user("Administrator")
+        browser.set_language(fixture["key"], "en")
+        frappe.set_user(fixture["owner"])
+        assert get_translations().get("Ticket details", "Ticket details") == "Ticket details"
+        return True
+    finally:
+        frappe.set_user("Administrator")
+        browser.cleanup(fixture["key"])

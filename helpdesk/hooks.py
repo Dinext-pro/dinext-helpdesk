@@ -23,6 +23,7 @@ get_site_info = "helpdesk.activation.get_site_info"
 
 after_install = "helpdesk.setup.install.after_install"
 after_migrate = [
+    "helpdesk.issue_migration.virtual_task.link_fields",
     "helpdesk.search.build_index_in_background",
     "helpdesk.search.download_corpus",
 ]
@@ -165,3 +166,106 @@ setup_wizard_complete = "helpdesk.setup.setup_wizard.setup_complete"
 
 before_tests = "helpdesk.test_utils.before_tests"
 auth_hooks = ["helpdesk.auth.authenticate"]
+
+before_request = ["helpdesk.issue_migration.navigation.redirect_issue"]
+final_has_permission = {
+	"HD Ticket": "helpdesk.issue_migration.access.visible",
+	"File": "helpdesk.issue_migration.access.file_visible",
+}
+final_permission_query_conditions = {
+	"HD Ticket": "helpdesk.issue_migration.access.conditions",
+	"File": "helpdesk.issue_migration.access.file_conditions",
+}
+hd_ticket_project_context = ["helpdesk.issue_migration.project.context"]
+hd_ticket_timesheet_reminder = ["helpdesk.issue_migration.project.timesheet_reminder"]
+hd_inbound_reference = ["helpdesk.issue_migration.inbound.route"]
+hd_inbound_duplicate = ["helpdesk.issue_migration.inbound.check_delivery"]
+hd_inbound_inbox = ["helpdesk.issue_migration.intake.check_inbox"]
+hd_inbound_paused = ["helpdesk.issue_migration.intake.paused"]
+hd_inbound_batch = ["helpdesk.issue_migration.receipts.stage"]
+hd_inbound_capture = ["helpdesk.issue_migration.receipts.capture"]
+hd_inbound_receipt = ["helpdesk.issue_migration.receipts.process"]
+hd_inbound_create_ticket = ["helpdesk.issue_migration.intake.create_from_email"]
+hd_portal_edit = ["helpdesk.issue_migration.portal_edit.describe"]
+hd_internal_ticket = ["helpdesk.issue_migration.internal.protect"]
+hd_internal_details = ["helpdesk.issue_migration.internal.describe"]
+assignment_rule_handlers = {"HD Ticket": "helpdesk.issue_migration.rotation.apply"}
+hd_split_ticket = ["helpdesk.issue_migration.split.perform"]
+hd_daily_close = ["helpdesk.issue_migration.deadlines.close_replied"]
+hd_managed_closure = ["helpdesk.issue_migration.lifecycle.tracked"]
+hd_ticket_preserve_deadlines = ["helpdesk.issue_migration.lifecycle.preserve_deadlines"]
+hd_ticket_transferred_shares = ["helpdesk.issue_migration.access.shared_tickets"]
+scheduler_events["hourly"] = ["helpdesk.issue_migration.project.refresh_deadlines"]
+
+extend_bootinfo = "helpdesk.issue_migration.metrics.extend_bootinfo"
+app_include_js = [
+    "/assets/helpdesk/js/issue_migration/task.js",
+    "/assets/helpdesk/js/issue_migration/project_metrics.js",
+]
+doctype_js = {
+    "Issue": "public/js/issue_migration/issue.js",
+    "Task": "public/js/issue_migration/virtual_task.js",
+}
+
+doc_events.update({
+    "Issue": {
+        "before_validate": "helpdesk.issue_migration.lifecycle.guard_source",
+        "on_trash": "helpdesk.issue_migration.lifecycle.guard_source",
+    },
+    "HD Ticket": {
+        "before_insert": "helpdesk.issue_migration.portal.before_insert",
+        "on_update": "helpdesk.issue_migration.project.refresh_ticket",
+        "before_save": "helpdesk.issue_migration.lifecycle.validate_ticket",
+        "on_trash": "helpdesk.issue_migration.lifecycle.guard_delete",
+    },
+    "ToDo": {
+        "on_update": "helpdesk.issue_migration.assignment.sync",
+        "after_delete": "helpdesk.issue_migration.assignment.sync",
+    },
+})
+for _doctype in ("Communication", "File", "ToDo", "Comment", "DocShare"):
+    for _event in ("before_validate", "on_trash"):
+        doc_events.setdefault(_doctype, {})[_event] = "helpdesk.issue_migration.lifecycle.guard_related"
+
+override_whitelisted_methods["get_project_metrics"] = "helpdesk.issue_migration.metrics.project_metrics"
+
+dinext_git_issue_summary_providers = ["helpdesk.issue_migration.git.record_projection"]
+
+# These events are scoped by the migration journals. Legacy tasks retain their native handlers.
+_issue_task = "helpdesk.issue_migration.virtual_task."
+doc_events["HD Ticket"]["validate"] = _issue_task + "validate_project_link"
+doc_events["HD Ticket"]["after_insert"] = _issue_task + "ticket_changed"
+doc_events["HD Ticket"]["on_update"] = [
+    doc_events["HD Ticket"]["on_update"], _issue_task + "ticket_changed",
+]
+doc_events["Task"] = {
+    "before_save": _issue_task + "before_task_save",
+    "on_change": _issue_task + "after_task_change",
+}
+doc_events["ToDo"]["on_update"] = [
+    doc_events["ToDo"]["on_update"], _issue_task + "dispatch_mirror",
+]
+doc_events["DocShare"]["on_update"] = [
+    "helpdesk.integrations.erpnext.doc_share.on_update", _issue_task + "dispatch_mirror",
+]
+doc_events["DocShare"]["after_insert"] = [
+    "helpdesk.integrations.erpnext.doc_share.after_insert", _issue_task + "dispatch_mirror",
+]
+doc_events["DocShare"]["on_trash"] = [
+    "helpdesk.integrations.erpnext.doc_share.on_trash",
+    "helpdesk.issue_migration.lifecycle.guard_related",
+]
+doc_events["DocShare"]["after_delete"] = _issue_task + "dispatch_mirror"
+doc_events["Tag Link"] = {"after_insert": _issue_task + "dispatch_mirror"}
+dinext_gantt_mirror_target_providers = [_issue_task + "mirror_target"]
+
+override_whitelisted_methods.update({
+    "dinext_common.dinext_dashboard.api.get_dashboard": "helpdesk.issue_migration.dashboard.get_dashboard",
+    "dinext_common.dinext_dashboard.api.preview_widget": "helpdesk.issue_migration.dashboard.preview_widget",
+    "dinext_git.api.development_panel.get_panel": "helpdesk.issue_migration.git.get_panel",
+    "dinext_git.api.gitlab_branches.options": "helpdesk.issue_migration.git.options",
+    "dinext_git.api.gitlab_branches.preview": "helpdesk.issue_migration.git.preview",
+    "dinext_git.api.gitlab_branches.create": "helpdesk.issue_migration.git.create",
+})
+
+dinext_timesheet_assignment_providers = ["helpdesk.issue_migration.timesheet.provider"]

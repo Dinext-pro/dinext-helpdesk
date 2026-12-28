@@ -1,0 +1,67 @@
+name: Helpdesk migration acceptance
+on:
+  push:
+    branches: [test/helpdesk-migration-v15.3.1]
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: helpdesk-acceptance-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 95
+    services:
+      mariadb:
+        image: mariadb:10.6
+        env:
+          MYSQL_ROOT_PASSWORD: ci
+          MYSQL_ROOT_HOST: '%'
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -h localhost -pci" --health-interval=10s --health-timeout=5s --health-retries=12
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+    env:
+      CI: 'true'
+      DINEXT_DEPLOY_ENABLED: 'false'
+      DINEXT_NOTIFICATIONS_ENABLED: 'false'
+      DINEXT_DOCS_AGENT_ENABLED: '0'
+      DINEXT_WIKI_PUBLISH_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: Dinext-pro/dinext-common
+          ref: 2b7869f6cfe7da9e1228976f8433d89f5ad71d92
+          path: .ci-support
+          persist-credentials: false
+          sparse-checkout: .github/ci
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Install Bench and browser prerequisites
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq file mariadb-client libmariadb-dev libmariadb-dev-compat libxml2-dev libxslt1-dev libffi-dev libjpeg-dev zlib1g-dev redis-tools xvfb xauth libgtk-3-0t64 libgbm1 libnss3 libasound2t64 libxss1 libxtst6 libatk-bridge2.0-0t64 libnotify4
+          python -m pip install frappe-bench==5.31.0
+          npm install --global yarn@1.22.22
+          sudo install -d -o "$(id -un)" -g "$(id -gn)" /home/frappe
+          ln -s "$RUNNER_TEMP/dinext-test-bench" /home/frappe/frappe-bench
+      - name: Install Helpdesk and run migration acceptance
+        run: python .github/ci/helpdesk_acceptance.py "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.ci-support/.github/ci"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: helpdesk-acceptance
+          path: |
+            ${{ runner.temp }}/helpdesk-acceptance/
+            ${{ runner.temp }}/dinext-test-bench/apps/helpdesk/cypress/screenshots/
+          if-no-files-found: warn
+          retention-days: 14

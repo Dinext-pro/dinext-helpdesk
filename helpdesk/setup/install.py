@@ -16,7 +16,10 @@ from .welcome_ticket import create_welcome_ticket
 
 
 def after_install():
+    from helpdesk.issue_migration.virtual_task import link_fields
+
     create_custom_fields(get_custom_fields())
+    link_fields()
     add_default_status()
     add_default_agent_status()
     add_default_categories_and_articles()

@@ -80,7 +80,7 @@ const emit = defineEmits(["updated"]);
 const draft = ref<Estimate | null>(null);
 let version: string;
 const save = createResource({
-  url: "dinext_projects.helpdesk_migration.estimates.change",
+  url: "helpdesk.issue_migration.estimates.change",
   onSuccess(data) {
     draft.value = null;
     emit("updated", data);

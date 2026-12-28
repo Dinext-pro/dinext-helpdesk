@@ -255,7 +255,7 @@ function submitRevision() {
 }
 
 const saveRevision = createResource({
-  url: "dinext_projects.helpdesk_migration.portal_edit.save",
+  url: "helpdesk.issue_migration.portal_edit.save",
   onSuccess() {
     revision.value = null;
     ticket.reload();

@@ -1,0 +1,104 @@
+"""Run the retained Helpdesk migration server acceptance on the local Bench."""
+
+from argparse import ArgumentParser
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+
+PACKAGE = "helpdesk.issue_migration"
+SITE = "localhost"
+SCENARIOS = (
+    "test_site.run",
+    "test_discovery.run",
+    "test_access.run",
+    "test_assignment.run",
+    "test_batch.run",
+    "test_cabinet.run",
+    "test_cabinet_intake.run",
+    "test_cabinet_transition.run",
+    "test_channels.run",
+    "test_channel_http.run",
+    "test_conflicts.run",
+    "test_customers.run",
+    "test_deadlines.run",
+    "test_deadlines.run_overdue",
+    "test_deadlines.run_historical_dates",
+    "test_direct_virtual_task.run",
+    "test_estimates.run",
+    "test_files.run",
+    "test_form_layout.run",
+    "test_gantt.run",
+    "test_git.run",
+    "test_git_http.run",
+    "test_http.run",
+    "test_http.status_channels",
+    "test_imap_transport.run",
+    "test_inbound.run",
+    "test_intake.run",
+    "test_internal.run",
+    "test_issue_details.run",
+    "test_lifecycle.run",
+    "test_likes.run",
+    "test_localization.run",
+    "test_mail_history.run",
+    "test_metrics.run",
+    "test_native.run",
+    "test_native_run.run",
+    "test_owner_bridge.run",
+    "test_planning.run",
+    "test_portal.run",
+    "test_portal_list.run",
+    "test_private_access.run",
+    "test_receipts.run",
+    "test_rotation.run",
+    "test_runs.run",
+    "test_shares.run",
+    "test_split.run",
+    "test_split_graph.run",
+    "test_task_draft.run",
+    "test_team_lead.run",
+    "test_timesheets.run",
+)
+
+
+def check_site(bench):
+    import frappe
+    from helpdesk.issue_migration import browser, runner
+    from helpdesk.issue_migration.intake import INTAKE
+
+    frappe.init(site=SITE, sites_path=str(bench / "sites"))
+    frappe.connect()
+    frappe.set_user("Administrator")
+    try:
+        browser.guard()
+        if (not frappe.conf.mute_emails or frappe.conf.get("dinext_issue_writer")
+                or frappe.db.count(runner.JOURNAL) or frappe.db.count(INTAKE)):
+            raise SystemExit("The suite requires muted email, no writer override and empty migration journals")
+    finally:
+        frappe.destroy()
+
+
+def main():
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("--list", action="store_true", help="List the scenarios without connecting to Frappe")
+    args = parser.parse_args()
+    if args.list:
+        print("\n".join(SCENARIOS))
+        return
+
+    project = Path(__file__).resolve().parent.parent
+    bench = project.parent.parent
+    os.environ["DEV_SERVER"] = "1"
+    check_site(bench)
+    subprocess.run([sys.executable, "-m", "unittest", f"{PACKAGE}.test_contract"], cwd=project, check=True)
+    for number, scenario in enumerate(SCENARIOS, 1):
+        print(f"[{number}/{len(SCENARIOS)}] {scenario}", flush=True)
+        subprocess.run(["bench", "--site", SITE, "execute", f"{PACKAGE}.{scenario}"], cwd=bench, check=True)
+    check_site(bench)
+    print(f"Passed {len(SCENARIOS)} server scenarios and the mapping contract suite")
+
+
+if __name__ == "__main__":
+    main()

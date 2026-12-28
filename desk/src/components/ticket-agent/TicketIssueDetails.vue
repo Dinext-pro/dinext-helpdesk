@@ -86,7 +86,7 @@ const typeOptions = computed(() => {
 });
 
 const save = createResource({
-  url: "dinext_projects.helpdesk_migration.issue_details.change",
+  url: "helpdesk.issue_migration.issue_details.change",
   onSuccess(data) {
     draft.value = undefined;
     emit("updated", data);

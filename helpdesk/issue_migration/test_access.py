@@ -1,0 +1,62 @@
+"""Verify that native HD access cannot bypass Issue permissions."""
+import frappe
+
+from . import browser, runner
+
+
+def check(data, user, expected):
+    from frappe.desk.reportview import get_count
+
+    frappe.set_user(user)
+    previous = getattr(frappe.local, "form_dict", None)
+    try:
+        ticket = data["ticket"]
+        doc = frappe.get_doc("HD Ticket", ticket)
+        direct = bool(frappe.has_permission("HD Ticket", "read", doc=doc))
+        listed = bool(frappe.get_list("HD Ticket", filters={"name": ticket}, fields=["name"]))
+        linked = bool(runner.destination(data["key"]))
+        frappe.local.form_dict = frappe._dict(doctype="HD Ticket",
+            filters=frappe.as_json([["HD Ticket", "name", "=", ticket]]))
+        count = get_count()
+        assert (direct, listed, linked, count) == (expected, expected, expected, int(expected)), (
+            direct, listed, linked, count, expected)
+    finally:
+        frappe.local.form_dict = previous
+        frappe.set_user("Administrator")
+
+
+def run():
+    browser.guard()
+    try:
+        data = browser.seed()
+        key = data["key"]
+        check(data, data["owner"], True)
+        check(data, data["other"], False)
+        if "frappe_comment_xt" in frappe.get_installed_apps():
+            from frappe_comment_xt.overrides.whitelist.comment import get_all_replies
+            from frappe_comment_xt.helpers.comment import read_comments
+            parent = None
+            for _ in range(2):
+                note = frappe.get_doc(doctype="Comment", reference_doctype="HD Ticket",
+                                      reference_name=data["ticket"], comment_type="Comment",
+                                      content=key, custom_reply_to=parent or "")
+                note.db_insert()
+                parent = note.name
+            assert get_all_replies("HD Ticket", data["ticket"])
+            frappe.set_user(data["owner"])
+            try:
+                assert not read_comments("HD Ticket", data["ticket"])
+                assert not get_all_replies("HD Ticket", data["ticket"])
+            finally:
+                frappe.set_user("Administrator")
+            frappe.db.delete("Comment", {"reference_doctype": "HD Ticket", "reference_name": data["ticket"]})
+        runner.deactivate(key)
+        check(data, data["owner"], False)
+        runner.activate(key)
+        # Native Helpdesk would allow raised_by. The second user lacks Issue rights.
+        frappe.db.set_value("HD Ticket", data["ticket"], "raised_by", data["other"])
+        check(data, data["other"], False)
+    finally:
+        frappe.db.rollback()
+        frappe.clear_cache(doctype="Issue")
+    return True

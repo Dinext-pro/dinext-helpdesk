@@ -65,7 +65,7 @@ async function loadOptions() {
   branches.value = [];
   loading.value = true;
   try {
-    const options = await call("dinext_git.api.gitlab_branches.options", identity());
+    const options = await call("helpdesk.issue_migration.git.options", identity());
     branchTemplate.value = options.branch_template;
     base.value = options.base_branch;
     branches.value = options.available_base_branches;
@@ -82,7 +82,7 @@ async function requestPreview() {
   preview.value = error.value = "";
   loading.value = true;
   try {
-    const result = await call("dinext_git.api.gitlab_branches.preview", params());
+    const result = await call("helpdesk.issue_migration.git.preview", params());
     preview.value = result.branch_name;
   } catch {
     error.value = __("Unable to build branch preview.");
@@ -96,7 +96,7 @@ async function createBranch() {
   error.value = "";
   creating.value = true;
   try {
-    await call("dinext_git.api.gitlab_branches.create", params());
+    await call("helpdesk.issue_migration.git.create", params());
     open.value = false;
     emit("created");
   } catch {

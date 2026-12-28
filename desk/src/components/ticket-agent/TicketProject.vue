@@ -11,11 +11,18 @@
         __("Overdue")
       }}</span>
     </div>
-    <details v-if="details.data.project || details.data.reference" open data-testid="ticket-reference">
+    <details v-if="details.data.project || details.data.reference || details.data.can_link_project" open data-testid="ticket-reference">
       <summary class="cursor-pointer font-medium">{{ __("Reference") }}</summary>
       <a v-if="details.data.project" class="block truncate underline"
         :href="'/app/project/' + encodeURIComponent(details.data.project)"
       >{{ __("Project") }} · {{ details.data.project }}</a>
+      <form v-if="details.data.can_link_project" class="flex items-end gap-2" @submit.prevent="saveProject">
+        <Link v-model="selectedProject" doctype="Project" :label="__('Project')"
+          :placeholder="__('Select Project')" />
+        <Button type="submit" :label="__('Save')" :loading="projectSave.loading"
+          :disabled="!selectedProject" />
+      </form>
+      <p v-if="projectSave.error" role="alert">{{ __("Could not save changes.") }}</p>
       <p v-if="details.data.reference?.contact">{{ __("Contact") }} · {{ details.data.reference.contact }}</p>
       <p v-if="details.data.reference?.email_account">
         {{ __("Email Account") }} · {{ details.data.reference.email_account }}
@@ -202,6 +209,7 @@
 <script setup lang="ts">
 import { Button, createResource } from "frappe-ui";
 import CompactEditor from "@/components/CompactEditor.vue";
+import Link from "@/components/frappe-ui/Link.vue";
 import { reloadTicket } from "@/composables/useTicket";
 import TicketEstimates from "./TicketEstimates.vue";
 import TicketIssueDetails from "./TicketIssueDetails.vue";
@@ -233,9 +241,20 @@ const details = createResource({
     expected.value = data?.expected || "";
   },
 });
+const selectedProject = ref("");
+const projectSave = createResource({
+  url: "helpdesk.issue_migration.virtual_task.set_project",
+  onSuccess() {
+    details.reload();
+    reloadTicket(props.ticket);
+  },
+});
+function saveProject() {
+  projectSave.submit({ ticket: props.ticket, project: selectedProject.value }).catch(() => {});
+}
 const resolutionDraft = ref<{ value: string; revision: string }>();
 const resolutionSave = createResource({
-  url: "dinext_projects.helpdesk_migration.project.set_resolution",
+  url: "helpdesk.issue_migration.project.set_resolution",
   onSuccess(data) {
     resolutionDraft.value = undefined;
     details.setData(data);
@@ -255,7 +274,7 @@ function cancelResolution() {
   resolutionSave.reset();
 }
 const save = createResource({
-  url: "dinext_projects.helpdesk_migration.project.set_expected_date",
+  url: "helpdesk.issue_migration.project.set_expected_date",
   onSuccess(data) {
     details.setData(data);
     expected.value = data.expected || "";
@@ -272,7 +291,7 @@ function saveDate() {
     .catch(() => {});
 }
 const work = createResource({
-  url: "dinext_projects.helpdesk_migration.project.set_work_field",
+  url: "helpdesk.issue_migration.project.set_work_field",
   onSuccess(data) {
     details.setData(data);
   },
@@ -287,7 +306,7 @@ function saveWork(event: Event, previous: string) {
   });
 }
 const git = createResource({
-  url: "dinext_git.api.development_panel.get_panel",
+  url: "helpdesk.issue_migration.git.get_panel",
 });
 const branchDialog = ref(false);
 function loadGit() {

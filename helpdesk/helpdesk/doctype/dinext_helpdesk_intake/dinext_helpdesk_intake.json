@@ -1,0 +1,76 @@
+{
+ "doctype": "DocType",
+ "name": "Dinext Helpdesk Intake",
+ "module": "Helpdesk",
+ "autoname": "field:ticket_id",
+ "engine": "InnoDB",
+ "field_order": [
+  "ticket_id",
+  "channel",
+  "project",
+  "customer",
+  "email_account",
+  "message_key",
+  "issue",
+  "virtual_task",
+  "archive"
+ ],
+ "fields": [
+  {
+   "fieldname": "ticket_id",
+   "label": "Ticket Id",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "channel",
+   "label": "Channel",
+   "fieldtype": "Data",
+   "reqd": 1
+  },
+  {
+   "fieldname": "project",
+   "label": "Project",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "customer",
+   "label": "Customer",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "email_account",
+   "label": "Email Account",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "message_key",
+   "label": "Message Key",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "issue",
+   "label": "Issue",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "virtual_task",
+   "label": "Virtual Task",
+   "fieldtype": "Link",
+   "options": "Task",
+   "unique": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "archive",
+   "label": "Archive",
+   "fieldtype": "Long Text"
+  }
+ ],
+ "permissions": [],
+ "track_changes": 0,
+ "allow_rename": 0
+}

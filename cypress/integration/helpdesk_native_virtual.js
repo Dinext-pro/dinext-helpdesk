@@ -1,0 +1,49 @@
+describe("Virtual Task for a new Helpdesk ticket", () => {
+  it("opens the native ticket, syncs its plan and opens workload", () => {
+    cy.viewport(1440, 960);
+    cy.task("seedNativeVirtual", null, {log: false}).then(data => {
+      cy.request({method: "POST", url: "/api/method/login", log: false,
+        body: {usr: data.owner, pwd: data.password}});
+      cy.visit("/app/task/" + encodeURIComponent(data.native_task));
+      cy.location("pathname", {timeout: 90000}).should("eq", "/helpdesk/tickets/" + data.native_ticket);
+      cy.intercept("POST", "**/helpdesk.issue_migration.project.set_expected_date*").as("planning");
+      cy.contains("label", "Expected Resolution Date", {timeout: 90000}).find("input[type=date]")
+        .type(data.overdue_date);
+      cy.contains("form button", /^Save$/).click();
+      cy.wait("@planning").its("response").should(response => {
+        expect(response.statusCode).to.equal(200);
+        expect(response.body.message.overdue).to.equal(1);
+      });
+      cy.contains("span.text-ink-red-4", /^Overdue$/).scrollIntoView().should("be.visible");
+      cy.contains("label", "Expected Resolution Date").find("input[type=date]").clear().type("2030-02-04");
+      cy.contains("form button", /^Save$/).click();
+      cy.wait("@planning").its("response.body.message").should("include", {expected: "2030-02-04", overdue: 1});
+      cy.contains("span.text-ink-red-4", /^Overdue$/).scrollIntoView().should("be.visible");
+      cy.request("/api/resource/Task/" + encodeURIComponent(data.native_task)).its("body.data")
+        .should("include", {exp_end_date: "2030-02-04"});
+      cy.intercept("POST", "**/helpdesk.issue_migration.project.workload_task_from_ticket*").as("workload");
+      const stylesheetFailures = [];
+      cy.intercept({resourceType: "stylesheet"}, request => {
+        request.on("response", response => {
+          if (response.statusCode >= 400) stylesheetFailures.push(request.url);
+        });
+      });
+      cy.get('[data-testid="ticket-plan-workload"]').invoke("removeAttr", "target").click();
+      cy.wait("@workload", {requestTimeout: 60000}).its("response.body.message")
+        .should("include", {name: data.native_task, exp_end_date: "2030-02-04"});
+      cy.contains(".modal.show .modal-title", "Workload assignment", {timeout: 90000}).should("be.visible");
+      cy.location("pathname").should("eq", "/app/dinext");
+      cy.get(".navbar").should("have.css", "display", "flex");
+      cy.document().should(doc => {
+        const links = [...doc.querySelectorAll('link[rel="stylesheet"]')];
+        expect(links.length).to.be.greaterThan(0);
+        expect(links.every(link => link.sheet)).to.equal(true);
+        expect(stylesheetFailures).to.deep.equal([]);
+      });
+      cy.request({method: "POST", url: "/api/method/login", log: false,
+        body: {usr: data.other, pwd: data.password}});
+      cy.request({method: "POST", url: "/api/method/helpdesk.issue_migration.navigation.virtual_task_destination",
+        body: {task: data.native_task}}).then(({body}) => expect(body.message).not.to.be.ok);
+    });
+  });
+});

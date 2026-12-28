@@ -1,0 +1,75 @@
+{
+ "doctype": "DocType",
+ "name": "Dinext Mail Receipt",
+ "module": "Helpdesk",
+ "autoname": "field:delivery_key",
+ "engine": "InnoDB",
+ "field_order": [
+  "delivery_key",
+  "email_account",
+  "status",
+  "payload",
+  "payload_hash",
+  "uid",
+  "append_to",
+  "communication",
+  "attempts"
+ ],
+ "fields": [
+  {
+   "fieldname": "delivery_key",
+   "label": "Delivery Key",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "email_account",
+   "label": "Email Account",
+   "fieldtype": "Data",
+   "reqd": 1
+  },
+  {
+   "fieldname": "status",
+   "label": "Status",
+   "fieldtype": "Select",
+   "reqd": 1,
+   "options": "Pending\nProcessed\nReview",
+   "search_index": 1
+  },
+  {
+   "fieldname": "payload",
+   "label": "Payload",
+   "fieldtype": "Long Text"
+  },
+  {
+   "fieldname": "payload_hash",
+   "label": "Payload Hash",
+   "fieldtype": "Data",
+   "reqd": 1
+  },
+  {
+   "fieldname": "uid",
+   "label": "Uid",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "append_to",
+   "label": "Append To",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "communication",
+   "label": "Communication",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "attempts",
+   "label": "Attempts",
+   "fieldtype": "Int"
+  }
+ ],
+ "permissions": [],
+ "track_changes": 0,
+ "allow_rename": 0
+}

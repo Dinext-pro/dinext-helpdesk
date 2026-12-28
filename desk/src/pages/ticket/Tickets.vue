@@ -199,7 +199,7 @@ const selectBannerActions = [
 const options = computed(() => ({
   doctype: "HD Ticket",
   ...(issueRoute.value ? {
-    listMethod: "dinext_projects.helpdesk_migration.portal.list_data",
+    listMethod: "helpdesk.issue_migration.portal.list_data",
     listParams: { route: issueRoute.value, text: term.value },
     rowQuery: issueQuery.value,
   } : {}),
