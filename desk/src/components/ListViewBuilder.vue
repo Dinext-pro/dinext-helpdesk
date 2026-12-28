@@ -72,7 +72,7 @@
       emptyState,
     }"
   >
-    <ListHeader class="sm:mx-5 mx-3">
+    <ListHeader class="sm:mx-5 mx-3" data-testid="ticket-list-header">
       <ListHeaderItem
         v-for="column in columns"
         :key="column.key"
