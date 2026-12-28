@@ -3,11 +3,12 @@
 import frappe
 from frappe.utils import add_days, getdate
 
-from . import browser, runner, virtual_task
+from . import browser, project as planning, runner, virtual_task
 
 
 def run():
     browser.guard()
+    was_in_test = frappe.flags.in_test
     try:
         runner.prepare()
         key = browser.test_site.seed()
@@ -31,6 +32,10 @@ def run():
         ticket.save()
         assert frappe.db.get_value("Task", task_name, "subject") == ticket.subject
         assert frappe.db.get_value("HD Ticket", ticket.name, virtual_task.TASK_FIELD) == task_name
+        expected = add_days(getdate(), 2)
+        planning.update_planning(ticket, {"custom_expected_resolution_date": expected, "custom_include": 1})
+        planning.sync_virtual_planning(ticket, None)
+        assert frappe.db.get_value("Task", task_name, ["exp_end_date", "custom_include"]) == (getdate(expected), 1)
 
         task = frappe.get_doc("Task", task_name)
         task.subject = f"{key} task update"
@@ -46,7 +51,16 @@ def run():
         assert frappe.db.get_value("Issue", key, "subject") == key
         assert virtual_task.mirror_target("Task", task_name) == ("HD Ticket", str(ticket.name))
         assert virtual_task.mirror_target("HD Ticket", ticket.name) == ("Task", task_name)
+        frappe.flags.in_test = True
+        frappe.db.savepoint("native_delete")
+        frappe.delete_doc("Task", task_name)
+        assert not frappe.db.exists("HD Ticket", ticket.name)
+        frappe.db.rollback(save_point="native_delete")
+        frappe.delete_doc("HD Ticket", ticket.name)
+        assert not frappe.db.exists("Task", task_name)
+        assert frappe.db.exists("Issue", key)
     finally:
+        frappe.flags.in_test = was_in_test
         frappe.db.rollback()
         browser.invalidate_permissions()
     return True

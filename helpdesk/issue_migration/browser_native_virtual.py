@@ -26,6 +26,7 @@ def seed(direct=False):
     ticket.generate_key()
     ticket.db_insert()
     if direct:
+        browser.grant_task(key)
         return dict(data, native_ticket=str(ticket.name), direct=True)
     ticket.reload()
     frappe.get_doc(doctype=INTAKE, name=str(ticket.name), ticket_id=str(ticket.name), project=key,

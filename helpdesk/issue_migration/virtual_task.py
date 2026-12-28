@@ -75,8 +75,11 @@ def set_project(ticket: str, project: str):
     doc = frappe.get_doc("HD Ticket", ticket, for_update=True)
     if native_task_entry(ticket=ticket) or not can_link(doc):
         raise frappe.PermissionError
+    if project and not frappe.has_permission("Project", "read", doc=project):
+        raise frappe.PermissionError
+    frappe.db.set_value("HD Ticket", doc.name, PROJECT_FIELD, project or None)
     doc.set(PROJECT_FIELD, project or None)
-    doc.save()
+    ticket_changed(doc)
     return doc.get(TASK_FIELD)
 
 
@@ -131,10 +134,7 @@ def write_ticket(task):
 			patch["opening_date"] = task.exp_start_date
 	if task.has_value_changed("act_end_date") and task.act_end_date:
 		patch["resolution_date"] = task.act_end_date
-	if native:
-		patch.update({NATIVE_PLANNING[key]: value for key, value in planned.items()
-		              if ticket.meta.has_field(NATIVE_PLANNING[key])})
-	elif planned:
+	if planned:
 		update_planning(ticket, planned)
 	if patch:
 		ticket.flags.from_virtual_task = True
@@ -302,6 +302,35 @@ def after_task_change(doc, method=None):
 	if doc.flags.pop("dinext_forwarded_to_helpdesk", False):
 		from dinext_project_tasks_gantt.virtual_task.helpers import ITVT_DEPTH
 		doc.flags.pop(ITVT_DEPTH, None)
+
+
+def delete_native_task(ticket, method=None):
+    task_name = ticket.get(TASK_FIELD)
+    if not task_name:
+        return
+    parent_name = frappe.db.get_value("Task", task_name, "parent_task")
+    if parent_name:
+        parent = frappe.get_doc("Task", parent_name, for_update=True)
+        remaining = [row for row in parent.depends_on if row.task != task_name]
+        if len(remaining) != len(parent.depends_on):
+            parent.set("depends_on", remaining)
+            parent.save(ignore_permissions=True)
+    frappe.delete_doc("Task", task_name, ignore_permissions=True)
+
+
+def unlink_native_ticket(task, method=None):
+    if entry := direct_entry(task=task.name):
+        ticket = frappe.get_doc("HD Ticket", entry.ticket_id, for_update=True)
+        ticket.check_permission("delete")
+        if ticket.get(TASK_FIELD) != task.name:
+            frappe.throw(frappe._("The ticket changed while you were editing. Review the latest values and try again."))
+        frappe.db.set_value("HD Ticket", ticket.name, TASK_FIELD, None, update_modified=False)
+        task.flags.dinext_ticket_to_delete = ticket.name
+
+
+def delete_native_ticket(task, method=None):
+    if ticket := task.flags.get("dinext_ticket_to_delete"):
+        frappe.delete_doc("HD Ticket", ticket)
 
 
 def mirror_target(doctype, name):

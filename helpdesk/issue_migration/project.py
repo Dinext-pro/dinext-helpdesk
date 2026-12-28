@@ -31,16 +31,35 @@ def planning(ticket_id):
     if state is None:
         from .intake import native_task_entry
         entry = native_task_entry(ticket=ticket_id)
+        if not entry:
+            from .virtual_task import NATIVE_PLANNING, direct_entry
+            if direct_entry(ticket=ticket_id):
+                fields = {source: field for source, field in NATIVE_PLANNING.items()
+                          if frappe.get_meta("HD Ticket").has_field(field)}
+                values = frappe.db.get_value("HD Ticket", ticket_id, list(fields.values()), as_dict=True)
+                return {source: values[field] for source, field in fields.items()}
         state = entry.archive if entry else None
     return (frappe.parse_json(state) if state else {}).get("planning", {})
 
 
 def update_planning(ticket, values):
     from .lifecycle import guard_ticket_write
+    from .virtual_task import NATIVE_PLANNING, direct_entry
+
     ticket.check_permission("write")
     guard_ticket_write(ticket.name)
     if not set(values) <= PLANNING:
         raise frappe.PermissionError
+    if native := direct_entry(ticket=ticket.name):
+        if (not native.virtual_task or not frappe.has_permission("Project", "read", doc=native.project)
+                or not frappe.has_permission("Task", "write", doc=native.virtual_task)):
+            raise frappe.PermissionError
+        fields = {NATIVE_PLANNING[key]: value for key, value in values.items()
+                  if ticket.meta.has_field(NATIVE_PLANNING[key])}
+        if fields:
+            frappe.db.set_value("HD Ticket", ticket.name, fields, update_modified=False)
+            ticket.update(fields)
+        return
     if "custom_expected_resolution_date" in values:
         ticket = frappe.get_doc("HD Ticket", ticket.name, for_update=True)
     pair = frappe.db.get_value(JOURNAL, {"ticket_id": str(ticket.name), "active": 1},
@@ -164,13 +183,13 @@ def sync_virtual_planning(ticket, issue):
     if "dinext_project_tasks_gantt" not in frappe.get_installed_apps():
         return
     from .intake import native_task_entry
+    from .virtual_task import direct_entry, ticket_changed
     if issue:
         linked = frappe.db.exists("Task", {"custom_linked_issue": issue, "type": "Issue"})
     else:
-        entry = native_task_entry(ticket=ticket.name)
+        entry = native_task_entry(ticket=ticket.name) or direct_entry(ticket=ticket.name)
         linked = entry and entry.virtual_task
     if linked:
-        from .virtual_task import ticket_changed
         ticket_changed(ticket)
 
 
@@ -280,7 +299,8 @@ def workload_task_from_ticket(ticket: str):
     if pair:
         return virtual_workload_task(target, frappe.get_doc("Issue", pair))
     from .intake import native_task_entry
-    if entry := native_task_entry(ticket=ticket):
+    from .virtual_task import direct_entry
+    if entry := native_task_entry(ticket=ticket) or direct_entry(ticket=ticket):
         return virtual_workload_task(target, entry=entry)
     raise frappe.PermissionError
 
@@ -366,6 +386,22 @@ def describe_resolution(data, ticket, source=None):
     }
 
 
+def describe_native_plan(details, ticket, entry, planned):
+    from helpdesk.utils import is_agent
+
+    details["can_plan_workload"] = bool(virtual_workload_task(ticket, entry=entry))
+    if not (is_agent() and ticket.has_permission("write") and
+            frappe.has_permission("Task", "write", doc=entry.virtual_task)):
+        return
+    details.update(expected=planned.get("custom_expected_resolution_date"),
+                   include=int(bool(planned.get("custom_include"))),
+                   story_points=planned.get("custom_story_point"),
+                   can_edit_date=True, can_edit_include=True)
+    if frappe.db.exists("DocType", "Story Point") and frappe.has_permission("Story Point", "read"):
+        details.update(can_edit_story=True, story_options=frappe.get_list(
+            "Story Point", pluck="name", order_by="name", limit_page_length=0))
+
+
 @frappe.whitelist(methods=["POST"])
 def set_resolution(ticket: str, value: str, revision: str):
     doc, current = editable_context(ticket)
@@ -399,7 +435,9 @@ def context(ticket):
                     if native.virtual_task and frappe.has_permission("Task", "read", doc=native.virtual_task):
                         task = frappe.get_doc("Task", native.virtual_task)
                         details["tasks"] = [{"name": task.name, "subject": task.subject, "status": task.status}]
-                        details["can_plan_workload"] = bool(virtual_workload_task(ticket, entry=native))
+                        planned = planning(ticket.name)
+                        details["overdue"] = native_overdue(ticket, {"planning": planned}, now_datetime())
+                        describe_native_plan(details, ticket, native, planned)
                 return details
             project = entry.project
             state = frappe.parse_json(entry.archive or "{}")
@@ -408,18 +446,7 @@ def context(ticket):
                 details["project"] = project
                 from .intake import native_task_entry
                 if (native := native_task_entry(ticket=ticket.name)) and native.virtual_task:
-                    details["can_plan_workload"] = bool(virtual_workload_task(ticket, entry=native))
-                    from helpdesk.utils import is_agent
-                    if is_agent() and ticket.has_permission("write") and frappe.has_permission(
-                            "Task", "write", doc=native.virtual_task):
-                        planned = state.get("planning", {})
-                        details.update(expected=planned.get("custom_expected_resolution_date"),
-                                       include=int(bool(planned.get("custom_include"))),
-                                       story_points=planned.get("custom_story_point"),
-                                       can_edit_date=True, can_edit_include=True)
-                        if frappe.has_permission("Story Point", "read"):
-                            details.update(can_edit_story=True, story_options=frappe.get_list(
-                                "Story Point", pluck="name", order_by="name", limit_page_length=0))
+                    describe_native_plan(details, ticket, native, state.get("planning", {}))
             if info := service_details(ticket):
                 details["internal_service"] = info
             if assignment := state.get("assignment"):

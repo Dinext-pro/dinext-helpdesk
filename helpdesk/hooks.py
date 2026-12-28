@@ -237,6 +237,7 @@ dinext_git_issue_summary_providers = ["helpdesk.issue_migration.git.record_proje
 _issue_task = "helpdesk.issue_migration.virtual_task."
 doc_events["HD Ticket"]["validate"] = _issue_task + "validate_project_link"
 doc_events["HD Ticket"]["after_insert"] = _issue_task + "ticket_changed"
+doc_events["HD Ticket"]["after_delete"] = _issue_task + "delete_native_task"
 doc_events["HD Ticket"]["on_update"] = [
     doc_events["HD Ticket"]["on_update"], _issue_task + "ticket_changed",
 ]
@@ -244,6 +245,8 @@ doc_events["Task"] = {
     "before_validate": _issue_task + "protect_task_link",
     "before_save": _issue_task + "before_task_save",
     "on_change": _issue_task + "after_task_change",
+    "on_trash": _issue_task + "unlink_native_ticket",
+    "after_delete": _issue_task + "delete_native_ticket",
 }
 doc_events["ToDo"]["on_update"] = [
     doc_events["ToDo"]["on_update"], _issue_task + "dispatch_mirror",
