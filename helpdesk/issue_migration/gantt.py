@@ -1,12 +1,14 @@
 """Display the active ticket's type on readable virtual Task rows."""
 
+from typing import Any
+
 import frappe
 
 from .virtual_task import mirror_target
 
 
 @frappe.whitelist()
-def get_children(**kwargs):
+def get_children(**kwargs: Any) -> list[dict]:
     from dinext_project_tasks_gantt.api import get_children as get_gantt_children
 
     rows = get_gantt_children(**kwargs)
@@ -18,5 +20,7 @@ def get_children(**kwargs):
             continue
         ticket = frappe.get_doc("HD Ticket", target[1])
         if frappe.has_permission("HD Ticket", "read", doc=ticket):
-            row["task_type_label"] = ticket.ticket_type or row["task_type_label"]
+            ticket.apply_fieldlevel_read_permissions()
+            if ticket.ticket_type:
+                row["task_type_label"] = frappe._(ticket.ticket_type)
     return rows

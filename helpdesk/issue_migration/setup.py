@@ -6,6 +6,14 @@ from pathlib import Path
 import frappe
 
 
+def adopt_prototype_journals():
+    """Keep existing journal rows when their controllers move to Helpdesk."""
+    for kind in ("Dinext Issue Transfer", "Dinext Issue Run", "Dinext Helpdesk Intake", "Dinext Mail Receipt"):
+        if frappe.db.get_value("DocType", kind, "module") == "Dinext Projects":
+            frappe.db.set_value("DocType", kind, "module", "Helpdesk", update_modified=False)
+            frappe.clear_cache(doctype=kind)
+
+
 def team_lead_rule():
     return json.loads(Path(__file__).with_name("shipped").joinpath("team_lead.json").read_text(encoding="utf-8"))
 

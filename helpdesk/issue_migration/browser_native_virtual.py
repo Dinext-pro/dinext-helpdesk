@@ -6,9 +6,10 @@ from frappe.utils import add_days, now_datetime
 
 from . import browser, runner
 from .intake import INTAKE, sync_virtual_task
+from .virtual_task import TASK_FIELD
 
 
-def seed():
+def seed(direct=False):
     browser.guard()
     if (frappe.db.exists("Notification", {"document_type": ["in", ["Task", "HD Ticket"]], "enabled": 1})
             or frappe.db.exists("Assignment Rule", {"document_type": "Task", "disabled": 0})):
@@ -19,10 +20,13 @@ def seed():
     project.append("custom_issue_setting", {"issue_type": "ЗНО", "enable_virtual_task": 1}).db_insert()
     now = now_datetime()
     ticket = frappe.get_doc(doctype="HD Ticket", subject=key + " native virtual", raised_by=owner,
+                           owner=owner,
                            ticket_type="ЗНО", status="Open", status_category="Open", priority="Medium",
                            opening_date=add_days(now.date(), -2), opening_time=now.time())
     ticket.generate_key()
     ticket.db_insert()
+    if direct:
+        return dict(data, native_ticket=str(ticket.name), direct=True)
     ticket.reload()
     frappe.get_doc(doctype=INTAKE, name=str(ticket.name), ticket_id=str(ticket.name), project=key,
                    channel="Email", message_key=fixture_message(key)).db_insert()
@@ -40,11 +44,25 @@ def fixture_message(key):
     return runner.digest(["browser-native-virtual", key])
 
 
-def cleanup(key):
+def cleanup(key, direct=False):
     browser.guard()
     if not re.fullmatch(r"HD-MIG-[0-9a-f]{12}", key) or frappe.db.get_value("Issue", key, "project") != key:
         raise frappe.PermissionError
     owner, _ = browser.users(key)
+    if direct:
+        ticket = frappe.db.get_value("HD Ticket", {"raised_by": owner, "subject": key + " native virtual"},
+                                     ["name", TASK_FIELD], as_dict=True)
+        if not ticket:
+            raise frappe.PermissionError
+        if task := ticket.get(TASK_FIELD):
+            filters = {"name": task, "project": key, "type": "Issue", "custom_linked_issue": ["is", "not set"]}
+            if not frappe.db.exists("Task", filters):
+                raise frappe.PermissionError
+            frappe.db.delete("Version", {"ref_doctype": "Task", "docname": task})
+            frappe.db.delete("Task", filters)
+        frappe.db.delete("Version", {"ref_doctype": "HD Ticket", "docname": ticket.name})
+        frappe.db.delete("HD Ticket", {"name": ticket.name})
+        return browser.cleanup(key)
     entry = frappe.db.get_value(INTAKE, {"project": key, "message_key": fixture_message(key)},
                                 ["name", "ticket_id", "virtual_task"], as_dict=True)
     if not entry or not frappe.db.exists("HD Ticket", {"name": entry.ticket_id, "raised_by": owner,

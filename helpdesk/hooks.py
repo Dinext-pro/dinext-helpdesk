@@ -23,6 +23,7 @@ get_site_info = "helpdesk.activation.get_site_info"
 
 after_install = "helpdesk.setup.install.after_install"
 after_migrate = [
+    "helpdesk.issue_migration.setup.adopt_prototype_journals",
     "helpdesk.issue_migration.virtual_task.link_fields",
     "helpdesk.issue_migration.setup.install_team_lead_rule",
     "helpdesk.search.build_index_in_background",

@@ -114,7 +114,10 @@ def write_ticket(task):
 			value = TASK_TO_ISSUE_STATUS.get(value)
 			if not value:
 				frappe.throw(frappe._("Unknown virtual task status."))
-		if key == "priority" and value not in ("Low", "Medium", "High"):
+		if key == "priority" and (
+			(not native and value not in ("Low", "Medium", "High"))
+			or (native and not frappe.db.exists("HD Ticket Priority", {"name": value, "disabled": 0}))
+		):
 			frappe.throw(frappe._("Unsupported ticket priority."))
 		patch[key] = value
 	planned = {field: task.get(key) for key, field in (
@@ -164,14 +167,22 @@ def ticket_changed(doc, method=None):
 		source.update({field: doc.get(native) for field, native in NATIVE_PLANNING.items()})
 	else:
 		source.update(planning(doc.name))
-	try:
-		source.update(restore_values({"status": doc.status, "priority": doc.priority, "ticket_type": doc.ticket_type}))
-	except KeyError:
-		if not direct:
-			frappe.throw(frappe._("Virtual tasks need a shipped ticket type, priority and status."))
+	if direct:
 		category = {"Resolved": "Resolved", "Paused": "On Hold", "Open": "Open"}
-		status = category.get(doc.status_category, "Open")
-		source.update(issue_type=doc.ticket_type, priority=doc.priority, status=status)
+		for field, value, fallback in (
+			("ticket_type", doc.ticket_type, doc.ticket_type),
+			("priority", doc.priority, doc.priority),
+			("status", doc.status, category.get(doc.status_category, "Open")),
+		):
+			try:
+				source.update(restore_values({field: value}))
+			except KeyError:
+				source["issue_type" if field == "ticket_type" else field] = fallback
+	else:
+		try:
+			source.update(restore_values({"status": doc.status, "priority": doc.priority, "ticket_type": doc.ticket_type}))
+		except KeyError:
+			frappe.throw(frappe._("Virtual tasks need a shipped ticket type, priority and status."))
 	source.update({field: doc.get(field) for field in ("subject", "description", "opening_date", "owner")})
 	source.sla_resolution_date = doc.resolution_date
 	if entry or direct:
@@ -204,13 +215,15 @@ def sync_native_task(source, entry):
 	if not config:
 		return
 	task = frappe.get_doc("Task", entry.virtual_task, for_update=True) if entry.virtual_task else frappe.new_doc("Task")
+	priority = ISSUE_TO_TASK_PRIORITY.get(source.priority, source.priority)
 	values = {
 		"subject": source.subject, "description": source.description, "project": entry.project,
 		"status": ISSUE_TO_TASK_STATUS.get(source.status, source.status),
-		"priority": ISSUE_TO_TASK_PRIORITY.get(source.priority, source.priority),
 		"exp_start_date": source.opening_date, "exp_end_date": source.custom_expected_resolution_date,
 		"custom_include": source.custom_include,
 	}
+	if priority in task.meta.get_field("priority").options.splitlines():
+		values["priority"] = priority
 	resolved = source.get("sla_resolution_date")
 	if resolved and task.act_end_date and frappe.utils.getdate(resolved) > frappe.utils.getdate(task.act_end_date):
 		values["act_end_date"] = resolved
@@ -243,13 +256,18 @@ def copy_ticket_mirrors(ticket):
 	shares = {"share_doctype": "HD Ticket", "share_name": ticket}
 	if pair and (owner_share := bridge(pair)):
 		shares["name"] = ["!=", owner_share]
-	for kind, filters, mirror in (
-		("ToDo", {"reference_type": "HD Ticket", "reference_name": ticket, "status": "Open"}, sync_todo_mirror),
-		("Tag Link", {"document_type": "HD Ticket", "document_name": ticket}, sync_tag_link_mirror),
-		("DocShare", shares, sync_docshare_mirror),
-	):
-		for name in frappe.get_all(kind, filters=filters, pluck="name"):
-			mirror(frappe.get_doc(kind, name))
+	previous = frappe.flags.get("dinext_copy_ticket_mirrors")
+	frappe.flags.dinext_copy_ticket_mirrors = str(ticket)
+	try:
+		for kind, filters, mirror in (
+			("ToDo", {"reference_type": "HD Ticket", "reference_name": ticket, "status": "Open"}, sync_todo_mirror),
+			("Tag Link", {"document_type": "HD Ticket", "document_name": ticket}, sync_tag_link_mirror),
+			("DocShare", shares, sync_docshare_mirror),
+		):
+			for name in frappe.get_all(kind, filters=filters, pluck="name"):
+				mirror(frappe.get_doc(kind, name))
+	finally:
+		frappe.flags.dinext_copy_ticket_mirrors = previous
 
 
 def protect_task_link(doc, method=None):
@@ -298,10 +316,12 @@ def mirror_target(doctype, name):
 		if key := transferred_key(doctype, name):
 			return "Task", frappe.db.get_value("Task", {"custom_linked_issue": key}, "name")
 	if doctype == "Task":
-		if entry := native_task_entry(task=name) or direct_entry(task=name):
-			return "HD Ticket", entry.ticket_id
-		key = frappe.db.get_value("Task", name, "custom_linked_issue")
-		if ticket := transferred_key("Issue", key):
+		entry = native_task_entry(task=name) or direct_entry(task=name)
+		key = None if entry else frappe.db.get_value("Task", name, "custom_linked_issue")
+		ticket = entry.ticket_id if entry else transferred_key("Issue", key)
+		if ticket:
+			if str(ticket) == frappe.flags.get("dinext_copy_ticket_mirrors"):
+				return None, None
 			return "HD Ticket", ticket
 
 

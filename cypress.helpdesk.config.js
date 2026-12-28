@@ -7,6 +7,7 @@ const specs = [
   "cypress/integration/helpdesk_estimates.js", "cypress/integration/helpdesk_issue_details.js",
   "cypress/integration/helpdesk_git.js", "cypress/integration/helpdesk_workload.js",
   "cypress/integration/helpdesk_virtual_navigation.js", "cypress/integration/helpdesk_native_virtual.js",
+  "cypress/integration/helpdesk_direct_virtual.js",
   "cypress/integration/helpdesk_deadlines.js", "cypress/integration/helpdesk_task.js",
   "cypress/integration/helpdesk_split.js", "cypress/integration/helpdesk_internal.js",
   "cypress/integration/helpdesk_conflicts.js", "cypress/integration/helpdesk_cabinet.js",
@@ -128,8 +129,8 @@ module.exports = {
           current = invoke("seed_virtual_navigation");
           return current;
         },
-        seedNativeVirtual() {
-          current = { ...invoke("native_virtual.seed"), native_virtual: true };
+        seedNativeVirtual(direct) {
+          current = { ...invoke("native_virtual.seed", Boolean(direct)), native_virtual: true };
           return current;
         },
         estimatePlan() { return invoke("estimate_plan", current.key); },
@@ -149,6 +150,7 @@ module.exports = {
             const args = [current.key];
             if (scope === "smtp") args.push(smtpPort);
             if (scope === "bulk" && current.job) args.push(current.job);
+            if (scope === "native_virtual" && current.direct) args.push(true);
             invoke(scope ? scope + ".cleanup" : "cleanup", ...args);
           }
         } catch (error) {
