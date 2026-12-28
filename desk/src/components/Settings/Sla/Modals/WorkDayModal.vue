@@ -74,6 +74,7 @@
             @change="validateTimeRange"
           />
           <ErrorMessage :message="errors.end_time" class="mt-2" />
+          <p class="mt-1 text-sm text-ink-gray-6">{{ __("Midnight ends the selected workday.") }}</p>
         </div>
 
         <div>
@@ -151,7 +152,7 @@
 import { ref, reactive, computed, watch } from "vue";
 import { Dialog, FormControl, Button, Checkbox, toast } from "frappe-ui";
 import { __ } from "@/translation";
-import { getBreakError, toMinutes } from "@/stores/sla";
+import { getBreakError, toMinutes, workdayEndMinutes } from "@/stores/sla";
 import type { HDServiceDay } from "@/types/doctypes";
 
 type WorkDayRow = Partial<
@@ -248,7 +249,7 @@ function validateTimeRange() {
     if (!workDayData.end_time) errors.end_time = __("End time is required");
     return false;
   }
-  if (toMinutes(workDayData.start_time) >= toMinutes(workDayData.end_time)) {
+  if (toMinutes(workDayData.start_time) >= workdayEndMinutes(workDayData.end_time)) {
     errors.end_time = __("End time must be after start time");
     return false;
   }
@@ -264,7 +265,9 @@ function validateBreak() {
 /** End a newly picked break an hour later, within the working hours. */
 function setDefaultBreakEnd(breakStart: string) {
   if (!breakStart) return;
-  const dayEnd = workDayData.end_time ? toMinutes(workDayData.end_time) : MINUTES_IN_DAY - 1;
+  const dayEnd = workDayData.end_time
+    ? Math.min(workdayEndMinutes(workDayData.end_time), MINUTES_IN_DAY - 1)
+    : MINUTES_IN_DAY - 1;
   const breakEnd = Math.floor(Math.min(toMinutes(breakStart) + DEFAULT_BREAK_MINUTES, dayEnd));
   workDayData.break_end = formatTimeToHHMMSS(`${Math.floor(breakEnd / 60)}:${breakEnd % 60}`);
 }
