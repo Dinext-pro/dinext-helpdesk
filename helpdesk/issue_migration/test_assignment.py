@@ -1,7 +1,7 @@
 """A transferred ToDo controls group membership without changing the original Issue."""
 import frappe
 
-from . import runner
+from . import assignment, runner
 from .project import context
 from .test_site import seed
 
@@ -25,10 +25,9 @@ def run():
         todo = frappe.get_doc(doctype="ToDo", name=key, status="Open", allocated_to=user,
                               description=key, reference_type="HD Ticket", reference_name=name)
         todo.db_insert()
-        from dinext_projects.issue_assignment import sync_issue_user_groups
         todo.update_in_reference()
-        sync_issue_user_groups(todo)
-        sync_issue_user_groups(todo)
+        assignment.sync(todo)
+        assignment.sync(todo)
         details = context(ticket)
         assert details["groups"] == groups and not details["is_new"]
         assert frappe.db.get_value("Issue", key, "custom_is_new") == 1
@@ -39,21 +38,21 @@ def run():
                                 description=key, reference_type="HD Ticket", reference_name=name)
         second.db_insert()
         second.update_in_reference()
-        sync_issue_user_groups(second)
+        assignment.sync(second)
         todo.status = "Closed"
         todo.db_update()
         todo.update_in_reference()
-        sync_issue_user_groups(todo)
+        assignment.sync(todo)
         assert context(ticket)["groups"] == groups[:1]
         second.status = "Cancelled"
         second.db_update()
         second.update_in_reference()
-        sync_issue_user_groups(second)
+        assignment.sync(second)
         assert context(ticket)["groups"] == []
         todo.status = "Open"
         todo.db_update()
         todo.update_in_reference()
-        sync_issue_user_groups(todo)
+        assignment.sync(todo)
         runner.reverse_delta(key)
         runner.rollback(key)
         source = frappe.get_doc("Issue", key)

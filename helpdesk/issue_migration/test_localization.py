@@ -1,6 +1,7 @@
 """Verify delivery of the Dinext translations through the Helpdesk dictionary."""
 
 import frappe
+from frappe.translate import MERGED_TRANSLATION_KEY
 from helpdesk.api.general import get_translations
 
 from . import browser
@@ -11,6 +12,7 @@ def run():
     try:
         browser.set_language(fixture["key"], "ru")
         frappe.set_user(fixture["owner"])
+        frappe.cache.hdel(MERGED_TRANSLATION_KEY, "ru")
         translations = get_translations()
         assert translations["Ticket details"] == "Сведения об обращении"
         assert translations["Invalid expected resolution date"] == "Проверьте плановый срок решения."
@@ -24,3 +26,4 @@ def run():
     finally:
         frappe.set_user("Administrator")
         browser.cleanup(fixture["key"])
+        frappe.cache.hdel(MERGED_TRANSLATION_KEY, "ru")

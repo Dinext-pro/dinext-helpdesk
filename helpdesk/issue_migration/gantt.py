@@ -4,6 +4,7 @@ from typing import Any
 
 import frappe
 
+from .mapping import restore_values
 from .virtual_task import mirror_target
 
 
@@ -22,5 +23,8 @@ def get_children(**kwargs: Any) -> list[dict]:
         if frappe.has_permission("HD Ticket", "read", doc=ticket):
             ticket.apply_fieldlevel_read_permissions()
             if ticket.ticket_type:
-                row["task_type_label"] = frappe._(ticket.ticket_type)
+                try:
+                    row["task_type_label"] = restore_values({"ticket_type": ticket.ticket_type})["issue_type"]
+                except KeyError:
+                    row["task_type_label"] = ticket.ticket_type
     return rows
