@@ -32,6 +32,28 @@
         </div>
       </dl>
     </details>
+    <section v-if="details.data.resolution" class="space-y-2" data-testid="ticket-resolution">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="font-medium">{{ __("Resolution Details") }}</h3>
+        <Button v-if="details.data.resolution.editable && !resolutionDraft"
+          :label="__('Edit Resolution')" @click="editResolution" />
+      </div>
+      <template v-if="resolutionDraft && details.data.resolution.editable">
+        <CompactEditor v-model="resolutionDraft.value" min-height="min-h-20"
+          :placeholder="__('Resolution Details')" />
+        <div class="flex gap-2">
+          <Button :label="__('Save Resolution')" variant="solid"
+            :loading="resolutionSave.loading" @click="saveResolution" />
+          <Button :label="__('Cancel')" :disabled="resolutionSave.loading"
+            @click="cancelResolution" />
+        </div>
+        <p v-if="resolutionSave.error" class="text-ink-red-4" role="alert">
+          {{ __("Could not save. Reload the ticket and try again.") }}
+        </p>
+      </template>
+      <div v-else class="prose prose-sm max-w-none break-words"
+        v-html="details.data.resolution.value" />
+    </section>
     <form
       v-if="details.data.can_edit_date"
       class="space-y-1"
@@ -179,6 +201,8 @@
 
 <script setup lang="ts">
 import { Button, createResource } from "frappe-ui";
+import CompactEditor from "@/components/CompactEditor.vue";
+import { reloadTicket } from "@/composables/useTicket";
 import TicketEstimates from "./TicketEstimates.vue";
 import TicketIssueDetails from "./TicketIssueDetails.vue";
 import TicketGitBranch from "./TicketGitBranch.vue";
@@ -209,6 +233,27 @@ const details = createResource({
     expected.value = data?.expected || "";
   },
 });
+const resolutionDraft = ref<{ value: string; revision: string }>();
+const resolutionSave = createResource({
+  url: "dinext_projects.helpdesk_migration.project.set_resolution",
+  onSuccess(data) {
+    resolutionDraft.value = undefined;
+    details.setData(data);
+    reloadTicket(props.ticket);
+  },
+});
+function editResolution() {
+  const { value, revision } = details.data.resolution;
+  resolutionDraft.value = { value, revision };
+}
+function saveResolution() {
+  if (!resolutionDraft.value || resolutionSave.loading) return;
+  resolutionSave.submit({ ticket: props.ticket, ...resolutionDraft.value }).catch(() => {});
+}
+function cancelResolution() {
+  resolutionDraft.value = undefined;
+  resolutionSave.reset();
+}
 const save = createResource({
   url: "dinext_projects.helpdesk_migration.project.set_expected_date",
   onSuccess(data) {

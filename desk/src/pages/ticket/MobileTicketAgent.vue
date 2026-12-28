@@ -524,7 +524,7 @@ const dropdownOptions = computed(() =>
     .map((o: HDTicketStatus) => ({
       label: o.label_agent,
       value: o.label_agent,
-      onClick: () => ticket.value.setValue.submit({ status: o.label_agent }),
+      onClick: () => ticket.value.setValue.submit({ status: o.label_agent }).catch(() => {}),
       icon: () =>
         h(IndicatorIcon, {
           class: o.parsed_color,
