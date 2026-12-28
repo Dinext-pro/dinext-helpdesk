@@ -6,25 +6,53 @@ from pathlib import Path
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 
-from helpdesk.issue_migration import internal
+from helpdesk.issue_migration import internal, runner
+from helpdesk.issue_migration.mapping import shipped
 
 
 def seed_web_forms():
     for route, issue_type in (("issues", "ЗНО"), ("support-teaching", "Инцидент")):
-        if frappe.db.exists("Web Form", {"route": route}):
-            continue
-        form = frappe.get_doc(
-            doctype="Web Form", name=route, title=route, route=route, doc_type="Issue",
-            module="Support", published=1, login_required=1, allow_multiple=1, show_list=1,
-            allow_comments=1, allow_edit=1,
-        )
-        form.db_insert()
-        for index, (field, value) in enumerate(
-            (("issue_type", issue_type), ("priority", "Средний")), start=1
-        ):
-            form.append("web_form_fields", {
-                "fieldname": field, "fieldtype": "Data", "label": field, "default": value, "idx": index,
-            }).db_insert()
+        name = frappe.db.get_value("Web Form", {"route": route, "doc_type": "Issue"}, "name")
+        if name:
+            form = frappe.get_doc("Web Form", name)
+        else:
+            form = frappe.get_doc(
+                doctype="Web Form", name=route, title=route, route=route, doc_type="Issue",
+                module="Support", published=1, login_required=1, allow_multiple=1, show_list=1,
+                allow_comments=1, allow_edit=1,
+            )
+            form.db_insert()
+        for field, value in (("issue_type", issue_type), ("priority", "Средний")):
+            assert value in shipped(field)
+            rows = form.get("web_form_fields", {"fieldname": field})
+            if not rows:
+                form.append("web_form_fields", {
+                    "fieldname": field, "fieldtype": "Data", "label": field, "default": value,
+                }).db_insert()
+                continue
+            for row in rows:
+                if row.default != value:
+                    frappe.db.set_value(row.doctype, row.name, "default", value, update_modified=False)
+
+
+def isolate_fixture_automation():
+    # Each scenario creates the agents and rules it needs on the disposable site.
+    frappe.db.set_value("HD Agent", {"is_active": 1}, "is_active", 0)
+    frappe.db.set_value("Notification", {"document_type": ["in", ["HD Ticket", "Task"]], "enabled": 1},
+                        "enabled", 0)
+    frappe.db.set_value("Assignment Rule", {"document_type": "Task", "disabled": 0}, "disabled", 1)
+
+
+def seed_project_calendar():
+    consultant = "Консультант"
+    for doctype, fields in (("Role", {}), ("Project Role", {"enabled": 1})):
+        if not frappe.db.exists(doctype, consultant):
+            frappe.get_doc(doctype=doctype, name=consultant, role_name=consultant, **fields).db_insert()
+    if not frappe.db.exists("Fiscal Year", "2026"):
+        frappe.get_doc(
+            doctype="Fiscal Year", name="2026", year="2026",
+            year_start_date="2026-01-01", year_end_date="2026-12-31", disabled=0,
+        ).db_insert()
 
 
 def seed_internal_services():
@@ -64,8 +92,11 @@ def main():
     frappe.connect()
     frappe.set_user("Administrator")
     try:
+        runner.prepare()
         seed_web_forms()
+        seed_project_calendar()
         seed_internal_services()
+        isolate_fixture_automation()
         frappe.db.commit()
     finally:
         frappe.destroy()

@@ -33,8 +33,12 @@ def run():
         check(data, data["owner"], True)
         check(data, data["other"], False)
         if "frappe_comment_xt" in frappe.get_installed_apps():
-            from frappe_comment_xt.overrides.whitelist.comment import get_all_replies
-            from frappe_comment_xt.helpers.comment import read_comments
+            from frappe.desk.form.load import get_docinfo
+            from frappe.utils.response import build_response
+            from helpdesk.extends.comment import filter_desk_notes
+
+            path = "frappe_comment_xt.overrides.whitelist.comment.get_all_replies"
+            get_all_replies = frappe.get_attr(frappe.override_whitelisted_method(path))
             parent = None
             for _ in range(2):
                 note = frappe.get_doc(doctype="Comment", reference_doctype="HD Ticket",
@@ -45,7 +49,11 @@ def run():
             assert get_all_replies("HD Ticket", data["ticket"])
             frappe.set_user(data["owner"])
             try:
-                assert not read_comments("HD Ticket", data["ticket"])
+                get_docinfo(doctype="HD Ticket", name=data["ticket"])
+                response = build_response("json")
+                filter_desk_notes(response)
+                info = response.get_json()["docinfo"]
+                assert str(info["name"]) == str(data["ticket"]) and not info["comments"]
                 assert not get_all_replies("HD Ticket", data["ticket"])
             finally:
                 frappe.set_user("Administrator")

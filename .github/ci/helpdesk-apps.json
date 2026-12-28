@@ -21,7 +21,7 @@
   ],
   "frappe_comment_xt": [
     "frappe_comment_xt",
-    "7ffdea583ffa04646ccef3c17d3283396cf2e179"
+    "81d68ed8206d58a4a7fedbfa36c648ec87bed654"
   ],
   "dinext_common": [
     "dinext-common",
@@ -50,6 +50,10 @@
   "dinext_project_tasks_gantt": [
     "dinext-project-tasks-gantt",
     "6b5e59c94f65cb3f595cd8e8729db76df9a400cb"
+  ],
+  "dinext_kanban": [
+    "dinext_kanban",
+    "6c293012ef18b822af59e17843968c009eef4e4f"
   ],
   "dinext_git": [
     "dinext-git",

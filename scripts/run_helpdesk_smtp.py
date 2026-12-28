@@ -88,7 +88,10 @@ def main():
     options = parser.parse_args()
     project = Path(__file__).resolve().parent.parent
     bench = project.parent.parent
-    cypress = bench / "apps/frappe/node_modules/.bin/cypress"
+    configured_cypress = os.environ.get("DINEXT_TEST_CYPRESS")
+    cypress = Path(configured_cypress) if configured_cypress else bench / "apps/frappe/node_modules/.bin/cypress"
+    if not cypress.is_file() or not os.access(cypress, os.X_OK):
+        raise SystemExit(f"Cypress is unavailable at {cypress}")
     command = ["xvfb-run", "-a", str(cypress), "run", "--project", str(project),
                "--config-file", "cypress.helpdesk.config.js", "--browser", "electron"]
     if not options.all:

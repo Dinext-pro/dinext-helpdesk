@@ -134,6 +134,7 @@ has_permission = {
 override_whitelisted_methods = {
     "frappe.realtime.has_permission": "helpdesk.overrides.realtime.has_permission",
     "frappe.realtime.can_subscribe_doc": "helpdesk.overrides.realtime.can_subscribe_doc",
+    "frappe_comment_xt.overrides.whitelist.comment.get_all_replies": "helpdesk.extends.comment.get_all_replies",
 }
 
 
@@ -170,6 +171,7 @@ before_tests = "helpdesk.test_utils.before_tests"
 auth_hooks = ["helpdesk.auth.authenticate"]
 
 before_request = ["helpdesk.issue_migration.navigation.redirect_issue"]
+after_request = ["helpdesk.extends.comment.filter_desk_notes"]
 final_has_permission = {
 	"HD Ticket": "helpdesk.issue_migration.access.visible",
 	"File": "helpdesk.issue_migration.access.file_visible",

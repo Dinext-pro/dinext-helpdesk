@@ -61,6 +61,14 @@ jobs:
           npm install --global yarn@1.22.22
           sudo install -d -o "$(id -un)" -g "$(id -gn)" /home/frappe
           ln -s "$RUNNER_TEMP/dinext-test-bench" /home/frappe/frappe-bench
+      - name: Install Cypress for the browser suite
+        if: matrix.suite == 'full'
+        run: |
+          browser_tools="$RUNNER_TEMP/helpdesk-browser"
+          npm install --prefix "$browser_tools" --no-save --no-package-lock cypress@13.17.0
+          cypress="$browser_tools/node_modules/.bin/cypress"
+          "$cypress" verify
+          printf 'DINEXT_TEST_CYPRESS=%s\n' "$cypress" >> "$GITHUB_ENV"
       - name: Install Helpdesk and run migration acceptance
         run: python .github/ci/helpdesk_acceptance.py "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.ci-support/.github/ci" "${{ matrix.suite }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
