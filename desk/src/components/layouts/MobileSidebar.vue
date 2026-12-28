@@ -27,7 +27,7 @@
       </TransitionChild>
     </Dialog>
   </TransitionRoot>
-  <AvailabilityDialog v-model:open="availabilityDialogOpen" />
+  <AvailabilityDialog v-if="!isCustomerPortal && authStore.hasAgentRecord" v-model:open="availabilityDialogOpen" />
 </template>
 
 <script setup lang="ts">
@@ -56,32 +56,34 @@ const route = useRoute();
 const router = useRouter();
 const authStore = useAuthStore();
 
-const agentStatusStore = useAgentStatusStore();
 const availabilityDialogOpen = ref(false);
 
 // The menu injects `size-4` onto icon components; keep that as the outer
 // footprint (so it lines up with the lucide icons) and center the actual
 // 2.5 dot inside it, same as the availability indicator elsewhere.
-const statusDot = (status: string) =>
+const statusDot = (color: string) =>
   h("span", { class: "flex items-center justify-center" }, [
     h("span", {
       class: [
         "size-2.5 shrink-0 rounded-full",
-        agentStatusStore.statusColor(status),
+        color,
       ],
     }),
   ]);
 
-const availabilityMenuOption = computed(() => ({
-  label: agentStatusStore.myStatus
-    ? __(agentStatusStore.myStatus)
-    : __("Set status"),
-  icon: () => statusDot(agentStatusStore.myStatus),
-  onClick: () => {
-    availabilityDialogPending = true;
-    sidebarOpened.value = false;
-  },
-}));
+const availabilityMenuOption = computed(() => {
+  const agentStatusStore = useAgentStatusStore();
+  return {
+    label: agentStatusStore.myStatus
+      ? __(agentStatusStore.myStatus)
+      : __("Set status"),
+    icon: () => statusDot(agentStatusStore.statusColor(agentStatusStore.myStatus)),
+    onClick: () => {
+      availabilityDialogPending = true;
+      sidebarOpened.value = false;
+    },
+  };
+});
 
 // headless UI drops focus when the sidebar closes; give it back to the menu
 // button, then open the dialog so it returns focus there too
