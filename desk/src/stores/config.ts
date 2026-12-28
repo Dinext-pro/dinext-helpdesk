@@ -7,6 +7,7 @@ export const useConfigStore = defineStore("config", () => {
   const { $socket } = globalStore();
   const configResource = createResource({
     url: "helpdesk.api.config.get_config",
+    initialData: window.hd_config,
   });
 
   async function reloadConfig() {
@@ -19,7 +20,9 @@ export const useConfigStore = defineStore("config", () => {
     }
   }
 
-  void reloadConfig();
+  if (!window.hd_config) {
+    void reloadConfig();
+  }
 
   const config = computed(() => configResource.data || {});
   const brandName = computed(() => config.value.brand_name);
