@@ -153,7 +153,7 @@ import {
   createToast,
   setupCustomizations,
 } from "@/composables/formCustomisation";
-import { useActiveViewers } from "@/composables/realtime";
+import { useActiveViewers, useTicketReconnect } from "@/composables/realtime";
 import { useScreenSize } from "@/composables/screen";
 import { useConfigStore } from "@/stores/config";
 import { globalStore } from "@/stores/globalStore";
@@ -478,20 +478,22 @@ const showFeedback = computed(() => {
 });
 const { startViewing, stopViewing } = useActiveViewers(props.ticketId);
 
+function onTicketUpdate({ ticket_id }: { ticket_id: string }) {
+  if (ticket_id == props.ticketId) ticket.reload();
+}
+
+useTicketReconnect(() => ticket.reload());
+
 onMounted(() => {
   startViewing(props.ticketId);
   document.title = props.ticketId;
 
-  $socket.on("helpdesk:ticket-update", ({ ticket_id }) => {
-    if (ticket_id == props.ticketId) {
-      ticket.reload();
-    }
-  });
+  $socket.on("helpdesk:ticket-update", onTicketUpdate);
 });
 
 onUnmounted(() => {
   stopViewing(props.ticketId);
   document.title = "Helpdesk";
-  $socket.off("helpdesk:ticket-update");
+  $socket.off("helpdesk:ticket-update", onTicketUpdate);
 });
 </script>

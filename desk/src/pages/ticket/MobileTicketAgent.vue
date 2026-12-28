@@ -304,12 +304,14 @@ import {
 } from "@/composables/formCustomisation";
 import { useScreenSize } from "@/composables/screen";
 import { useActiveTabManager } from "@/composables/useActiveTabManager";
+import { useTicketReconnect } from "@/composables/realtime";
 import {
   reloadTicket,
   revalidateTicket,
   useTicket,
 } from "@/composables/useTicket";
 import { globalStore } from "@/stores/globalStore";
+import { useNotificationStore } from "@/stores/notification";
 import { getMeta } from "@/stores/meta";
 import { useTelephonyStore } from "@/stores/telephony";
 import { useTicketStatusStore } from "@/stores/ticketStatus";
@@ -354,6 +356,12 @@ const props = defineProps({
 
 const ticketComposable = computed(() => useTicket(props.ticketId));
 const ticket = computed(() => ticketComposable.value.ticket);
+const notifications = useNotificationStore();
+
+useTicketReconnect(() => {
+  reloadTicket(props.ticketId);
+  notifications.controller.reload();
+});
 const assignees = computed(() => ticketComposable.value.assignees);
 const contact = computed(() => ticketComposable.value.contact);
 

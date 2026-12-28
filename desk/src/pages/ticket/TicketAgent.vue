@@ -55,7 +55,7 @@ import { useActivityTimeline } from "@framework/ui/ActivityTimeline";
 import TicketHeader from "@/components/ticket-agent/TicketHeader.vue";
 import TicketSidebar from "@/components/ticket-agent/TicketSidebar.vue";
 import SetContactPhoneModal from "@/components/ticket/SetContactPhoneModal.vue";
-import { useActiveViewers } from "@/composables/realtime";
+import { useActiveViewers, useTicketReconnect } from "@/composables/realtime";
 import {
   reloadTicket,
   revalidateTicket,
@@ -66,6 +66,7 @@ import {
   useTicketNavigation,
 } from "@/composables/useTicketNavigation";
 import { globalStore } from "@/stores/globalStore";
+import { useNotificationStore } from "@/stores/notification";
 import { useTelephonyStore } from "@/stores/telephony";
 import {
   AssigneeSymbol,
@@ -89,6 +90,12 @@ import { showCommentBox, showEmailBox } from "./modalStates";
 const telephonyStore = useTelephonyStore();
 
 const { $socket } = globalStore();
+const notifications = useNotificationStore();
+
+useTicketReconnect(() => {
+  reloadTicket(props.ticketId);
+  notifications.controller.reload();
+});
 
 const props = defineProps({
   ticketId: {
