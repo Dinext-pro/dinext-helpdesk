@@ -5,7 +5,7 @@ from datetime import timedelta
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
-from frappe.utils import add_to_date, get_datetime, getdate
+from frappe.utils import add_to_date, get_datetime, get_weekdays, getdate
 
 from helpdesk.consts import DEFAULT_SLA
 from helpdesk.test_utils import (
@@ -46,6 +46,23 @@ class TestHDServiceLevelAgreement(FrappeTestCase):
     def test_sla_creation(self):
         sla = make_sla("Test SLA")
         self.assertTrue(sla.name, "Test SLA")
+
+    def test_response_target_across_midnight_on_continuous_sla(self):
+        sla = make_sla("Continuous SLA", priorities=["High"])
+        sla.set(
+            "support_and_resolution",
+            [
+                {"workday": day, "start_time": "00:00:00", "end_time": "00:00:00"}
+                for day in get_weekdays()
+            ],
+        )
+        sla.save()
+        sla.reload()
+
+        start = self.at(6, 23.5)
+        end = start + timedelta(hours=1)
+        self.assertEqual(sla.calc_time(start, "High", "response_time"), end)
+        self.assertEqual(sla.calc_elapsed_time(start, end), 3600)
 
     def test_sla_assignment(self):
         ticket = make_ticket(priority="High")

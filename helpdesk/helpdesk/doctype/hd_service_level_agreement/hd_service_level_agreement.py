@@ -117,21 +117,19 @@ class HDServiceLevelAgreement(Document):
         )
 
     def validate_support_and_resolution(self):
-        week = get_weekdays()
         support_days = []
 
-        for support_and_resolution in self.support_and_resolution:
-            if to_timedelta(support_and_resolution.start_time) >= to_timedelta(
-                support_and_resolution.end_time
-            ):
+        for workday in self.support_and_resolution:
+            start, end = self.get_workday_bounds(workday)
+            if start >= end:
                 frappe.throw(
                     _(
                         "Start Time can't be greater than or equal to End Time in row <u>{0}</u>."
-                    ).format(support_and_resolution.idx)
+                    ).format(workday.idx)
                 )
-            self.validate_break(support_and_resolution)
+            self.validate_break(workday)
 
-            support_days.append(support_and_resolution.workday)
+            support_days.append(workday.workday)
 
         # Check for repeated workday
         # flake8: noqa
@@ -149,9 +147,12 @@ class HDServiceLevelAgreement(Document):
                     "Set both Break Start and Break End in row <u>{0}</u>, or neither."
                 ).format(workday.idx)
             )
+        start, end = self.get_workday_bounds(workday)
         times = [
-            to_timedelta(workday.get(fieldname))
-            for fieldname in ("start_time", "break_start", "break_end", "end_time")
+            start,
+            to_timedelta(workday.break_start),
+            to_timedelta(workday.break_end),
+            end,
         ]
         if not all(earlier < later for earlier, later in zip(times, times[1:])):
             frappe.throw(
@@ -401,6 +402,14 @@ class HDServiceLevelAgreement(Document):
                     yield midnight + start, midnight + end
             day += timedelta(days=1)
 
+    def get_workday_bounds(self, workday: Document) -> tuple[timedelta, timedelta]:
+        """Treat an end time of midnight as the end of the selected workday."""
+        start = to_timedelta(workday.start_time)
+        end = to_timedelta(workday.end_time)
+        if end == timedelta():
+            end = timedelta(days=1)
+        return start, end
+
     def get_working_intervals(
         self, workday: Document
     ) -> list[tuple[timedelta, timedelta]]:
@@ -409,7 +418,7 @@ class HDServiceLevelAgreement(Document):
         interval, or two around its break. The only place that reads a workday's
         hours, so every SLA calculation skips the break the same way.
         """
-        start, end = to_timedelta(workday.start_time), to_timedelta(workday.end_time)
+        start, end = self.get_workday_bounds(workday)
         if not (workday.break_start and workday.break_end):
             return [(start, end)]
         return [

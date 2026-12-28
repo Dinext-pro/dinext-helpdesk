@@ -2188,6 +2188,11 @@ msgstr "Дата окончания"
 msgid "End Time"
 msgstr "Время окончания"
 
+#: helpdesk/helpdesk/doctype/hd_service_day/hd_service_day.json
+#: desk/src/components/Settings/Sla/Modals/WorkDayModal.vue
+msgid "Midnight ends the selected workday."
+msgstr "Время окончания 00:00 означает конец выбранного рабочего дня."
+
 #: helpdesk/helpdesk/doctype/hd_service_holiday_list/hd_service_holiday_list.js:22
 msgid "Enter a name for this HD Service Holiday List."
 msgstr "Введите название для этого списка праздников HD Service."

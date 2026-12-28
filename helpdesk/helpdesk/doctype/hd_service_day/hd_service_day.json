@@ -44,6 +44,7 @@
    "fieldtype": "Time",
    "in_list_view": 1,
    "label": "End Time",
+   "description": "Midnight ends the selected workday.",
    "reqd": 1
   },
   {

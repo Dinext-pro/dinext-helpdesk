@@ -260,7 +260,7 @@ export function validateSlaData(
             const startTimeStr = day.start_time.trim();
             const endTimeStr = day.end_time.trim();
 
-            if (toMinutes(startTimeStr) >= toMinutes(endTimeStr)) {
+            if (toMinutes(startTimeStr) >= workdayEndMinutes(endTimeStr)) {
               invalidTimeRanges.push(
                 `${day.workday} (${startTimeStr} - ${endTimeStr})`
               );
@@ -308,12 +308,10 @@ export function getBreakError(
   if (!day.break_start || !day.break_end) {
     return __("Set both break start and break end, or neither.");
   }
-  const [start, end, breakStart, breakEnd] = [
-    day.start_time,
-    day.end_time,
-    day.break_start,
-    day.break_end,
-  ].map(toMinutes);
+  const start = toMinutes(day.start_time);
+  const end = workdayEndMinutes(day.end_time);
+  const breakStart = toMinutes(day.break_start);
+  const breakEnd = toMinutes(day.break_end);
   if (breakEnd <= breakStart) return __("Break end must be after break start.");
   if (breakStart <= start || breakEnd >= end) {
     return __("Break must be within working hours.");
@@ -325,4 +323,8 @@ export function getBreakError(
 export function toMinutes(time?: string | null): number {
   const [hours, minutes, seconds] = (time || "").split(":").map(Number);
   return (hours || 0) * 60 + (minutes || 0) + (seconds || 0) / 60;
+}
+
+export function workdayEndMinutes(time?: string | null): number {
+  return /^0{1,2}:00(?::00)?$/.test(time?.trim() ?? "") ? 24 * 60 : toMinutes(time);
 }
