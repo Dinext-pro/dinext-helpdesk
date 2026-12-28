@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: helpdesk-acceptance-${{ github.ref }}
+  group: helpdesk-acceptance-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 jobs:
   acceptance:
