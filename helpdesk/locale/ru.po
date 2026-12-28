@@ -4691,6 +4691,21 @@ msgstr "Дата решения"
 msgid "Resolution Details"
 msgstr "Детали решения"
 
+msgid "Select tickets and a field to update."
+msgstr "Выберите тикеты и поле для обновления."
+
+msgid "Could not confirm the result of the bulk update."
+msgstr "Не удалось подтвердить результат массового обновления."
+
+msgid "Updating {0} tickets…"
+msgstr "Обновление тикетов ({0})…"
+
+msgid "Updated {0} of {1} tickets"
+msgstr "Обновлено {0} из {1} тикетов"
+
+msgid "Updated {0} tickets"
+msgstr "Обновлено тикетов ({0})"
+
 #. Option for the 'SLA Status' (Select) field in DocType 'HD Ticket'
 #: helpdesk/helpdesk/doctype/hd_ticket/hd_ticket.json
 msgid "Resolution Due"

@@ -1,7 +1,54 @@
 import frappe
 from frappe import _
+from frappe.desk.doctype.bulk_update.bulk_update import submit_cancel_or_update_docs
+from frappe.utils.background_jobs import get_job
 
 from helpdesk.utils import agent_only, is_admin
+
+_TICKET_BULK_ACTION = "frappe.desk.doctype.bulk_update.bulk_update._bulk_action"
+
+
+@frappe.whitelist(methods=["POST"])
+@agent_only
+def bulk_edit(ticket_ids: list[str], data: dict):
+    ticket_ids = list(dict.fromkeys(ticket_ids))
+    if not ticket_ids or len(data) != 1:
+        frappe.throw(_("Select tickets and a field to update."))
+    if len(ticket_ids) > 500:
+        frappe.throw(_("Bulk operations only support up to 500 documents."))
+    if len(ticket_ids) < 20:
+        failed = submit_cancel_or_update_docs("HD Ticket", ticket_ids, "update", data)
+        return {"failed": failed}
+
+    job_id = frappe.generate_hash(length=24)
+    frappe.enqueue(
+        _TICKET_BULK_ACTION, queue="short", timeout=1000,
+        job_id=job_id,
+        doctype="HD Ticket", docnames=ticket_ids, action="update", data=data,
+    )
+    return {"job_id": job_id}
+
+
+@frappe.whitelist(methods=["GET"])
+@agent_only
+def bulk_edit_result(job_id: str):
+    job = get_job(job_id)
+    if not job:
+        raise frappe.DoesNotExistError
+    params = job.kwargs
+    if (params.get("site") != frappe.local.site or params.get("user") != frappe.session.user
+            or params.get("method") != _TICKET_BULK_ACTION
+            or params.get("kwargs", {}).get("doctype") != "HD Ticket"
+            or params.get("kwargs", {}).get("action") != "update"):
+        raise frappe.PermissionError
+    state = job.get_status()
+    if state == "finished":
+        failed = job.return_value()
+        if isinstance(failed, list):
+            return {"state": "finished", "failed": failed}
+    if state in ("queued", "deferred", "scheduled", "started"):
+        return {"state": "pending"}
+    return {"state": "failed"}
 
 
 @frappe.whitelist()
