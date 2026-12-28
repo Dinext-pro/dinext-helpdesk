@@ -165,12 +165,10 @@
               "
             >
               <span class="text-p-sm">
-                Conditions for this rule were created from
-                <a :href="deskUrl" target="_blank" class="underline">desk</a>
-                which are not compatible with this UI, you will need to recreate
-                the conditions here if you want to manage and add new conditions
-                from this UI.
-              </span>
+                {{ __("Conditions for this rule were created in") }}
+                <a :href="deskUrl" target="_blank" class="underline">{{ __("Desk") }}</a>
+                {{ __("These conditions are incompatible with Helpdesk. Recreate them here.") }}
+</span>
               <Button
                 :label="__('I understand, add conditions')"
                 variant="subtle"
@@ -246,12 +244,10 @@
               "
             >
               <span class="text-p-sm">
-                Conditions for this rule were created from
-                <a :href="deskUrl" target="_blank" class="underline">desk</a>
-                which are not compatible with this UI, you will need to recreate
-                the conditions here if you want to manage and add new conditions
-                from this UI.
-              </span>
+                {{ __("Conditions for this rule were created in") }}
+                <a :href="deskUrl" target="_blank" class="underline">{{ __("Desk") }}</a>
+                {{ __("These conditions are incompatible with Helpdesk. Recreate them here.") }}
+</span>
               <Button
                 :label="__('I understand, add conditions')"
                 variant="subtle"

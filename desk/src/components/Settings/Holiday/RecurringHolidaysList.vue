@@ -44,7 +44,7 @@
       <hr class="my-0.5" v-if="index !== holidays.length - 1" />
     </div>
     <div v-if="holidays?.length === 0" class="text-center p-4 text-ink-gray-5">
-      No items in the list
+      {{ __("No items in the list") }}
     </div>
   </div>
   <Button
@@ -66,7 +66,7 @@
     <template #default>
       <div v-if="!props.holidayData.from_date || !props.holidayData.to_date">
         <div class="text-center p-4 text-ink-gray-5">
-          Please select start and end date first
+          {{ __("Please select start and end date first") }}
         </div>
       </div>
       <div v-else class="flex flex-col gap-4">

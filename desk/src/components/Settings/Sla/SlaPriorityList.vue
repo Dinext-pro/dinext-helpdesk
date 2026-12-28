@@ -34,7 +34,7 @@
       v-if="slaData.priorities?.length === 0"
       class="text-center p-4 text-ink-gray-5"
     >
-      No priorities in the list
+      {{ __("No priorities in the list") }}
     </div>
   </div>
   <div
