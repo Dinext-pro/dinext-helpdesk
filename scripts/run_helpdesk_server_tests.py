@@ -91,6 +91,7 @@ def main():
     project = Path(__file__).resolve().parent.parent
     bench = project.parent.parent
     os.environ["DEV_SERVER"] = "1"
+    os.chdir(bench / "sites")
     check_site(bench)
     failed = []
     result = subprocess.run([sys.executable, "-m", "unittest", f"{PACKAGE}.test_contract"], cwd=project)

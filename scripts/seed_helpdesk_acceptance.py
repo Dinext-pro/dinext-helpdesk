@@ -59,6 +59,7 @@ def main():
     if os.environ.get("GITHUB_ACTIONS") != "true":
         raise RuntimeError("Fixtures are for the disposable GitHub Actions site")
     bench = Path(__file__).resolve().parents[3]
+    os.chdir(bench / "sites")
     frappe.init(site="localhost", sites_path=str(bench / "sites"))
     frappe.connect()
     frappe.set_user("Administrator")
