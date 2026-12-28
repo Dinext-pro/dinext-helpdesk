@@ -1,6 +1,7 @@
 """Resolve timesheet work items without changing the legacy position key."""
 import frappe
 
+
 def exclude_transferred_mirrors(tasks):
     """Do not let the Gantt mirror offer a second line or bypass custom_include."""
     journal = "Dinext Issue Transfer"
@@ -59,8 +60,11 @@ def transferred_issues(owner, projects, issues, tickets):
                            fields=["source_id", "ticket_id"])
     if not pairs:
         return []
-    candidates = frappe.get_all("Issue", fields=["name", "project", "custom_include", "status", "opening_date", "custom_expected_resolution_date", "resolution_date"],
-                                filters={"name": ["in", [p.source_id for p in pairs]], "project": ["in", projects]})
+    candidates = frappe.get_all(
+        "Issue",
+        fields=["name", "project", "custom_include"],
+        filters={"name": ["in", [pair.source_id for pair in pairs]], "project": ["in", projects]},
+    )
     by_key = {row.name: row for row in candidates}
     results = []
     for pair in pairs:
@@ -70,17 +74,9 @@ def transferred_issues(owner, projects, issues, tickets):
         ticket = eligible_ticket(pair.ticket_id, owner, row.custom_include)
         if ticket:
             ticket.apply_fieldlevel_read_permissions()
-            from .project import planning
-            row.update({"subject": ticket.subject, "custom_include": 1, "status": ticket.status,
-                        "opening_date": ticket.opening_date, "resolution_date": ticket.resolution_date,
-                        "custom_expected_resolution_date": planning(ticket.name).get(
-                            "custom_expected_resolution_date", row.custom_expected_resolution_date)})
+            row.update({"subject": ticket.subject, "custom_include": 1})
             results.append(row)
     return results
-
-
-
-
 def provider(operation, **arguments):
     if operation == "source":
         return assignment_source(**arguments)
@@ -103,7 +99,7 @@ def provider(operation, **arguments):
                 if not eligible_ticket(ticket.name, owner, 1):
                     tasks.discard(ticket.get(TASK_FIELD))
     rows = []
-    if "Issue" in doctypes:
+    if "Issue" in doctypes and arguments["projects"]:
         tickets = set(frappe.get_all(
             "ToDo", filters={"allocated_to": owner, "status": "Open", "reference_type": "HD Ticket"},
             pluck="reference_name",
@@ -113,4 +109,12 @@ def provider(operation, **arguments):
             pluck="share_name",
         ))
         rows = transferred_issues(owner, arguments["projects"], issues, tickets)
+        # Some released schemas only have sla_resolution_date.
+        if issues and not frappe.get_meta("Issue").has_field("resolution_date"):
+            rows.extend(frappe.get_all(
+                "Issue", fields=["name", "subject", "project", "custom_include"],
+                filters={"project": ["in", arguments["projects"]], "name": ["in", list(issues)],
+                         "custom_include": 1}, limit=10000,
+            ))
+            issues.clear()
     return {"tasks": tasks, "issues": issues, "issue_rows": rows}

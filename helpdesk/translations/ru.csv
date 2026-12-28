@@ -725,3 +725,5 @@
 "Select Project","Выберите проект",""
 "Virtual Task","Виртуальная задача",""
 "A transferred request cannot be moved from its project.","Нельзя переместить связанное обращение в другой проект.",""
+"A virtual task cannot become an ordinary Task.","Нельзя превратить виртуальную задачу в обычную.",""
+"Create virtual tasks from the ticket.","Создавайте виртуальные задачи из тикета.",""

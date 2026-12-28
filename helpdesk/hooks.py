@@ -24,6 +24,7 @@ get_site_info = "helpdesk.activation.get_site_info"
 after_install = "helpdesk.setup.install.after_install"
 after_migrate = [
     "helpdesk.issue_migration.virtual_task.link_fields",
+    "helpdesk.issue_migration.setup.install_team_lead_rule",
     "helpdesk.search.build_index_in_background",
     "helpdesk.search.download_corpus",
 ]
@@ -239,6 +240,7 @@ doc_events["HD Ticket"]["on_update"] = [
     doc_events["HD Ticket"]["on_update"], _issue_task + "ticket_changed",
 ]
 doc_events["Task"] = {
+    "before_validate": _issue_task + "protect_task_link",
     "before_save": _issue_task + "before_task_save",
     "on_change": _issue_task + "after_task_change",
 }
@@ -260,6 +262,7 @@ doc_events["Tag Link"] = {"after_insert": _issue_task + "dispatch_mirror"}
 dinext_gantt_mirror_target_providers = [_issue_task + "mirror_target"]
 
 override_whitelisted_methods.update({
+    "dinext_project_tasks_gantt.api.get_children": "helpdesk.issue_migration.gantt.get_children",
     "dinext_common.dinext_dashboard.api.get_dashboard": "helpdesk.issue_migration.dashboard.get_dashboard",
     "dinext_common.dinext_dashboard.api.preview_widget": "helpdesk.issue_migration.dashboard.preview_widget",
     "dinext_git.api.development_panel.get_panel": "helpdesk.issue_migration.git.get_panel",

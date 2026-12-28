@@ -1,7 +1,4 @@
 """Exercise the shipped Issue rule against live assignments before and after cutover."""
-import json
-from pathlib import Path
-
 import frappe
 
 from . import browser, runner
@@ -14,13 +11,12 @@ def run():
         data = browser.seed()
         key, lead, member = data["key"], data["other"], data["owner"]
         runner.rollback(key)
-        fixture = Path(__file__).resolve().parents[1] / "fixtures/doctype_permission.json"
-        issue = next(d for d in json.loads(fixture.read_text(encoding="utf-8")) if d["name"] == "Issue_Permissions")
-        script = next(c["script"] for c in issue["conditions"] if c["role"] == "Dinext_Team_Lead")
+        from .setup import install_team_lead_rule, team_lead_rule
+        install_team_lead_rule()
         kind = "DocType Permission Condition"
-        rule = frappe.db.get_value(kind, {"parent": "Issue_Permissions", "role": "Dinext_Team_Lead"}, "name")
-        assert rule
-        frappe.db.set_value(kind, rule, "script", script, update_modified=False)
+        assert frappe.db.get_value(
+            kind, {"parent": "Issue_Permissions", "role": "Dinext_Team_Lead"}, "script"
+        ).strip() == team_lead_rule()["current"].strip()
         for role in ("Dinext_Team_Lead", "Agent"):
             frappe.get_doc(doctype="Has Role", parent=lead, parenttype="User",
                            parentfield="roles", role=role).db_insert()

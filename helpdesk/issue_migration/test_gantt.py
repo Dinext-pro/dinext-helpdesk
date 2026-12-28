@@ -11,7 +11,6 @@ def run():
     if frappe.local.site != "localhost":
         raise frappe.PermissionError
     from dinext_project_tasks_gantt.virtual_task.helpers import mirror_target_for_issue_or_task as mirror
-    from dinext_project_tasks_gantt.virtual_task.sync.task_to_issue import sync_virtual_task_to_issue
 
     try:
         key = seed()
@@ -25,15 +24,14 @@ def run():
         assert mirror("Task", task.name) == ("HD Ticket", name)
         assert mirror("Issue", key) == (None, None)
         task = frappe.get_doc("Task", task.name)
-        task.load_doc_before_save()
         task.exp_end_date = "2030-01-01"
-        sync_virtual_task_to_issue(task)
+        task.save()
         ticket = frappe.get_doc("HD Ticket", name)
         assert str(context(ticket)["expected"]) == "2030-01-01"
         assert not frappe.db.get_value("Issue", key, "custom_expected_resolution_date")
         task.priority = "Urgent"
         try:
-            sync_virtual_task_to_issue(task)
+            task.save()
         except frappe.ValidationError:
             pass
         else:

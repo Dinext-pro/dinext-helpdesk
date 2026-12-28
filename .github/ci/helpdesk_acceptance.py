@@ -81,9 +81,10 @@ def main():
     bench.install(revisions)
     bench.finish_setup()
     bench.site("execute", "erpnext.setup.utils.before_tests")
+    scripts = bench.path / "apps" / APP / "scripts"
+    bench.run(python, scripts / "seed_helpdesk_acceptance.py")
     bench.site("clear-cache")
 
-    scripts = bench.path / "apps" / APP / "scripts"
     os.environ["DEV_SERVER"] = "1"
     with ExitStack() as services:
         web = services.enter_context(service(

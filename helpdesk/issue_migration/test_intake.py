@@ -82,10 +82,9 @@ def run():
         from .navigation import virtual_task_destination
         assert mirror("Task", task) == ("HD Ticket", str(ticket.name))
         assert mirror("HD Ticket", str(ticket.name)) == ("Task", task)
-        from dinext_project_tasks_gantt.task_tree_gantt.get_data.attach import TaskRowAttach
-        rows = [{"id": task, "task_type": "Issue"}]
-        TaskRowAttach.type_labels(rows)
-        assert rows[0]["task_type_label"] == "ЗНО"
+        from .gantt import get_children
+        rows = get_children(project=key)
+        assert next(row["task_type_label"] for row in rows if row["id"] == task) == "ЗНО"
         assert virtual_task_destination(task) == "/helpdesk/tickets/" + str(ticket.name)
         assert context(ticket)["can_plan_workload"]
         expected = "2030-02-04"

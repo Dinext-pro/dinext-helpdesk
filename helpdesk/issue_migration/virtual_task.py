@@ -218,7 +218,7 @@ def sync_native_task(source, entry):
 	                              task.completed_on)
 	task.update(values)
 	if task.is_new():
-		task.update(type="Issue", owner=source.owner, workflow_state="_______")
+		task.update({"type": "Issue", "owner": source.owner, "workflow_state": "_______"})
 		_persist_virtual_task_or_throw(task, is_new=True)
 		if config.parent_task:
 			_ensure_parent_depends_on_link(task.name, config.parent_task, task.subject)
@@ -252,17 +252,32 @@ def copy_ticket_mirrors(ticket):
 			mirror(frappe.get_doc(kind, name))
 
 
-def before_task_save(doc, method=None):
-	"""Use the Gantt reentry flag to keep the legacy writer from changing a frozen Issue."""
+def protect_task_link(doc, method=None):
+	"""Skip the legacy writer before either app's before_save hooks run."""
 	if "dinext_project_tasks_gantt" not in frappe.get_installed_apps():
 		return
 	from dinext_project_tasks_gantt.virtual_task.helpers import ITVT_DEPTH
 
-	if doc.get("type") != "Issue" or doc.flags.get(ITVT_DEPTH):
+	after_task_change(doc)
+	if doc.flags.get(ITVT_DEPTH):
 		return
-	if write_ticket(doc):
-		doc.flags[ITVT_DEPTH] = 1
-		doc.flags.dinext_forwarded_to_helpdesk = True
+	previous = doc.get_doc_before_save()
+	target = mirror_target("Task", doc.name)
+	if not target and not transferred_key("Issue", doc.get("custom_linked_issue")):
+		return
+	if not previous:
+		frappe.throw(frappe._("Create virtual tasks from the ticket."))
+	if doc.get("type") != "Issue":
+		frappe.throw(frappe._("A virtual task cannot become an ordinary Task."))
+	if previous.custom_linked_issue != doc.get("custom_linked_issue") or previous.project != doc.project:
+		frappe.throw(frappe._("A transferred request cannot be moved from its project."))
+	doc.flags[ITVT_DEPTH] = 1
+	doc.flags.dinext_forwarded_to_helpdesk = True
+
+
+def before_task_save(doc, method=None):
+	if doc.flags.get("dinext_forwarded_to_helpdesk"):
+		write_ticket(doc)
 
 
 def after_task_change(doc, method=None):
