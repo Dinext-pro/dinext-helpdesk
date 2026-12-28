@@ -54,6 +54,32 @@ def project_for(to, cc):
     return project.name
 
 
+def match_mail_subject(mail):
+    """Retain the framework's subject fallback inside the routed inbox and project."""
+    from frappe.utils.user import is_system_user
+
+    inbox = mail.email_account.name
+    project = project_for(mail.mail.get("To"), mail.mail.get("Cc"))
+    reference = mail.get_reference_name_from_subject()
+    subject = mail.clean_subject(mail.subject)
+    filters = {"email_account": inbox, "subject": ("like", f"%{subject}%"),
+               "creation": (">", mail.get_relative_dt(days=-60))}
+    if not (len(subject) > 10 and is_system_user(mail.from_email)):
+        filters["raised_by"] = mail.from_email
+
+    def belongs_to_project(name):
+        entry = native_task_entry(ticket=name)
+        return not entry or entry.project == project
+
+    if reference and frappe.db.exists(TICKET, {"name": reference, "email_account": inbox}):
+        if belongs_to_project(reference):
+            return frappe.get_doc(TICKET, reference)
+    if subject:
+        for name in frappe.get_all(TICKET, filters=filters, pluck="name", order_by="creation desc"):
+            if belongs_to_project(name):
+                return frappe.get_doc(TICKET, name)
+
+
 def check_inbox(mail, existing):
     if not managed(mail.email_account):
         return existing
@@ -61,6 +87,7 @@ def check_inbox(mail, existing):
         frappe.throw("Email intake is frozen")
     if frappe.conf.get("dinext_issue_writer") != "helpdesk":
         return existing
+    mail.flags.dinext_managed_inbox = True
     if not mail.message_id:
         frappe.throw("Message-ID is required for the migration inbox")
     # Workers serialize just this inbox. Recheck using a locking read after waiting.

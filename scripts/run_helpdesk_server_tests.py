@@ -9,6 +9,13 @@ import sys
 
 PACKAGE = "helpdesk.issue_migration"
 SITE = "localhost"
+VIRTUAL_TASK_SCENARIOS = (
+    "test_intake.run",
+    "test_inbound.run",
+    "test_imap_transport.run",
+    "test_direct_virtual_task.run",
+    "test_gantt.run",
+)
 SCENARIOS = (
     "test_site.run",
     "test_discovery.run",
@@ -83,9 +90,11 @@ def check_site(bench):
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--list", action="store_true", help="List the scenarios without connecting to Frappe")
+    parser.add_argument("--virtual-task", action="store_true", help="Run mail and virtual task scenarios")
     args = parser.parse_args()
+    scenarios = VIRTUAL_TASK_SCENARIOS if args.virtual_task else SCENARIOS
     if args.list:
-        print("\n".join(SCENARIOS))
+        print("\n".join(scenarios))
         return
 
     project = Path(__file__).resolve().parent.parent
@@ -94,18 +103,20 @@ def main():
     os.chdir(bench / "sites")
     check_site(bench)
     failed = []
-    result = subprocess.run([sys.executable, "-m", "unittest", f"{PACKAGE}.test_contract"], cwd=project)
-    if result.returncode:
-        failed.append("test_contract")
-    for number, scenario in enumerate(SCENARIOS, 1):
-        print(f"[{number}/{len(SCENARIOS)}] {scenario}", flush=True)
+    if not args.virtual_task:
+        result = subprocess.run([sys.executable, "-m", "unittest", f"{PACKAGE}.test_contract"], cwd=project)
+        if result.returncode:
+            failed.append("test_contract")
+    for number, scenario in enumerate(scenarios, 1):
+        print(f"[{number}/{len(scenarios)}] {scenario}", flush=True)
         result = subprocess.run(["bench", "--site", SITE, "execute", f"{PACKAGE}.{scenario}"], cwd=bench)
         if result.returncode:
             failed.append(scenario)
         check_site(bench)
     if failed:
         raise SystemExit("Failed server scenarios: " + ", ".join(failed))
-    print(f"Passed {len(SCENARIOS)} server scenarios and the mapping contract suite")
+    suffix = "" if args.virtual_task else " and the mapping contract suite"
+    print(f"Passed {len(scenarios)} server scenarios{suffix}")
 
 
 if __name__ == "__main__":

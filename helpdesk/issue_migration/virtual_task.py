@@ -209,12 +209,15 @@ def sync_native_task(source, entry):
 		_persist_virtual_task_or_throw,
 	)
 
-	project = frappe.get_doc("Project", entry.project)
-	config = next((row for row in project.get("custom_issue_setting") or []
-	               if row.issue_type == source.issue_type and row.enable_virtual_task), None)
-	if not config:
-		return
-	task = frappe.get_doc("Task", entry.virtual_task, for_update=True) if entry.virtual_task else frappe.new_doc("Task")
+	if entry.virtual_task:
+		task = frappe.get_doc("Task", entry.virtual_task, for_update=True)
+	else:
+		project = frappe.get_doc("Project", entry.project)
+		config = next((row for row in project.get("custom_issue_setting") or []
+		               if row.issue_type == source.issue_type and row.enable_virtual_task), None)
+		if not config:
+			return
+		task = frappe.new_doc("Task")
 	priority = ISSUE_TO_TASK_PRIORITY.get(source.priority, source.priority)
 	values = {
 		"subject": source.subject, "description": source.description, "project": entry.project,
@@ -224,13 +227,15 @@ def sync_native_task(source, entry):
 	}
 	if priority in task.meta.get_field("priority").options.splitlines():
 		values["priority"] = priority
+	if task.meta.has_field("story_point") and "custom_story_point" in source:
+		values["story_point"] = source.custom_story_point
 	resolved = source.get("sla_resolution_date")
 	if resolved and task.act_end_date and frappe.utils.getdate(resolved) > frappe.utils.getdate(task.act_end_date):
 		values["act_end_date"] = resolved
 	apply_task_actual_dates_logic(values, task.act_start_date, values.get("act_end_date", task.act_end_date),
 	                              task.completed_on)
 	task.update(values)
-	if task.is_new():
+	if not entry.virtual_task:
 		task.update({"type": "Issue", "owner": source.owner, "workflow_state": "_______"})
 		_persist_virtual_task_or_throw(task, is_new=True)
 		if config.parent_task:

@@ -53,7 +53,10 @@ def wait_for_web(server):
 def main():
     if os.environ.get("GITHUB_ACTIONS") != "true":
         raise RuntimeError("This runner creates a site on a disposable GitHub Actions machine")
-    source, support = (Path(arg).resolve() for arg in sys.argv[1:])
+    source, support = (Path(arg).resolve() for arg in sys.argv[1:3])
+    suite = sys.argv[3] if len(sys.argv) > 3 else "full"
+    if suite not in ("full", "mail-and-virtual-tasks"):
+        raise ValueError("Unknown Helpdesk acceptance suite")
     sys.path.insert(0, str(support))
     import bench_tests
 
@@ -84,6 +87,10 @@ def main():
     scripts = bench.path / "apps" / APP / "scripts"
     bench.run(python, scripts / "seed_helpdesk_acceptance.py")
     bench.site("clear-cache")
+
+    if suite == "mail-and-virtual-tasks":
+        bench.run(python, scripts / "run_helpdesk_server_tests.py", "--virtual-task", timeout=900)
+        return
 
     os.environ["DEV_SERVER"] = "1"
     with ExitStack() as services:

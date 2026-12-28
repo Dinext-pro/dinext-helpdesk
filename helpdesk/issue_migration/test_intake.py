@@ -19,7 +19,13 @@ def run():
         frappe.flags.update(initial_sync=True, mute_emails=True, in_test=True)
         key = seed()
         project = frappe.get_doc("Project", key)
-        project.append("custom_issue_setting", {"issue_type": "ЗНО", "enable_virtual_task": 1}).db_insert()
+        parent = frappe.get_doc(doctype="Task", name=key + "-parent", project=key,
+                                subject=key, status="Open", is_group=1)
+        parent.db_insert()
+        setting = project.append("custom_issue_setting", {
+            "issue_type": "ЗНО", "enable_virtual_task": 1, "parent_task": parent.name,
+        })
+        setting.db_insert()
         runner.prepare()
         addr = key.lower() + "@example.invalid"
         other = "cc-" + addr
@@ -83,13 +89,14 @@ def run():
         assert mirror("Task", task) == ("HD Ticket", str(ticket.name))
         assert mirror("HD Ticket", str(ticket.name)) == ("Task", task)
         from .gantt import get_children
-        rows = get_children(project=key)
+        rows = get_children(project=key, parent_task=parent.name)
         assert next(row["task_type_label"] for row in rows if row["id"] == task) == "ЗНО"
         assert virtual_task_destination(task) == "/helpdesk/tickets/" + str(ticket.name)
         assert context(ticket)["can_plan_workload"]
         expected = "2030-02-04"
         assert str(set_expected_date(str(ticket.name), expected, "")["expected"]) == expected
         assert str(frappe.db.get_value("Task", task, "exp_end_date")) == expected
+        check_native_sync(ticket, task, setting)
         ticket.reload()
         old = ticket.status
         task_doc = frappe.get_doc("Task", task)
@@ -110,6 +117,7 @@ def run():
         assert frappe.db.get_value("Task", task, "priority") == "Medium"
         assert native_baseline()["tickets"] == independent
         assert delivery().process().name == first.name
+        check_mail_routes(account, message, first.reference_name, other)
         assert frappe.db.count("HD Ticket") == count + 1
         assert frappe.db.get_value(INTAKE, str(ticket.name), "virtual_task") == task
         assert frappe.db.count("Communication", {"reference_name": str(ticket.name), "reference_doctype": "HD Ticket"}) == 1
@@ -204,3 +212,95 @@ def run():
         frappe.conf.update(conf)
         frappe.db.rollback()
     return True
+
+
+def check_mail_routes(account, message, original_ticket, other_recipient):
+    from copy import deepcopy
+    from helpdesk.overrides.email_account import CustomInboundMail
+    from .intake import native_task_entry
+
+    frappe.db.savepoint("mail_same_subject")
+    try:
+        followup = deepcopy(message)
+        followup.replace_header("Message-ID", "<same-route-" + message["Message-ID"][1:])
+        same_route = CustomInboundMail(followup.as_bytes(), account, uid=13).process()
+        assert str(same_route.reference_name) == str(original_ticket)
+        other_project = seed()
+        frappe.get_doc("Project", other_project).append("custom_issue_setting", {
+            "issue_type": "ЗНО", "enable_virtual_task": 1,
+        }).db_insert()
+        frappe.get_doc(doctype="Setting Table", parent="Projects Email Mapping", parenttype="Projects Email Mapping",
+                       parentfield="setting_table", enabled=1, st_email=other_recipient,
+                       st_project=other_project).db_insert()
+        followup.replace_header("Message-ID", "<other-route-" + message["Message-ID"][1:])
+        followup.replace_header("To", other_recipient)
+        del followup["Cc"]
+        raw = followup.as_bytes()
+        other = CustomInboundMail(raw, account, uid=14).process()
+        assert str(other.reference_name) != str(original_ticket)
+        entry = native_task_entry(ticket=other.reference_name)
+        assert entry.project == other_project and entry.virtual_task
+        assert frappe.db.get_value("Task", entry.virtual_task, "project") == other_project
+        assert CustomInboundMail(raw, account, uid=14).process().name == other.name
+        followup.replace_header("Message-ID", "<other-reply-" + message["Message-ID"][1:])
+        other_reply = CustomInboundMail(followup.as_bytes(), account, uid=15).process()
+        assert str(other_reply.reference_name) == str(other.reference_name)
+        assert frappe.db.count("Task", {"type": "Issue", "project": other_project}) == 1
+    finally:
+        frappe.db.rollback(save_point="mail_same_subject")
+
+
+def check_native_sync(ticket, task_name, setting):
+    from .intake import native_task_entry
+    from .project import context, set_expected_date, set_work_field
+
+    frappe.db.savepoint("mail_task_sync")
+    try:
+        ticket.reload()
+        task = frappe.get_doc("Task", task_name)
+        parent = frappe.get_doc("Task", setting.parent_task)
+        assert task.parent_task == parent.name
+        assert [row.task for row in parent.depends_on].count(task.name) == 1
+        assert task.description == ticket.description
+        frappe.db.set_value(setting.doctype, setting.name, "enable_virtual_task", 0)
+        ticket.update(dict(subject="Updated from ticket", status="On Hold", priority="Low", ticket_type="ЗНИ"))
+        ticket.save()
+        task.reload()
+        assert (task.subject, task.status, task.priority, task.description) == (
+            ticket.subject, "Cancelled", "Low", ticket.description,
+        )
+        task.update(dict(subject="Updated from task", status="Working", priority="High",
+                         description="<p>Updated text from task</p>", exp_end_date="2030-02-07", custom_include=1))
+        task.save()
+        ticket.reload()
+        assert (ticket.subject, ticket.status, ticket.priority, ticket.description) == (
+            task.subject, "Replied", "High", task.description,
+        )
+        assert str(context(ticket)["expected"]) == "2030-02-07"
+        assert context(ticket)["include"] == 1
+        set_expected_date(str(ticket.name), "2030-02-08", "2030-02-07")
+        assert str(frappe.db.get_value("Task", task.name, "exp_end_date")) == "2030-02-08"
+        # With no ticket deadline, Gantt supplies the parent window as usual.
+        frappe.db.set_value("Task", parent.name, "exp_end_date", "2030-02-13")
+        set_expected_date(str(ticket.name), "", "2030-02-08")
+        set_work_field(str(ticket.name), "custom_include", "0", "1")
+        task.reload()
+        assert not context(ticket)["expected"] and not task.custom_include
+        assert str(task.exp_end_date) == "2030-02-13"
+        if task.meta.has_field("story_point"):
+            point = "Migration " + frappe.generate_hash(length=10)
+            frappe.get_doc(doctype="Story Point", name=point, value=5, enabled=1).db_insert()
+            set_work_field(str(ticket.name), "custom_story_point", point, "")
+            task.reload()
+            assert task.story_point == point
+            task.story_point = None
+            task.save()
+            assert not context(ticket)["story_points"]
+        task_count = frappe.db.count("Task", {"project": task.project, "type": "Issue"})
+        assert task_count == 1
+        assert native_task_entry(ticket=ticket.name).virtual_task == task.name
+        assert native_task_entry(task=task.name).ticket_id == str(ticket.name)
+        parent.reload()
+        assert [row.task for row in parent.depends_on].count(task.name) == 1
+    finally:
+        frappe.db.rollback(save_point="mail_task_sync")

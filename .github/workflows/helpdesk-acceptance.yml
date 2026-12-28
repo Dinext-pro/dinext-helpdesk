@@ -10,6 +10,11 @@ concurrency:
   cancel-in-progress: true
 jobs:
   acceptance:
+    name: ${{ matrix.suite }}
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [full, mail-and-virtual-tasks]
     runs-on: ubuntu-24.04
     timeout-minutes: 95
     services:
@@ -57,11 +62,11 @@ jobs:
           sudo install -d -o "$(id -un)" -g "$(id -gn)" /home/frappe
           ln -s "$RUNNER_TEMP/dinext-test-bench" /home/frappe/frappe-bench
       - name: Install Helpdesk and run migration acceptance
-        run: python .github/ci/helpdesk_acceptance.py "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.ci-support/.github/ci"
+        run: python .github/ci/helpdesk_acceptance.py "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.ci-support/.github/ci" "${{ matrix.suite }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: helpdesk-acceptance
+          name: helpdesk-acceptance-${{ matrix.suite }}
           path: |
             ${{ runner.temp }}/helpdesk-acceptance/
             ${{ runner.temp }}/dinext-test-bench/apps/helpdesk/cypress/screenshots/

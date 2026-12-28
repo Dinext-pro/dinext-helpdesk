@@ -110,6 +110,19 @@ class HDTicket(Document, CustomerEditController):
         self.set_contact()
         self.set_customer()
 
+    def validate_set_only_once(self):
+        previous = self.get_doc_before_save()
+        if not self.flags.get("from_virtual_task") or not previous:
+            return super().validate_set_only_once()
+        # A linked Task can revise the description. Keep validation on every
+        # other constant field and preserve the old description for the audit.
+        original_description = previous.description
+        try:
+            previous.description = self.description
+            return super().validate_set_only_once()
+        finally:
+            previous.description = original_description
+
     def validate(self):
         self.validate_feedback()
 

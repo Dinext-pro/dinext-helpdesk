@@ -96,6 +96,13 @@ class CustomInboundMail(InboundMail):
             existing = frappe.get_attr(provider)(self, existing)
         return existing
 
+    def match_record_by_subject_and_sender(self, doctype):
+        if doctype == "HD Ticket" and self.flags.dinext_managed_inbox:
+            from helpdesk.issue_migration.intake import match_mail_subject
+
+            return match_mail_subject(self)
+        return super().match_record_by_subject_and_sender(doctype)
+
     def _create_reference_document(self, doctype):
         if doctype == "HD Ticket":
             for provider in frappe.get_hooks("hd_inbound_create_ticket"):
