@@ -38,7 +38,7 @@
     <Button
       v-if="slaData.support_and_resolution.length < 7"
       variant="subtle"
-      label="Add row"
+      :label="__('Add row')"
       @click="addWorkDay"
       icon-left="lucide-plus"
     />

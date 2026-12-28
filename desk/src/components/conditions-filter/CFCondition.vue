@@ -87,7 +87,7 @@
         variant="outline"
         v-if="props.isGroup && (props.level == 2 || props.level == 4)"
         @click="show = true"
-        label="Open nested conditions"
+        :label="__('Open nested conditions')"
       />
     </div>
     <div :class="'w-max'">
@@ -96,7 +96,7 @@
       </Dropdown>
     </div>
   </div>
-  <Dialog v-model:open="show" size="3xl" title="Nested conditions">
+  <Dialog v-model:open="show" size="3xl" :title="__('Nested conditions')">
     <template #default>
       <CFConditions
         :conditions="props.condition"

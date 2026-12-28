@@ -6,7 +6,7 @@
     <template #header-actions>
       <Button
         @click="() => setActiveSettingsTab('Invite Agents')"
-        label="New"
+        :label="__('New')"
         variant="solid"
         class="rtl:flex-row-reverse"
       >
@@ -87,7 +87,7 @@
           v-if="!agents.loading && !agents.data?.length"
           variant="badge"
           :icon="AgentIcon"
-          title="No agent found"
+          :title="__('No agent found')"
           :description="
             activeFilter.length
               ? 'Change your search terms or filters'

@@ -22,7 +22,7 @@
       <Dropdown v-slot="{ open }" :options="dropdownOptions">
         <Button
           :disabled="props.disableAddCondition"
-          label="Add condition"
+          :label="__('Add condition')"
           icon-left="lucide-plus"
           :icon-right="open ? 'lucide-chevron-up' : 'lucide-chevron-down'"
         />

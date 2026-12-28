@@ -49,7 +49,7 @@
       <Button
         v-if="slaData.priorities.length !== priorityOptions.length"
         variant="subtle"
-        label="Add row"
+        :label="__('Add row')"
         @click="addRow"
         icon-left="lucide-plus"
       />

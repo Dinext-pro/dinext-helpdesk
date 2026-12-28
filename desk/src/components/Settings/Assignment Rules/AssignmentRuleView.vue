@@ -172,7 +172,7 @@
                 from this UI.
               </span>
               <Button
-                label="I understand, add conditions"
+                :label="__('I understand, add conditions')"
                 variant="subtle"
                 theme="gray"
                 @click="useNewUIForAssignCondition = true"
@@ -253,7 +253,7 @@
                 from this UI.
               </span>
               <Button
-                label="I understand, add conditions"
+                :label="__('I understand, add conditions')"
                 variant="subtle"
                 theme="gray"
                 @click="useNewUIForUnassignCondition = true"

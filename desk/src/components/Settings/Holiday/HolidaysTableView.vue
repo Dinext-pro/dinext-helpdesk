@@ -28,7 +28,7 @@
           <input
             v-if="column.key === 'description'"
             :type="'text'"
-            placeholder="Description"
+            :placeholder="__('Description')"
             v-model="holiday[column.key]"
             class="!bg-surface-base w-full text-base px-0 focus:!ring-0 border-none hover:bg-surface-base outline-none no-underline focus:!outline-none"
           />
