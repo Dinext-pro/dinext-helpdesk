@@ -217,7 +217,7 @@ def submit(route: str, subject: str, description: str, priority: str, request_id
     proof = dict(payload=payload, owner=user, created=str(ticket.creation), route=route)
     if service:
         if ticket.status != "Open":
-            frappe.throw("Internal requests require Open status")
+            frappe.throw(frappe._("Internal requests require Open status"))
         proof["internal"] = info
     frappe.get_doc(doctype=INTAKE, name=key, ticket_id=key, channel=route, customer=customer,
                    message_key=uid, archive=encode(proof)).db_insert()

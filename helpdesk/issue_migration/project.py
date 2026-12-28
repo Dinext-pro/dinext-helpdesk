@@ -146,17 +146,17 @@ def set_work_field(ticket: str, field: str, value: str, previous: str):
     if field == "custom_story_point" and current.get("can_edit_story"):
         old = current.get("story_points") or ""
         if value and value not in current["story_options"]:
-            raise frappe.ValidationError("Unknown or unavailable story point")
+            raise frappe.ValidationError(frappe._("Unknown or unavailable story point"))
         accepted = value or None
     elif field == "custom_include" and current.get("can_edit_include"):
         old = str(current["include"])
         if value not in ("0", "1"):
-            raise frappe.ValidationError("Expected a checkbox value")
+            raise frappe.ValidationError(frappe._("Expected a checkbox value"))
         accepted = int(value)
     else:
         raise frappe.PermissionError
     if old != previous:
-        raise frappe.ValidationError("Reload the ticket before changing the project fields")
+        raise frappe.ValidationError(frappe._("Reload the ticket before changing the project fields"))
     update_planning(doc, {field: accepted})
     sync_virtual_planning(doc, current.get("issue"))
     return context(doc)
@@ -168,12 +168,12 @@ def set_expected_date(ticket: str, expected: str, previous: str):
     if not current.get("can_edit_date"):
         raise frappe.PermissionError
     if str(current.get("expected") or "") != previous:
-        raise frappe.ValidationError("Reload the ticket before changing the expected date")
+        raise frappe.ValidationError(frappe._("Reload the ticket before changing the expected date"))
     from datetime import date
     try:
         value = date.fromisoformat(expected).isoformat() if expected else None
     except ValueError:
-        raise frappe.ValidationError("Invalid expected resolution date") from None
+        raise frappe.ValidationError(frappe._("Invalid expected resolution date")) from None
     update_planning(doc, {"custom_expected_resolution_date": value})
     sync_virtual_planning(doc, current.get("issue"))
     return context(doc)
@@ -327,7 +327,7 @@ def task_draft(source_name: str):
     task.issue = mapped.issue
     task.project = mapped.project
     if task.issue != issue.name or task.project != issue.project:
-        frappe.throw("Unexpected Issue to Task mapping")
+        frappe.throw(frappe._("Unexpected Issue to Task mapping"))
     ticket.apply_fieldlevel_read_permissions()
     task.subject = ticket.subject
     task.description = ticket.description

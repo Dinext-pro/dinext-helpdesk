@@ -35,7 +35,7 @@ def selected(records, anchor):
         raise frappe.PermissionError
     cutoff = order(messages[anchor])
     if not any(row.communication_type == "Communication" and order(row) < cutoff for row in messages.values()):
-        frappe.throw("Keep the first email in the original ticket")
+        frappe.throw(frappe._("Keep the first email in the original ticket"))
     result = []
     for item in records:
         kind, row = item["doctype"], item["row"]
@@ -45,7 +45,7 @@ def selected(records, anchor):
             mail = messages.get(row.parent) or frappe.db.get_value(
                 "Communication", row.parent, ["name", "creation", "communication_date"], as_dict=True)
             if not mail:
-                frappe.throw("Missing linked communication")
+                frappe.throw(frappe._("Missing linked communication"))
             if order(mail) >= cutoff:
                 result.append(item)
         elif kind == "Communication" and order(row) >= cutoff:
@@ -58,7 +58,7 @@ def selected(records, anchor):
             row = item["row"]
             parent = row.get("custom_reply_to")
             if parent and (parent in notes) != (row.name in notes):
-                frappe.throw("Select a split point that keeps the comment thread together")
+                frappe.throw(frappe._("Select a split point that keeps the comment thread together"))
     return result
 
 
@@ -97,7 +97,7 @@ def perform(ticket_id, subject, communication_id):
 
 def _perform(ticket_id, subject, communication_id):
     if frappe.conf.get("dinext_issue_writer") in ("freeze", "issue"):
-        frappe.throw("Splitting is suspended during the handover")
+        frappe.throw(frappe._("Splitting is suspended during the handover"))
     if not subject.strip() or len(subject) > 140:
         raise frappe.ValidationError
     subject = subject.strip()
@@ -121,7 +121,7 @@ def _perform(ticket_id, subject, communication_id):
         root, route = previous.get("root", ticket_id), previous.get("route", entry.channel)
         if previous.get("anchor") == communication_id:
             if previous["subject"] != subject:
-                frappe.throw("This message already starts a split ticket")
+                frappe.throw(frappe._("This message already starts a split ticket"))
             return ticket_id
     parent = frappe.get_doc(TICKET, ticket_id, for_update=True)
     parent.check_permission("write")
@@ -133,7 +133,7 @@ def _perform(ticket_id, subject, communication_id):
         restore_values({"priority": parent.priority} if info and not parent.ticket_type else
                        {"priority": parent.priority, "ticket_type": parent.ticket_type})
     except KeyError:
-        frappe.throw("The split ticket needs a shipped priority and type")
+        frappe.throw(frappe._("The split ticket needs a shipped priority and type"))
     records = references(TICKET, ticket_id)
     portion = selected(records, communication_id)
     mail_history.require_drained({"mail_queue": mail_history.collect(None, portion, ticket_id)})

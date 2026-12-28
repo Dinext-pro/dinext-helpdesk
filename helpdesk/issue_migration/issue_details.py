@@ -106,10 +106,10 @@ def change(ticket: str, table: str, version: str, values: str):
     if not expected:
         raise frappe.PermissionError
     if version != expected:
-        frappe.throw("Reload the ticket before changing its details")
+        frappe.throw(frappe._("Reload the ticket before changing its details"))
     values = frappe.parse_json(values)
     if not isinstance(values, dict):
-        frappe.throw("Invalid row")
+        frappe.throw(frappe._("Invalid row"))
     name = values.pop("name", None)
     prior = next((row for row in current[table] if row["name"] == name), None)
     if name is not None and not prior:
@@ -131,7 +131,7 @@ def change(ticket: str, table: str, version: str, values: str):
                 not isinstance(value, str) or not value.strip()
                 or len(value) > (child.get_field(key).length or 140)
                 for key, value in values.items()):
-            frappe.throw("Invalid row fields")
+            frappe.throw(frappe._("Invalid row fields"))
         kind = values["type"]
         if table == "identification":
             if kind not in current["identification_types"] and (not prior or kind != prior["type"]):

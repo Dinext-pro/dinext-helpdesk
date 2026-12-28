@@ -80,7 +80,7 @@ def check_conflicts(doc):
         return
     saved = doc.get_doc_before_save()
     if not isinstance(previous, dict) or not saved:
-        raise frappe.ValidationError("Missing ticket revision")
+        raise frappe.ValidationError(frappe._("Missing ticket revision"))
     from helpdesk.utils import is_agent
     if not is_agent() or not doc.has_permission("read"):
         raise frappe.PermissionError

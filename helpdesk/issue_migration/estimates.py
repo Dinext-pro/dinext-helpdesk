@@ -71,7 +71,7 @@ def post_hours(issue, ticket, row):
         matches = frappe.get_all("Task", filters={"custom_linked_issue": issue.name, "project": issue.project},
                                  pluck="name", limit=2)
         if len(matches) != 1:
-            frappe.throw("Select a unique project task before approval")
+            frappe.throw(frappe._("Select a unique project task before approval"))
         task = matches[0]
     task_doc = frappe.get_doc("Task", task, for_update=True)
     task_doc.check_permission("read")
@@ -79,14 +79,14 @@ def post_hours(issue, ticket, row):
         raise frappe.PermissionError
     if not ticket.opening_date or (issue.custom_expected_resolution_date and
             frappe.utils.getdate(issue.custom_expected_resolution_date) < frappe.utils.getdate(ticket.opening_date)):
-        frappe.throw("Check the planning dates before approval")
+        frappe.throw(frappe._("Check the planning dates before approval"))
     kind = "Project Work Efforts"
     filters = {"pwe_project": issue.project, "pwe_task": task, "pwe_project_role": row.project_role}
     if frappe.db.get_value(kind, filters, "name", for_update=True):
-        frappe.throw("This task and role already have a plan. Reconcile it before approval.")
+        frappe.throw(frappe._("This task and role already have a plan. Reconcile it before approval."))
     script = frappe.get_doc("Server Script", SCRIPT)
     if script.disabled or script.reference_doctype != "Issue" or script.doctype_event != "After Save":
-        frappe.throw("The Issue work effort rule is unavailable")
+        frappe.throw(frappe._("The Issue work effort rule is unavailable"))
     # Run the installed rule just for the newly approved row, never prior approvals.
     source = frappe.get_doc("Issue", issue.name)
     source.opening_date = ticket.opening_date
@@ -96,7 +96,7 @@ def post_hours(issue, ticket, row):
     script.execute_doc(source)
     name = frappe.db.get_value(kind, filters, "name")
     if not name or not frappe.get_doc(kind, name).pwe_amount:
-        frappe.throw("No working hours were allocated")
+        frappe.throw(frappe._("No working hours were allocated"))
 
 
 @frappe.whitelist(methods=["POST"])
@@ -121,12 +121,12 @@ def change(ticket: str, version: str, values: str):
     if not current or not current.get("can_edit_estimates"):
         raise frappe.PermissionError
     if version != current["estimate_version"]:
-        frappe.throw("Reload the ticket before changing estimates")
+        frappe.throw(frappe._("Reload the ticket before changing estimates"))
     item = frappe.parse_json(values)
     if not isinstance(item, dict) or set(item) - {"name", "role", "grade", "category", "status", "task", "remove"}:
-        frappe.throw("Invalid estimate fields")
+        frappe.throw(frappe._("Invalid estimate fields"))
     if ("remove" in item and item["remove"] is not True) or isinstance(item.get("grade"), bool):
-        frappe.throw("Invalid estimate values")
+        frappe.throw(frappe._("Invalid estimate values"))
     issue.update(planning(doc.name))
     overlay(issue, state)
     name = item.get("name")
@@ -134,26 +134,26 @@ def change(ticket: str, version: str, values: str):
     if name and not row:
         raise frappe.PermissionError
     if row and row.status == APPROVED:
-        frappe.throw("Approved estimates are locked")
+        frappe.throw(frappe._("Approved estimates are locked"))
     edits = state.setdefault("estimate_edits", {})
     if item.get("remove"):
         if not row or row.grade or set(item) != {"name", "remove"}:
-            frappe.throw("Cannot remove a graded estimate")
+            frappe.throw(frappe._("Cannot remove a graded estimate"))
         edits[name] = None
     else:
         if item.get("role") not in current["roles"]:
-            frappe.throw("Select a role from the project team")
+            frappe.throw(frappe._("Select a role from the project team"))
         try:
             grade = float(item.get("grade"))
         except (ValueError, TypeError, OverflowError):
-            frappe.throw("Invalid grade")
+            frappe.throw(frappe._("Invalid grade"))
         if not math.isfinite(grade) or grade < 0 or (row and row.grade and not grade):
-            frappe.throw("Invalid grade")
+            frappe.throw(frappe._("Invalid grade"))
         statuses = current["estimate_statuses"]
         status = item.get("status") or (row and row.status) or statuses[0]
         category = item.get("category") or (row and row.category1) or current["estimate_categories"][0]
         if status not in statuses or category not in current["estimate_categories"]:
-            frappe.throw("Unknown estimate status or category")
+            frappe.throw(frappe._("Unknown estimate status or category"))
         task = item.get("task", row.task if row else None) or None
         if task:
             if not isinstance(task, str) or not frappe.db.exists("Task", task):
@@ -171,7 +171,7 @@ def change(ticket: str, version: str, values: str):
             fields.update(creation=row.creation, owner=row.owner)
         if status == APPROVED:
             if grade <= 0 or category != current["estimate_categories"][0]:
-                frappe.throw("Approval requires positive hours")
+                frappe.throw(frappe._("Approval requires positive hours"))
             post_hours(issue, doc, frappe.get_doc(doctype="Issue Estimations", name=name, **fields))
         edits[name] = fields
     order = state.setdefault("estimate_order", [])

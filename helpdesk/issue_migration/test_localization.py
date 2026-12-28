@@ -13,6 +13,7 @@ def run():
         frappe.set_user(fixture["owner"])
         translations = get_translations()
         assert translations["Ticket details"] == "Сведения об обращении"
+        assert translations["Invalid expected resolution date"] == "Проверьте плановый срок решения."
         assert "{0}" in translations["Bulk reply sent successfully to {0} tickets."]
         assert frappe.db.get_value("HD Ticket", fixture["ticket"], "priority") == "High"
         frappe.set_user("Administrator")

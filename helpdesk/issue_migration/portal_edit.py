@@ -89,11 +89,11 @@ def restore_description(values, state, snapshot=None):
                 continue
             row = messages.get(edit["message"])
             if not row or digest([row["sender"], row["content"]]) != edit["message_hash"]:
-                raise frappe.ValidationError("Missing or altered portal revision")
+                raise frappe.ValidationError(frappe._("Missing or altered portal revision"))
             for name, checksum in edit["files"].items():
                 file = snapshot["indirect_files"].get(name)
                 if not file or file["attached_to_name"] != row["name"] or file["bytes_sha256"] != checksum:
-                    raise frappe.ValidationError("Missing or altered portal attachment")
+                    raise frappe.ValidationError(frappe._("Missing or altered portal attachment"))
     for edit in reversed(state.get("portal_edits", [])):
         if "description" in edit["changes"]:
             values.update({"description": edit["changes"]["description"]})
@@ -152,12 +152,12 @@ def save(name: str, previous: str, changes: dict | str, attachments: list | str 
         row = frappe.db.get_value("Communication", {"name": message_id, "reference_doctype": TICKET,
                                   "reference_name": name}, ["sender", "content"], as_dict=True)
         if not row:
-            raise frappe.ValidationError("Missing portal revision")
+            raise frappe.ValidationError(frappe._("Missing portal revision"))
         checksums = {}
         for filename in names:
             file = frappe.get_doc("File", filename).as_dict()
             if file.attached_to_doctype != "Communication" or file.attached_to_name != message_id:
-                raise frappe.ValidationError("Missing portal attachment")
+                raise frappe.ValidationError(frappe._("Missing portal attachment"))
             file_hash(file)
             checksums[filename] = file.bytes_sha256
         evidence = dict(message=message_id, message_hash=digest([row.sender, row.content]), files=checksums)
