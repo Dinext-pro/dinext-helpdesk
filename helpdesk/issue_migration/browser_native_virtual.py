@@ -14,7 +14,21 @@ def seed(direct=False):
     if (frappe.db.exists("Notification", {"document_type": ["in", ["Task", "HD Ticket"]], "enabled": 1})
             or frappe.db.exists("Assignment Rule", {"document_type": "Task", "disabled": 0})):
         raise frappe.ValidationError("Deactivate live Task automation before using this fixture")
-    data = browser.seed_workload()
+    try:
+        return seed_ticket(direct)
+    except (frappe.QueryDeadlockError, frappe.QueryTimeoutError):
+        frappe.db.rollback()
+        browser.invalidate_permissions()
+    return seed_ticket(direct)
+
+
+def seed_ticket(direct):
+    if direct:
+        data = browser.seed()
+        browser.make_agent(data["key"])
+        browser.grant_task(data["key"])
+    else:
+        data = browser.seed_workload()
     key, owner = data["key"], data["owner"]
     project = frappe.get_doc("Project", key)
     project.append("custom_issue_setting", {"issue_type": "ЗНО", "enable_virtual_task": 1}).db_insert()
@@ -26,7 +40,6 @@ def seed(direct=False):
     ticket.generate_key()
     ticket.db_insert()
     if direct:
-        browser.grant_task(key)
         return dict(data, native_ticket=str(ticket.name), direct=True)
     ticket.reload()
     frappe.get_doc(doctype=INTAKE, name=str(ticket.name), ticket_id=str(ticket.name), project=key,

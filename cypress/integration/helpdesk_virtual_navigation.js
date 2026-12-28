@@ -51,10 +51,14 @@ describe("Transferred Issue from a virtual Task", () => {
   });
 
   it("opens workload for the same virtual Task from the project Kanban", () => {
+    cy.intercept("**/dinext_kanban.api.get_board_summary*").as("boardSummary");
     cy.visit("/app/task/view/kanban/" + encodeURIComponent("Все задачи") + "?project=" + data.key);
-    cy.contains("#kanbanapp .swimlane-lane-sticky", "Migration", {timeout: 90000}).then(lane => {
-      if (lane.attr("aria-expanded") === "false") cy.wrap(lane).click();
+    cy.wait("@boardSummary", {requestTimeout: 90000}).its("response.statusCode").should("eq", 200);
+    const lane = () => cy.contains("#kanbanapp .swimlane-lane-sticky", "Migration", {timeout: 90000});
+    lane().then(header => {
+      if (header.attr("aria-expanded") === "false") lane().click();
     });
+    lane().should("have.attr", "aria-expanded", "true");
     cy.get(`#kanbanapp article.kanban-card[data-card-name="${data.key}"] .assignments-block`,
       {timeout: 90000}).find(".avatar, .avatar-action").filter(":visible").first().click();
     cy.contains(".modal.show .modal-title", "Workload assignment", {timeout: 90000}).should("be.visible");

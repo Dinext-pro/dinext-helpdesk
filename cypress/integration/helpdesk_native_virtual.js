@@ -4,19 +4,25 @@ describe("Virtual Task for a new Helpdesk ticket", () => {
     cy.task("seedNativeVirtual", null, {log: false}).then(data => {
       cy.request({method: "POST", url: "/api/method/login", log: false,
         body: {usr: data.owner, pwd: data.password}});
+      cy.intercept("**/helpdesk.api.ticket.project_context*").as("projectContext");
       cy.visit("/app/task/" + encodeURIComponent(data.native_task));
       cy.location("pathname", {timeout: 90000}).should("eq", "/helpdesk/tickets/" + data.native_ticket);
+      cy.wait("@projectContext", {requestTimeout: 90000}).its("response").should(response => {
+        expect(response.statusCode).to.equal(200);
+        expect(response.body.message).to.include({project: data.key, can_edit_date: true});
+      });
       cy.intercept("POST", "**/helpdesk.issue_migration.project.set_expected_date*").as("planning");
-      cy.contains("label", "Expected Resolution Date", {timeout: 90000}).find("input[type=date]")
-        .type(data.overdue_date);
-      cy.contains("form button", /^Save$/).click();
+      const dateInput = () => cy.contains("label", "Expected Resolution Date").find("input[type=date]");
+      const saveDate = () => dateInput().closest("form").contains("button", /^Save$/).click();
+      dateInput().type(data.overdue_date);
+      saveDate();
       cy.wait("@planning").its("response").should(response => {
         expect(response.statusCode).to.equal(200);
         expect(response.body.message.overdue).to.equal(1);
       });
       cy.contains("span.text-ink-red-4", /^Overdue$/).scrollIntoView().should("be.visible");
-      cy.contains("label", "Expected Resolution Date").find("input[type=date]").clear().type("2030-02-04");
-      cy.contains("form button", /^Save$/).click();
+      dateInput().clear().type("2030-02-04");
+      saveDate();
       cy.wait("@planning").its("response.body.message").should("include", {expected: "2030-02-04", overdue: 1});
       cy.contains("span.text-ink-red-4", /^Overdue$/).scrollIntoView().should("be.visible");
       cy.request("/api/resource/Task/" + encodeURIComponent(data.native_task)).its("body.data")
@@ -42,8 +48,17 @@ describe("Virtual Task for a new Helpdesk ticket", () => {
       });
       cy.request({method: "POST", url: "/api/method/login", log: false,
         body: {usr: data.other, pwd: data.password}});
-      cy.request({method: "POST", url: "/api/method/helpdesk.issue_migration.navigation.virtual_task_destination",
-        body: {task: data.native_task}}).then(({body}) => expect(body.message).not.to.be.ok);
+      cy.request({url: "/helpdesk", log: false}).then(({body}) => {
+        const token = body.match(/window\["csrf_token"\]\s*=\s*"([^"]+)"/)?.[1];
+        expect(Boolean(token), "CSRF token for the new session").to.equal(true);
+        cy.request({
+          method: "POST",
+          url: "/api/method/helpdesk.issue_migration.navigation.virtual_task_destination",
+          headers: {"X-Frappe-CSRF-Token": token},
+          body: {task: data.native_task},
+          log: false,
+        }).then(({body}) => expect(body.message).not.to.be.ok);
+      });
     });
   });
 });
