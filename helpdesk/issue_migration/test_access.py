@@ -55,6 +55,7 @@ def run():
                 info = response.get_json()["docinfo"]
                 assert str(info["name"]) == str(data["ticket"]) and not info["comments"]
                 assert not get_all_replies("HD Ticket", data["ticket"])
+                assert not get_all_replies("hd ticket", data["ticket"])
             finally:
                 frappe.set_user("Administrator")
             frappe.db.delete("Comment", {"reference_doctype": "HD Ticket", "reference_name": data["ticket"]})

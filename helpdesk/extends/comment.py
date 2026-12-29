@@ -109,10 +109,11 @@ def filter_desk_notes(response, request=None):
 @frappe.whitelist()
 def get_all_replies(reference_doctype: str, reference_name: str):
     """Apply Helpdesk's internal-note permissions at the external reply endpoint."""
-    if reference_doctype == "HD Ticket" and not can_see_ticket_comments(reference_name):
-        return {}
     if "frappe_comment_xt" not in frappe.get_installed_apps():
         raise frappe.DoesNotExistError
+    canonical_type = frappe.db.get_value("DocType", reference_doctype, "name") if reference_doctype else None
+    if canonical_type == "HD Ticket" and not can_see_ticket_comments(reference_name):
+        return {}
 
     endpoint = "frappe_comment_xt.overrides.whitelist.comment.get_all_replies"
     overrides = frappe.get_hooks("override_whitelisted_methods", {}).get(endpoint, [])
