@@ -63,6 +63,7 @@ SCENARIOS = (
     "test_rotation.run",
     "test_runs.run",
     "test_shares.run",
+    "test_source_delta.run",
     "test_split.run",
     "test_split_graph.run",
     "test_task_draft.run",

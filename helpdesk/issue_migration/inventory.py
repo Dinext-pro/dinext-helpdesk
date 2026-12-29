@@ -1,11 +1,78 @@
-"""Read-only site preflight. Only counts and hashes leave the operator CLI."""
+"""Operator preflight and comparison of Issue source snapshots."""
 from collections import Counter, defaultdict
+import json
+import os
+from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 import frappe
 
 from .mapping import VALUES, project_values
 from . import mail_history
-from .runner import digest, operator
+from .runner import JOURNAL, digest, operator, snapshot
+
+
+def source_fingerprints(project=None):
+    operator()
+    filters = {"project": project} if project else {}
+    pairs = {row.source_id: row for row in frappe.get_all(
+        JOURNAL, filters={"source_id": ["is", "set"]}, fields=["source_id", "ticket_id", "assignment_state"]
+    )}
+    return {
+        name: digest(snapshot(frappe.get_doc("Issue", name), pairs.get(name)))
+        for name in frappe.get_all("Issue", filters=filters, pluck="name", order_by="name")
+    }
+
+
+def source_manifest_path(manifest_id):
+    from .runs import validate
+
+    validate(manifest_id)
+    return Path(frappe.get_site_path("private", f"issue-source-{manifest_id}.json"))
+
+
+def export_source_manifest(manifest_id, project=None):
+    """Save the full source fingerprints in an operator-only file."""
+    operator()
+    path = source_manifest_path(manifest_id)
+    fingerprints = source_fingerprints(project)
+    baseline = dict(site=frappe.local.site, project=project, issues=fingerprints)
+    fingerprint = digest(baseline)
+    with NamedTemporaryFile(mode="w", encoding="utf8", dir=path.parent) as target:
+        json.dump(dict(baseline=baseline, fingerprint=fingerprint), target, ensure_ascii=False, sort_keys=True)
+        target.flush()
+        os.fsync(target.fileno())
+        os.link(target.name, path)
+    return dict(total=len(fingerprints), fingerprint=fingerprint)
+
+
+def source_delta(manifest_id):
+    """Compare an operator snapshot with the current, frozen migration source."""
+    from .runs import lock_site
+
+    operator()
+    if frappe.conf.get("dinext_issue_writer") != "freeze":
+        raise frappe.ValidationError("Freeze Issue and Helpdesk writes before comparing source snapshots")
+    lock_site()
+    try:
+        saved = json.loads(source_manifest_path(manifest_id).read_text(encoding="utf8"))
+    except (FileNotFoundError, UnicodeError, json.JSONDecodeError) as exc:
+        raise frappe.ValidationError("Cannot read the Issue source manifest") from exc
+    if not isinstance(saved, dict) or not isinstance(saved.get("baseline"), dict):
+        raise frappe.ValidationError("Invalid Issue source manifest")
+    baseline = saved["baseline"]
+    previous = baseline.get("issues")
+    if (baseline.get("site") != frappe.local.site or not isinstance(previous, dict)
+            or saved.get("fingerprint") != digest(baseline)):
+        raise frappe.ValidationError("Invalid Issue source manifest")
+    current = source_fingerprints(baseline.get("project"))
+    return dict(
+        added=sorted(current.keys() - previous.keys()),
+        removed=sorted(previous.keys() - current.keys()),
+        changed=sorted(key for key in current.keys() & previous.keys() if current[key] != previous[key]),
+        total=len(current),
+        fingerprint=digest(dict(site=frappe.local.site, project=baseline.get("project"), issues=current)),
+    )
 
 
 def build_manifest(project=None):
