@@ -83,7 +83,17 @@ def verify_email_receipts():
     receipt.reload()
     assert str(receipt.ticket) == again and receipt.key == key
     assert all(receipt.get(field) == value for field, value in review.items())
-    assert frappe.db.get_value(runner.TICKET, again, "key") != key
+    new_key = frappe.db.get_value(runner.TICKET, again, "key")
+    assert new_key and new_key != key
+    runner.move_links(issue)
+    runner.activate(issue)
+    frappe.set_user("Guest")
+    try:
+        rejected(lambda: frappe.get_doc(doctype=feedback.EMAIL_FEEDBACK, key=new_key, **review)
+                 .insert(ignore_permissions=True))
+    finally:
+        frappe.set_user("Administrator")
+    assert frappe.db.count(feedback.EMAIL_FEEDBACK, {"ticket": again}) == 1
     runner.rollback(issue)
     assert not frappe.db.get_value(feedback.EMAIL_FEEDBACK, receipt.name, "ticket")
     assert feedback.snapshot(issue)["email_feedback_receipts"] == [receipt.name]

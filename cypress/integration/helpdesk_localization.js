@@ -526,6 +526,53 @@ describe("Helpdesk interface language", () => {
     });
   });
 
+  it("renames and merges knowledge base categories in Russian", () => {
+    cy.task("grantHelpdeskSettingsRole", "Agent Manager", {log: false});
+    signIn("ru");
+    cy.viewport(1440, 960);
+    cy.task("seedKnowledgeBaseCategories", null, {log: false}).then(({source, destination, renamed}) => {
+      const label = title => cy.contains('[data-testid="list-group-header"] span', new RegExp("^" + title + "$"),
+        {timeout:60000});
+      const menu = title => label(title).closest('[data-testid="list-group-header"]')
+        .find('button[aria-haspopup="menu"]').click();
+      const dialog = '[role="dialog"]:visible';
+      cy.intercept("**/frappe.onboarding.get_onboarding_status*").as("categoryOnboarding");
+      cy.intercept("POST", "**/frappe.client.set_value*").as("renameCategory");
+      cy.intercept("POST", "**/helpdesk.api.knowledge_base.merge_category*").as("mergeCategory");
+      cy.visit("/helpdesk/kb");
+      cy.wait("@categoryOnboarding", {requestTimeout:60000}).its("response.statusCode").should("eq", 200);
+      dismissHelpPanel();
+
+      menu(destination.title);
+      cy.contains('[role="menuitem"]', /^Изменить заголовок$/).click();
+      cy.contains(dialog, "Изменить категорию").find("textarea").should("have.value", destination.title)
+        .clear().type(renamed);
+      cy.contains(dialog + " button", /^Сохранить$/).click();
+      cy.wait("@renameCategory").its("response.body.message")
+        .should("include", {name:destination.category, category_name:renamed});
+      label(renamed).should("be.visible");
+
+      menu(source.title);
+      cy.contains('[role="menuitem"]', /^Объединить$/).click();
+      cy.contains(dialog, "Объединить с другой категорией").should("be.visible");
+      cy.contains(dialog + " button", /^Объединить$/).click();
+      cy.contains(dialog + ' [role="alert"]', "Выберите категорию, в которую нужно объединить статьи.")
+        .should("be.visible");
+      cy.get("@mergeCategory.all").should("have.length", 0);
+      cy.contains(dialog + " button", /^Выберите категорию$/).click();
+      cy.focused().should("match", 'input[role="combobox"]').type(renamed, {delay:0});
+      cy.contains('[role="option"]', renamed, {timeout:60000}).click();
+      cy.contains(dialog + " button", /^Объединить$/).click();
+      cy.wait("@mergeCategory").then(({request, response}) => {
+        expect(request.body).to.include({source:source.category, target:destination.category});
+        expect(response.statusCode).to.eq(200);
+      });
+      cy.contains("Объединение категорий прошло успешно.").should("be.visible");
+      cy.request({url:"/api/method/helpdesk.api.knowledge_base.get_article", qs:{name:source.article}})
+        .its("body.message").should("include", {category_id:destination.category, category_name:renamed});
+    });
+  });
+
   it("shows the Russian General settings to a system manager", () => {
     cy.task("grantHelpdeskSettingsRole", "System Manager", {log: false});
     signIn("ru");

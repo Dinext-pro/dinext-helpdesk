@@ -3491,7 +3491,7 @@ msgstr "Упоминание"
 
 #: desk/src/pages/knowledge-base/KnowledgeBaseAgent.vue:158
 msgid "Merge"
-msgstr "Объеденить"
+msgstr "Объединить"
 
 #: desk/src/components/ticket-agent/TicketHeader.vue:255
 #: desk/src/components/ticket/TicketAgentSidebar.vue:18

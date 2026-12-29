@@ -194,6 +194,23 @@ def grant_settings_role(key, role):
     return True
 
 
+def seed_knowledge_base_categories(key):
+    guard()
+    owner, _ = users(key)
+    if not re.fullmatch(r"HD-MIG-[0-9a-f]{12}", key) or frappe.db.get_value("Issue", key, "owner") != owner:
+        raise frappe.PermissionError
+    items = []
+    for suffix in (" source", " destination"):
+        title = key + suffix
+        category = frappe.get_doc(doctype="HD Article Category", owner=owner, category_name=title)
+        category.db_insert()
+        article = frappe.get_doc(doctype="HD Article", owner=owner, author=owner, category=category.name,
+                                 title=title, status="Draft", content="<p>Synthetic knowledge base entry</p>")
+        article.db_insert()
+        items.append({"category": category.name, "title": title, "article": article.name})
+    return {"source": items[0], "destination": items[1], "renamed": key + " archive"}
+
+
 def seed_address_book(key):
     guard()
     if not re.fullmatch(r"HD-MIG-[0-9a-f]{12}", key):
@@ -461,8 +478,10 @@ def cleanup(key):
         frappe.db.delete(table, {"parent": key, "parenttype": "Issue"})
     frappe.db.delete("Issue", {"name": key})
     frappe.db.delete("Project", {"name": key})
-    category = frappe.db.exists("HD Article Category", {"category_name": key, "owner": owner})
-    if category:
+    category_names = [key, key + " source", key + " destination", key + " archive"]
+    categories = frappe.get_all("HD Article Category", filters={"category_name": ["in", category_names], "owner": owner},
+                                pluck="name")
+    for category in categories:
         for article in frappe.get_all("HD Article", filters={"category": category, "owner": owner}, pluck="name"):
             frappe.db.delete("HD Article Feedback", {"article": article})
             frappe.db.delete("Version", {"ref_doctype": "HD Article", "docname": article})

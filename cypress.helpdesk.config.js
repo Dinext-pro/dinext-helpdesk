@@ -51,6 +51,7 @@ module.exports = {
         grantHelpdeskSettingsRole(role) {
           return invoke("grant_settings_role", current.key, role);
         },
+        seedKnowledgeBaseCategories() { return invoke("seed_knowledge_base_categories", current.key); },
         seedHelpdeskAddressBook() {
           current.addressBook = true;
           return invoke("seed_address_book", current.key);
