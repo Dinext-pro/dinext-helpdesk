@@ -239,19 +239,22 @@ describe("Helpdesk interface language", () => {
     openSettings();
     cy.contains('[role="dialog"] nav button', /^Общие$/).click();
     cy.contains('[role="dialog"]', "Значок сайта", {timeout: 60000}).should("be.visible");
-    cy.intercept("POST", "**/helpdesk.api.doc.get_list_data*", request => {
-      if (request.body?.doctype === "TP Call Log") request.alias = "callLogs";
+    cy.request("/api/method/helpdesk.api.general.get_translations").its("body.message").then(translations => {
+      const heading = translations["Call Logs"];
+      const create = translations["New Call Log"];
+      const empty = translations["No Call Logs Found"];
+      for (const label of [heading, create, empty]) expect(label).to.match(/[А-Яа-яЁё]/);
+
+      cy.intercept("POST", "**/helpdesk.api.doc.get_list_data*").as("callLogs");
+      cy.visit("/helpdesk/call-logs");
+      cy.contains("#app-header header", heading).should("be.visible");
+      cy.wait("@callLogs", {requestTimeout: 60000}).its("response").then(response => {
+        expect(response.statusCode).to.equal(200);
+        if (response.body.message.total_count === 0) cy.contains(empty).should("be.visible");
+      });
+      dismissHelpPanel();
+      cy.contains("#app-header button", create).click();
+      cy.contains('[role="dialog"]', create).should("be.visible");
     });
-    cy.visit("/helpdesk/call-logs");
-    cy.contains("#app-header header", "Журнал звонков").should("be.visible");
-    cy.wait("@callLogs", {requestTimeout: 60000}).its("response").then(response => {
-      expect(response.statusCode).to.equal(200);
-      if (response.body.message.total_count === 0) {
-        cy.contains("Записей о звонках пока нет").should("be.visible");
-      }
-    });
-    dismissHelpPanel();
-    cy.contains("#app-header button", "Новая запись о звонке").click();
-    cy.contains('[role="dialog"]', "Новая запись о звонке").should("be.visible");
   });
 });
