@@ -50,6 +50,9 @@ module.exports = {
         grantHelpdeskSettingsRole(role) {
           return invoke("grant_settings_role", current.key, role);
         },
+        seedHelpdeskAddressBook() {
+          return invoke("seed_address_book", current.key);
+        },
         seedBulk() {
           current = { ...invoke("bulk.seed"), bulk: true };
           return current;

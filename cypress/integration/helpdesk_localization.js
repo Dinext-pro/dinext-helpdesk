@@ -195,6 +195,44 @@ describe("Helpdesk interface language", () => {
     });
   });
 
+  it("localizes customer and contact records with and without linked data", () => {
+    cy.task("grantHelpdeskSettingsRole", "Agent Manager", {log: false});
+    cy.task("seedHelpdeskAddressBook").then(addressBook => {
+      signIn("ru");
+      cy.request("/api/method/helpdesk.api.general.get_translations").its("body.message").then(translations => {
+        const label = key => {
+          expect(translations[key], key).to.match(/[А-Яа-яЁё]/);
+          return translations[key];
+        };
+        const visit = (section, id) => cy.visit("/helpdesk/" + section + "/" + encodeURIComponent(id));
+
+        visit("customers", addressBook.empty);
+        cy.contains(label("No tickets found"), {timeout: 60000}).should("be.visible");
+        cy.contains('[role="tab"]', label("Contacts")).click();
+        cy.contains(label("No contacts found")).should("be.visible");
+
+        visit("customers", addressBook.customer);
+        cy.contains('[role="tab"]', label("Contacts"), {timeout: 60000}).click();
+        cy.contains(addressBook.email).should("be.visible");
+        dismissHelpPanel();
+        cy.contains("button", new RegExp("^" + label("Edit") + "$")).click();
+        cy.contains('[role="dialog"] h3', label("Edit Customer")).should("be.visible");
+        cy.get('[role="dialog"] input').should(inputs => {
+          expect([...inputs].some(input => input.value === addressBook.customer)).to.eq(true);
+        });
+
+        cy.viewport(480, 800);
+        visit("contacts", addressBook.contact);
+        cy.contains('[role="tab"]', label("Feedback"), {timeout: 60000}).click();
+        cy.contains(label("No feedback yet")).should("be.visible");
+        dismissHelpPanel();
+        cy.contains("button", new RegExp("^" + label("Edit") + "$")).click();
+        cy.contains('[role="dialog"] h3', label("Edit Contact")).should("be.visible");
+        cy.get('[role="dialog"] input[type="email"]').should("have.value", addressBook.email);
+      });
+    });
+  });
+
   it("localizes personal settings and saved reply validation for an agent", () => {
     cy.task("grantHelpdeskSettingsRole", "Agent", {log: false});
     signIn("ru");
