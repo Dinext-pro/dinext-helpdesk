@@ -87,7 +87,7 @@
   <TicketSplitModal
     :modelValue="Boolean(splitCommunication)"
     @update:modelValue="splitCommunication = ''"
-    :ticket_id="ticketId"
+    @split="refresh"
     :communication_id="splitCommunication"
   />
 </template>

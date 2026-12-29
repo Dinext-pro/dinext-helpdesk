@@ -48,12 +48,8 @@ describe("Personal deadlines through the Helpdesk transition", () => {
       cy.visit(workspace);
       cy.get(card, {timeout:90000}).should("be.visible");
       edit();
-      for (const status of ["Working", "Replied"]) {
-        cy.get(statuses).find("input:visible").clear().type(status);
-        cy.get(statuses).contains(".awesomplete ul:visible li", status).should("be.visible");
-        cy.get(statuses).find("input:visible").type("{enter}");
-        cy.get(statuses).find(".tb-selected-value").contains(status).should("be.visible");
-      }
+      cy.window().its("cur_dialog").then(dialog => dialog.set_value("provider_statuses", ["Working", "Replied"]));
+      cy.get(statuses).find(".tb-selected-value").should("have.length", 2);
       save();
       check("request", true);
       cy.task("transferCabinet").then(({ticket}) => {

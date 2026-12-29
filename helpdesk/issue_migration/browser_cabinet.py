@@ -49,6 +49,10 @@ def todo(name, kind, ref, user, due, closed=False):
 
 def seed_project_metrics():
     data = seed()
+    # Related-record metadata in Desk needs read access for this fixture role.
+    table = "Custom DocPerm" if frappe.db.exists("Custom DocPerm", {"parent": "DocType"}) else "DocPerm"
+    frappe.get_doc(doctype=table, parent="DocType", parenttype="DocType", parentfield="permissions",
+                   role="Migration " + data["key"], read=1, permlevel=0).db_insert()
     frappe.db.set_value("User", data["owner"], "dashboard", 1)
     frappe.clear_cache(user=data["owner"])
     return data

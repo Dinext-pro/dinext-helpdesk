@@ -4,7 +4,9 @@ describe("Project links during the Helpdesk transition", () => {
     cy.task("seedProjectMetrics", null, {log:false}).then(({key, owner, password}) => {
       cy.task("transferCabinet").then(({ticket}) => {
         cy.request({method:"POST", url:"/api/method/login", log:false, body:{usr:owner, pwd:password}});
-        cy.intercept("POST", "**/helpdesk.issue_migration.metrics.project_issues*").as("projectIssues");
+        cy.intercept("POST", "**/helpdesk.issue_migration.metrics.project_issues*", request => {
+          if ([true, 1, "true", "1"].includes(request.body.details)) request.alias = "projectIssues";
+        });
         cy.visit("/app/project/" + key);
         cy.window().its("frappe.boot.dinext_helpdesk_project_metrics").should("eq", true);
         cy.window().its("frappe.boot").should("not.have.property", "dinext_issue_cards");

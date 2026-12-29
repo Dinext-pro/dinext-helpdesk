@@ -6,8 +6,12 @@ from .cards import enabled
 from .cabinet_widget import deadlines
 
 
+DEADLINES_WIDGET = "project_deadlines"
+DEADLINES_ASSET = "/assets/helpdesk/js/issue_migration/cabinet_deadlines.js"
+
+
 def update(row, workspace):
-    if (enabled() and row.get("kind") == "project_deadlines"
+    if (enabled() and row.get("kind") == DEADLINES_WIDGET
             and not row.get("unavailable") and row.get("data") is not None
             and "options" in row):
         options = frappe.parse_json(row["options"] or "{}")
@@ -27,6 +31,10 @@ def get_dashboard(workspace: str, shared: int = 0, recent_routes: str | list | N
 
     result = original(workspace, shared, recent_routes, patch, reset, include_records,
                       include_source_settings, include_published_content)
+    types = result.get("types", {})
+    widget = types.get(DEADLINES_WIDGET)
+    if widget and enabled():
+        result["types"] = {**types, DEADLINES_WIDGET: {**widget, "asset": DEADLINES_ASSET}}
     for row in result.get("widgets", []):
         update(row, workspace)
     return result

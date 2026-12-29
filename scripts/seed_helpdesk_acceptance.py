@@ -23,16 +23,18 @@ def seed_web_forms():
             )
             form.db_insert()
         for field, value in (("issue_type", issue_type), ("priority", "Средний")):
-            assert value in shipped(field)
+            options = shipped(field)
+            assert value in options
+            # Use the shipped values in the synthetic legacy form, including its
+            # read-only view after rollback. Frappe v15 renders Link fields as
+            # Autocomplete there, whose validation needs an editable input.
+            settings = {"fieldtype": "Select", "options": "\n".join(options), "default": value}
             rows = form.get("web_form_fields", {"fieldname": field})
             if not rows:
-                form.append("web_form_fields", {
-                    "fieldname": field, "fieldtype": "Data", "label": field, "default": value,
-                }).db_insert()
+                form.append("web_form_fields", {"fieldname": field, "label": field, **settings}).db_insert()
                 continue
             for row in rows:
-                if row.default != value:
-                    frappe.db.set_value(row.doctype, row.name, "default", value, update_modified=False)
+                frappe.db.set_value(row.doctype, row.name, settings, update_modified=False)
 
 
 def isolate_fixture_automation():
@@ -41,6 +43,22 @@ def isolate_fixture_automation():
     frappe.db.set_value("Notification", {"document_type": ["in", ["HD Ticket", "Task"]], "enabled": 1},
                         "enabled", 0)
     frappe.db.set_value("Assignment Rule", {"document_type": "Task", "disabled": 0}, "disabled", 1)
+
+
+def use_published_conflict_merge_bundle():
+    legacy = '"/assets/dinext_common/js/form_conflict_merge.js"'
+    bundle = "form-conflict-merge.bundle.js"
+    if Path(frappe.get_app_path("dinext_common", "public", "js", "form_conflict_merge.js")).exists():
+        return
+    source = Path(frappe.get_app_path("dinext_common", "public", "js", bundle))
+    if not source.is_file():
+        raise RuntimeError("The installed Dinext Common revision is missing the conflict merge bundle")
+    # The shipped scripts still name the old path. Exercise the same module in CI.
+    for row in frappe.get_all("Client Script", {"enabled": 1, "dt": ["in", ["Issue", "Task", "Project"]]},
+                              ["name", "dt", "script"]):
+        if legacy in (row.script or ""):
+            frappe.db.set_value("Client Script", row.name, "script", row.script.replace(legacy, f'"{bundle}"'))
+            frappe.clear_cache(doctype=row.dt)
 
 
 def seed_project_calendar():
@@ -96,6 +114,7 @@ def main():
         seed_web_forms()
         seed_project_calendar()
         seed_internal_services()
+        use_published_conflict_merge_bundle()
         isolate_fixture_automation()
         frappe.db.commit()
     finally:

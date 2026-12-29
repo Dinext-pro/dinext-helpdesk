@@ -47,17 +47,11 @@ import LucideSplit from "~icons/lucide/split";
 import TriangleAlert from "~icons/lucide/triangle-alert";
 
 interface Props {
-  ticket_id: string;
   communication_id: string;
 }
 
-interface E {
-  (event: "update"): void;
-  //   (event: "rowClick", row: any): void;
-}
-
 const props = defineProps<Props>();
-const emit = defineEmits<E>();
+const emit = defineEmits<{ split: [] }>();
 const showDialog = defineModel<boolean>();
 
 const subject = ref(null);
@@ -82,7 +76,7 @@ const splitTicket = createResource({
       window.location.origin + "/helpdesk/tickets/" + newTicket,
       "_blank"
     );
-    window.location.reload();
+    emit("split");
   },
 });
 
