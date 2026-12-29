@@ -6782,3 +6782,83 @@ msgstr ""
 msgid "{} people reacted to your comment"
 msgstr ""
 
+#: desk/vite-onboarding-localization.js
+msgid "{0}/{1} steps"
+msgstr "Шаги: {0} из {1}"
+
+#: desk/vite-onboarding-localization.js
+msgid "You are all set"
+msgstr "Всё готово"
+
+#: desk/vite-onboarding-localization.js
+msgid "All steps are completed successfully"
+msgstr "Все шаги выполнены"
+
+#: desk/vite-onboarding-localization.js
+msgid "Start now"
+msgstr "Начать"
+
+#: desk/vite-onboarding-localization.js
+msgid "Continue"
+msgstr "Продолжить"
+
+#: desk/vite-onboarding-localization.js
+msgid "More options"
+msgstr "Другие действия"
+
+#: desk/vite-onboarding-localization.js
+msgid "Maximize"
+msgstr "Развернуть"
+
+#: desk/vite-onboarding-localization.js
+msgid "Minimize"
+msgstr "Свернуть"
+
+#: desk/vite-onboarding-localization.js
+msgid "Help center"
+msgstr "Справочный центр"
+
+#: desk/vite-onboarding-localization.js
+msgid "Reset onboarding steps"
+msgstr "Сбросить первые шаги"
+
+#: desk/vite-onboarding-localization.js
+msgid "Welcome to {0}"
+msgstr "Добро пожаловать в {0}"
+
+#: desk/vite-onboarding-localization.js
+msgid "{0}/{1} steps completed"
+msgstr "Выполнено шагов: {0} из {1}"
+
+#: desk/vite-onboarding-localization.js
+msgid "{0}% completed"
+msgstr "Выполнено {0}%"
+
+#: desk/vite-onboarding-localization.js
+msgid "Reset all"
+msgstr "Сбросить всё"
+
+#: desk/vite-onboarding-localization.js
+msgid "Skip all"
+msgstr "Пропустить всё"
+
+#: desk/vite-onboarding-localization.js
+msgid "Skip"
+msgstr "Пропустить"
+
+#: desk/vite-onboarding-localization.js
+msgid "Complete {0} first."
+msgstr "Сначала выполните шаг «{0}»."
+
+#: desk/vite-onboarding-localization.js
+msgid "Search articles..."
+msgstr "Поиск по статьям…"
+
+#: desk/vite-onboarding-localization.js
+msgid "All articles"
+msgstr "Все статьи"
+
+#: desk/vite-onboarding-localization.js
+msgid "Open docs"
+msgstr "Открыть документацию"
+

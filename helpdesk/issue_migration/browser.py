@@ -133,6 +133,21 @@ def make_agent(key):
     return True
 
 
+def grant_settings_role(key, role):
+    if role not in ("Agent", "Agent Manager", "System Manager"):
+        raise frappe.PermissionError
+    make_agent(key)
+    owner, _ = users(key)
+    if not frappe.db.exists("Has Role", {"parent": owner, "role": role}):
+        frappe.get_doc(doctype="Has Role", parent=owner, parenttype="User",
+                       parentfield="roles", role=role).db_insert()
+    profile = {"share_doctype": "User", "share_name": owner, "user": owner}
+    if not frappe.db.exists("DocShare", profile):
+        frappe.get_doc(doctype="DocShare", read=1, **profile).db_insert()
+    frappe.clear_cache(user=owner)
+    return True
+
+
 def restore_transition(key):
     guard()
     if not re.fullmatch(r"HD-MIG-[0-9a-f]{12}", key):

@@ -47,6 +47,9 @@ module.exports = {
         makeHelpdeskAgent() {
           return invoke("make_agent", current.key);
         },
+        grantHelpdeskSettingsRole(role) {
+          return invoke("grant_settings_role", current.key, role);
+        },
         seedBulk() {
           current = { ...invoke("bulk.seed"), bulk: true };
           return current;

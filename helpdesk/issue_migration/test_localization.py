@@ -15,6 +15,10 @@ def run():
         frappe.cache.hdel(MERGED_TRANSLATION_KEY, "ru")
         translations = get_translations()
         assert translations["Ticket details"] == "Сведения об обращении"
+        assert translations["A short description"] == "Краткое описание"
+        assert translations["A workday with this name already exists"] == "Рабочий день с таким названием уже существует"
+        assert translations["Help center"] == "Справочный центр"
+        assert "{0}" in translations["Complete {0} first."]
         assert translations["Invalid expected resolution date"] == "Проверьте плановый срок решения."
         assert "{0}" in translations["Bulk reply sent successfully to {0} tickets."]
         assert translations["Favicon"] == "Значок сайта"

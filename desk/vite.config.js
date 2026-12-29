@@ -4,6 +4,7 @@ import vueJsx from "@vitejs/plugin-vue-jsx";
 import path from "path";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+import localizeOnboarding from "./vite-onboarding-localization";
 import {
   getLocalFrappeUIDevConfig,
   importFrappeUIPlugin,
@@ -43,6 +44,7 @@ export default defineConfig(async ({ mode }) => {
         },
       }),
       frameworkUI(),
+      localizeOnboarding(),
 
       vue(),
       vueJsx(),
