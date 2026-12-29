@@ -110,6 +110,27 @@ def check_project_status_without_task(key):
     assert unrelated.reload().status == "Open"
 
 
+def check_pending_project_link(key):
+    savepoint = "pending_ticket_project"
+    frappe.db.savepoint(savepoint)
+    try:
+        name = runner.apply(key)
+        assert not frappe.db.get_value(runner.JOURNAL, key, "active")
+        ticket = frappe.get_doc("HD Ticket", name)
+        assert not (planning.context(ticket) or {}).get("can_link_project")
+        try:
+            virtual_task.set_project(name, key)
+        except frappe.PermissionError:
+            pass
+        else:
+            raise AssertionError("A pending ticket accepted a direct project link")
+        assert not ticket.reload().get(virtual_task.PROJECT_FIELD)
+        assert not ticket.get(virtual_task.TASK_FIELD)
+        assert runner.reconcile(key)["ok"]
+    finally:
+        frappe.db.rollback(save_point=savepoint)
+
+
 def run():
     browser.guard()
     was_in_test = frappe.flags.in_test
@@ -121,6 +142,7 @@ def run():
         project = frappe.get_doc("Project", key)
         project.append("custom_issue_setting", {"issue_type": "Инцидент", "enable_virtual_task": 1}).db_insert()
 
+        check_pending_project_link(key)
         check_project_status_without_task(key)
 
         ticket = frappe.get_doc(doctype="HD Ticket", subject=key, status="Open", status_category="Open",

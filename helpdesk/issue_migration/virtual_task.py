@@ -50,11 +50,12 @@ def direct_entry(*, ticket=None, task=None):
 
 def can_link(ticket):
     from helpdesk.utils import is_agent
+    from .lifecycle import tracked
 
     return bool(ticket.meta.has_field(PROJECT_FIELD)
                 and "dinext_project_tasks_gantt" in frappe.get_installed_apps()
                 and is_agent() and ticket.has_permission("write")
-                and not ticket.get(TASK_FIELD) and not transferred_key("HD Ticket", ticket.name)
+                and not ticket.get(TASK_FIELD) and not tracked(ticket.name)
                 and frappe.has_permission("Project", "read"))
 
 
@@ -75,10 +76,8 @@ def validate_project_link(ticket, method=None):
 
 @frappe.whitelist(methods=["POST"])
 def set_project(ticket: str, project: str):
-    from .intake import native_task_entry
-
     doc = frappe.get_doc("HD Ticket", ticket, for_update=True)
-    if native_task_entry(ticket=ticket) or not can_link(doc):
+    if not can_link(doc):
         raise frappe.PermissionError
     if project and not frappe.has_permission("Project", "read", doc=project):
         raise frappe.PermissionError
