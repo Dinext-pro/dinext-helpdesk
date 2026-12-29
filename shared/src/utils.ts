@@ -148,11 +148,11 @@ export function shortDuration(target: string): string {
   const seconds = Math.abs(dayjsLocal(target).diff(dayjsLocal(), "second"));
   if (seconds >= YEAR) {
     const years = Math.floor(seconds / YEAR);
-    return `${years} ${years === 1 ? "year" : "years"}`;
+    return years === 1 ? __("1 year") : __("{0} years", years);
   }
   if (seconds >= MONTH) {
     const months = Math.floor(seconds / MONTH);
-    return `${months} ${months === 1 ? "month" : "months"}`;
+    return months === 1 ? __("1 month") : __("{0} months", months);
   }
   if (seconds >= DAY) {
     const days = Math.floor(seconds / DAY);

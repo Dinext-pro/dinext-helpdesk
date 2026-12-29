@@ -46,6 +46,15 @@ def run():
         assert translations["Please provide a description for the attachments."] == "Добавьте описание к вложениям."
         assert "{0}" in translations["Fill in the {0} field."]
         assert all(f"{{{index}}}" in translations["{0} updated the {1} field to {2}."] for index in range(3))
+        assert translations["No ticket activity"] == "За этот период заявок нет"
+        assert translations[
+            "Based on the selected filters no tickets found. Try adjusting the date range or filters applied."
+        ] == "По выбранным фильтрам заявок нет. Измените период или фильтры."
+        assert translations["Calendar dates"] == "Даты календаря"
+        assert translations["Target is required"] == "Выберите категорию, в которую нужно объединить статьи."
+        assert translations["Select a field"] == "Выберите поле"
+        assert translations["Update {0} tickets"] == "Обновить обращения ({0})"
+        assert translations["Could not add the comment"] == "Не удалось добавить комментарий"
         assert frappe.db.get_value("HD Ticket", fixture["ticket"], "priority") == "High"
         fields = ["language", "time_zone"]
         peer_preferences = frappe.db.get_value("User", fixture["other"], fields)

@@ -121,7 +121,7 @@ import LucideChevronDown from "~icons/lucide/chevron-down";
 import { __ } from "@/translation";
 import { EChartsOption } from "echarts";
 import { Dropdown } from "frappe-ui";
-import { ECharts } from "frappe-ui/experimental";
+import ECharts from "./HelpdeskChart.vue";
 import { computed, type PropType } from "vue";
 
 const props = defineProps({

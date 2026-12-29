@@ -127,9 +127,10 @@ const headerOptions = [
   },
 ];
 
-const groupByActions = [
+const groupByActions = computed(() => [
   {
     label: __("Add New Article"),
+    enabledInGeneral: true,
     icon: "lucide-plus",
     onClick: (groupedRow) => {
       router.push({
@@ -184,7 +185,7 @@ const groupByActions = [
       handleCategoryDelete(groupedRow);
     },
   },
-];
+]);
 
 const listSelections = ref(new Set());
 const selectBannerActions = [
@@ -241,7 +242,7 @@ function handleMoveToCategory(category: string) {
         moveToModal.value = false;
       },
     }
-  );
+  ).catch(() => {});
 }
 
 function handleCategoryCreate() {
@@ -280,7 +281,7 @@ function handleCategoryCreate() {
         toast.error(message);
       },
     }
-  );
+  ).catch(() => {});
 }
 
 function handleCategoryUpdate() {
@@ -314,7 +315,7 @@ function handleCategoryUpdate() {
         toast.error(title);
       },
     }
-  );
+  ).catch(() => {});
 }
 
 function handleCategoryDelete(groupedRow) {
@@ -360,7 +361,7 @@ function handleDeleteArticles() {
         toast.success(__("Articles deleted successfully."));
       },
     }
-  );
+  ).catch(() => {});
 }
 
 function handleMergeCategory(source: string, target: string) {
@@ -381,7 +382,7 @@ function handleMergeCategory(source: string, target: string) {
         toast.error(title);
       },
     }
-  );
+  ).catch(() => {});
 }
 
 function resetState() {
@@ -432,7 +433,7 @@ const options = computed(() => {
       name: "Article",
       prop: "articleId",
     },
-    groupByActions,
+    groupByActions: groupByActions.value,
     showSelectBanner: true,
     selectBannerActions,
     default_page_length: 100,

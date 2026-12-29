@@ -101,7 +101,7 @@ const field = computed(
     selectedField.value && {
       ...selectedField.value,
       label: __("Value"),
-      placeholder: __("Select {0}", selectedField.value.label),
+      placeholder: __("Select {0}", __(selectedField.value.label)),
     }
 );
 
@@ -112,7 +112,7 @@ async function submit() {
   }
   // Blanking a mandatory field fails `doc.save()` on every ticket.
   if (selectedField.value.reqd && (value.value ?? "") === "") {
-    toast.error(__("{0} is required", selectedField.value.label));
+    toast.error(__("{0} is required", __(selectedField.value.label)));
     return;
   }
 

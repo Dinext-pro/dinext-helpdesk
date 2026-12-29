@@ -24,8 +24,13 @@ describe("Ordinary tasks from Helpdesk", () => {
       cy.location("pathname", {timeout:60000}).should("include", "/app/task/new-task-");
       const subject = () => cy.get('.form-layout input[data-fieldname="subject"]:visible', {timeout:60000});
       cy.window().its("cur_frm.doc.subject").should("eq", data.key);
-      subject().should("have.value", data.key).type("{end} follow-up", {delay: 0});
-      subject().should("have.value", data.key + " follow-up").blur();
+      cy.window().then(win => new Cypress.Promise(resolve => win.frappe.after_ajax(resolve)));
+      subject().should(input => {
+        const win = input[0].ownerDocument.defaultView;
+        expect(win.cur_frm.fields_dict.subject.$input[0]).to.equal(input[0]);
+        expect(input.val()).to.eq(data.key);
+      }).type("{end} follow-up");
+      subject().should("have.value", data.key + " follow-up").trigger("change");
       cy.window().its("cur_frm.doc.subject").should("eq", data.key + " follow-up");
       cy.intercept("POST", "**/frappe.desk.form.save.savedocs*").as("save");
       cy.window().then(win => {

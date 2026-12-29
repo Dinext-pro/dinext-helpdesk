@@ -14,11 +14,16 @@
           :rows="1"
           maxlength="50"
           autofocus
+          :aria-invalid="missingTitle || undefined"
           @input="(e: Event) => {
+            missingTitle = false;
             const target = e.target as HTMLTextAreaElement;
             target.style.height = `${target.scrollHeight}px`;
           }"
         />
+        <p v-if="missingTitle" role="alert" class="text-sm text-ink-red-4">
+          {{ __("Title is required") }}
+        </p>
       </div>
     </template>
   </Dialog>
@@ -46,6 +51,8 @@ const emit = defineEmits(["update", "create"]);
 
 const showDialog = defineModel<boolean>();
 const newTitle = defineModel<string>("title");
+const missingTitle = ref(false);
+watch(showDialog, () => { missingTitle.value = false; });
 
 const dialogTitle = computed(() =>
   props.edit ? __("Edit Category") : __("Create Category")
@@ -64,24 +71,17 @@ watch(
 );
 
 function getActionButton() {
-  const action = [];
-  if (props.edit) {
-    action.push({
-      label: __("Save"),
-      variant: "solid",
-      onClick: () => {
-        emit("update");
-      },
-    });
-  } else {
-    action.push({
-      label: __("Create"),
-      variant: "solid",
-      onClick: () => {
-        emit("create");
-      },
-    });
-  }
-  return action;
+  return [{
+    label: props.edit ? __("Save") : __("Create"),
+    variant: "solid",
+    onClick() {
+      if (!newTitle.value?.trim()) {
+        missingTitle.value = true;
+        titleRef.value?.focus();
+        return;
+      }
+      emit(props.edit ? "update" : "create");
+    },
+  }];
 }
 </script>

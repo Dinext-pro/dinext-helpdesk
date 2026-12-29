@@ -349,11 +349,11 @@ function handleCategoryCreate() {
         article.data.category_name = category.title;
         toast.success(__("Category created successfully."));
       },
-      onError: (error: string) => {
-        toast.error(error);
+      onError: (error: Error) => {
+        toast.error(error?.messages?.[0] || error?.message || __("Failed to create category"));
       },
     }
-  );
+  ).catch(() => {});
 }
 
 const category = reactive({
@@ -514,7 +514,7 @@ function handleMoveToCategory(category: string) {
         moveToModal.value = false;
       },
     }
-  );
+  ).catch(() => {});
 }
 
 function handleEditMode() {

@@ -3,6 +3,7 @@
     <div v-for="group in groupedRows" :key="group.group">
       <ListGroupHeader :group="group">
         <div
+          data-testid="list-group-header"
           class="my-2 flex items-center gap-2 text-base-medium text-ink-gray-8 justify-between w-full me-1"
         >
           <div class="flex items-center gap-2 w-full">
@@ -12,12 +13,8 @@
               class="flex items-end gap-1 w-full"
             >
               <span>{{ __(group.group.label) }}</span>
-              <span class="text-xs text-ink-gray-5"
-                >{{
-                  group.rows.length +
-                  " Article" +
-                  (group.rows.length > 1 ? "s" : "")
-                }}
+              <span class="text-xs text-ink-gray-5">
+                ({{ group.rows.length }})
               </span>
             </div>
           </div>
@@ -88,7 +85,7 @@ const actions = (group) => {
     };
   });
   if (group.group.label == "General") {
-    _actions = _actions.filter((action) => action.label === "Add New Article");
+    _actions = _actions.filter((action) => action.enabledInGeneral);
   }
   return _actions;
 };

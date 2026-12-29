@@ -188,6 +188,44 @@ describe("Helpdesk interface language", () => {
     });
   });
 
+  it("localizes empty and filtered dashboard charts and the calendar", () => {
+    cy.task("grantHelpdeskSettingsRole", "Agent", {log: false});
+    signIn("ru");
+    cy.viewport(1440, 1000);
+    cy.intercept("POST", "**/helpdesk.api.dashboard.get_dashboard_data*").as("dashboard");
+    cy.visit("/helpdesk/dashboard");
+    cy.contains("За этот период заявок нет", {timeout: 60000}).scrollIntoView().should("be.visible");
+    cy.contains("График появится после создания заявок.").scrollIntoView().should("be.visible");
+    cy.get("@dashboard.all").should(requests => {
+      expect(requests.some(({request, response}) =>
+        request.body?.filters?.agent === data.owner && response?.statusCode === 200
+      )).to.eq(true);
+    });
+
+    cy.contains("span", /^Последние 30 дней$/).click();
+    cy.contains('[role="menuitem"]', /^Последние 7 дней$/).click();
+    cy.contains("По выбранным фильтрам заявок нет. Измените период или фильтры.")
+      .scrollIntoView().should("be.visible");
+
+    cy.contains("span", /^Последние 7 дней$/).click();
+    cy.contains('[role="menuitem"]', /^Пользовательский диапазон$/).click();
+    const calendar = '[role="grid"][aria-label="Даты календаря"]';
+    const cells = calendar + ' [data-value]:not([data-outside-view])';
+    cy.contains(calendar + " div", /^вс$/i).should("be.visible");
+    cy.contains("button", /^Сегодня$/).should("be.visible");
+    cy.get(cells).should("have.length.at.least", 2).then(days => {
+      const [first, last] = [...days].slice(0, 2).map(day => day.getAttribute("data-value"));
+      cy.get(calendar + ' [data-value="' + first + '"]').click();
+      cy.get(calendar + ' [data-value="' + last + '"]').click();
+      const dates = [new Date(first + "T00:00:00Z"), new Date(last + "T00:00:00Z")];
+      const format = new Intl.DateTimeFormat("ru", {
+        month: "short", day: "numeric", timeZone: "UTC",
+        year: dates.some(date => date.getUTCFullYear() !== new Date().getUTCFullYear()) ? "numeric" : undefined,
+      });
+      cy.contains("span", format.formatRange(...dates).replace(/\s+/g, " ")).should("be.visible");
+    });
+  });
+
   it("uses Russian details and notification controls in the mobile agent layout", () => {
     cy.task("grantHelpdeskSettingsRole", "Agent", {log: false});
     signIn("ru");
@@ -204,44 +242,6 @@ describe("Helpdesk interface language", () => {
       cy.contains("button", /^Все категории$/).click();
       cy.contains('[role="menuitem"]', translations.Mentions).click();
       cy.contains("button", translations.Mentions).should("be.visible");
-    });
-  });
-
-  it("localizes customer and contact records with and without linked data", () => {
-    cy.task("grantHelpdeskSettingsRole", "Agent Manager", {log: false});
-    cy.task("seedHelpdeskAddressBook").then(addressBook => {
-      signIn("ru");
-      cy.request("/api/method/helpdesk.api.general.get_translations").its("body.message").then(translations => {
-        const label = key => {
-          expect(translations[key], key).to.match(/[А-Яа-яЁё]/);
-          return translations[key];
-        };
-        const visit = (section, id) => cy.visit("/helpdesk/" + section + "/" + encodeURIComponent(id));
-
-        visit("customers", addressBook.empty);
-        cy.contains(label("No tickets found"), {timeout: 60000}).should("be.visible");
-        cy.contains('[role="tab"]', label("Contacts")).click();
-        cy.contains(label("No contacts found")).should("be.visible");
-
-        visit("customers", addressBook.customer);
-        cy.contains('[role="tab"]', label("Contacts"), {timeout: 60000}).click();
-        cy.contains(addressBook.email).should("be.visible");
-        dismissHelpPanel();
-        cy.contains("button", new RegExp("^" + label("Edit") + "$")).click();
-        cy.contains('[role="dialog"] h3', label("Edit Customer")).should("be.visible");
-        cy.get('[role="dialog"] input').should(inputs => {
-          expect([...inputs].some(input => input.value === addressBook.customer)).to.eq(true);
-        });
-
-        cy.viewport(480, 800);
-        visit("contacts", addressBook.contact);
-        cy.contains('[role="tab"]', label("Feedback"), {timeout: 60000}).click();
-        cy.contains(label("No feedback yet")).should("be.visible");
-        dismissHelpPanel();
-        cy.contains("button", new RegExp("^" + label("Edit") + "$")).click();
-        cy.contains('[role="dialog"] h3', label("Edit Contact")).should("be.visible");
-        cy.get('[role="dialog"] input[type="email"]').should("have.value", addressBook.email);
-      });
     });
   });
 
@@ -277,6 +277,51 @@ describe("Helpdesk interface language", () => {
       const validation = translations["Response is required"];
       expect(validation).to.match(/[А-Яа-яЁё]/);
       cy.contains('[role="dialog"]:visible', validation).should("be.visible");
+    });
+  });
+
+  it("localizes customer and contact records with and without linked data", () => {
+    cy.task("grantHelpdeskSettingsRole", "Agent Manager", {log: false});
+    cy.task("seedHelpdeskAddressBook").then(addressBook => {
+      signIn("ru");
+      cy.request("/api/method/helpdesk.api.general.get_translations").its("body.message").then(translations => {
+        const label = key => {
+          expect(translations[key], key).to.match(/[А-Яа-яЁё]/);
+          return translations[key];
+        };
+        const visit = (section, id) => cy.visit("/helpdesk/" + section + "/" + encodeURIComponent(id));
+
+        visit("customers", addressBook.empty);
+        cy.contains(label("No tickets found"), {timeout: 60000}).should("be.visible");
+        cy.contains('[role="tab"]', label("Contacts")).click();
+        cy.contains(label("No contacts found")).should("be.visible");
+
+        cy.clock(Date.now(), ["setTimeout", "clearTimeout"]).as("chartTimers");
+        visit("customers", addressBook.customer);
+        cy.get('[data-testid="ticket-stats"] [_echarts_instance_] svg', {timeout: 60000}).should("exist");
+        cy.viewport(480, 800);
+        cy.get('[data-testid="ticket-stats"]').should("not.exist");
+        cy.tick(600);
+        cy.get("@chartTimers").then(clock => clock.restore());
+        cy.viewport(1440, 960);
+        cy.contains('[role="tab"]', label("Contacts"), {timeout: 60000}).click();
+        cy.contains(addressBook.email).should("be.visible");
+        dismissHelpPanel();
+        cy.contains("button", new RegExp("^" + label("Edit") + "$")).click();
+        cy.contains('[role="dialog"] h3', label("Edit Customer")).should("be.visible");
+        cy.get('[role="dialog"] input').should(inputs => {
+          expect([...inputs].some(input => input.value === addressBook.customer)).to.eq(true);
+        });
+
+        cy.viewport(480, 800);
+        visit("contacts", addressBook.contact);
+        cy.contains('[role="tab"]', label("Feedback"), {timeout: 60000}).click();
+        cy.contains(label("No feedback yet")).should("be.visible");
+        dismissHelpPanel();
+        cy.contains("button", new RegExp("^" + label("Edit") + "$")).click();
+        cy.contains('[role="dialog"] h3', label("Edit Contact")).should("be.visible");
+        cy.get('[role="dialog"] input[type="email"]').should("have.value", addressBook.email);
+      });
     });
   });
 
@@ -375,8 +420,18 @@ describe("Helpdesk interface language", () => {
     cy.visit("/helpdesk/kb");
     cy.contains("#app-header", "База знаний", {timeout: 60000}).should("be.visible");
     dismissHelpPanel();
+    cy.contains('[data-testid="ticket-list-header"]', "Заголовок").should("be.visible");
+    cy.contains('[data-testid="ticket-list-header"]', "Автор").should("be.visible");
+    cy.contains('[data-testid="list-group-header"] span', /^Общие$/)
+      .closest('[data-testid="list-group-header"]').find('button[aria-haspopup="menu"]')
+      .click();
+    cy.contains('[role="menuitem"]', /^Добавить новую статью$/).should("be.visible");
+    cy.get("body").type("{esc}");
     cy.contains("#app-header button", /^Создать$/).click();
     cy.contains('[role="menuitem"]', /^Категория$/).click();
+    cy.contains('[role="dialog"] button', /^Создать$/).click();
+    cy.contains('[role="dialog"] [role="alert"]', "Требуется название").should("be.visible");
+    cy.get("@category.all").should("have.length", 0);
     cy.contains('[role="dialog"]', "Создать категорию")
       .find("textarea").type(data.key);
     cy.contains('[role="dialog"] button', /^Создать$/).click();
@@ -454,6 +509,27 @@ describe("Helpdesk interface language", () => {
       cy.contains("#app-header button", create).click();
       cy.contains('[role="dialog"]', create).should("be.visible");
     });
+  });
+
+  it("localizes the Frappe Cloud login confirmation without opening it", () => {
+    cy.task("grantHelpdeskSettingsRole", "System Manager", {log: false});
+    signIn("ru");
+    cy.viewport(1440, 960);
+    cy.intercept("**/frappe.integrations.frappe_providers.frappecloud_billing.current_site_info*", {
+      message: {base_url: "https://frappecloud.com", site_name: "helpdesk-test.example.invalid"},
+    }).as("cloudSite");
+    cy.visit("/helpdesk/tickets/" + data.ticket, {
+      onBeforeLoad(window) {
+        Object.defineProperty(window, "is_fc_site", {configurable: true, get: () => true, set: () => {}});
+        cy.stub(window, "open").as("cloudWindow");
+      },
+    });
+    cy.contains('button[aria-haspopup="menu"]', "Migration", {timeout: 60000}).click();
+    cy.contains('[role="menuitem"]', /^Войти в Frappe Cloud$/).click();
+    cy.wait("@cloudSite").its("response.statusCode").should("eq", 200);
+    cy.contains('[role="dialog"]', "Панель Frappe Cloud откроется в новой вкладке.").should("be.visible");
+    cy.contains('[role="dialog"] button', /^Подтвердить$/).should("be.visible");
+    cy.get("@cloudWindow").should("not.have.been.called");
   });
 
   it("shows Russian validation for incomplete telephony settings without saving them", () => {

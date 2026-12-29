@@ -136,11 +136,11 @@ function handleCreateArticle() {
           },
         });
       },
-      onError: (error: string) => {
-        toast.error(error);
+      onError: (error: { messages?: string[]; message?: string }) => {
+        toast.error(error?.messages?.[0] || error?.message || __("Could not save changes."));
       },
     }
-  );
+  ).catch(() => {});
 }
 function handleArticleDiscard() {
   if (!title.value && !content.value) {
