@@ -2,18 +2,22 @@
 
 import frappe
 
-from .cards import enabled
+from .cards import enabled as migration_enabled
 from .cabinet_widget import deadlines
+from .virtual_task import has_project_tickets
 
 
 DEADLINES_WIDGET = "project_deadlines"
 DEADLINES_ASSET = "/assets/helpdesk/js/issue_migration/cabinet_deadlines.js"
 
 
+def enabled():
+    return migration_enabled() or has_project_tickets()
+
+
 def update(row, workspace):
-    if (enabled() and row.get("kind") == DEADLINES_WIDGET
-            and not row.get("unavailable") and row.get("data") is not None
-            and "options" in row):
+    if (row.get("kind") == DEADLINES_WIDGET and not row.get("unavailable")
+            and row.get("data") is not None and "options" in row and enabled()):
         options = frappe.parse_json(row["options"] or "{}")
         data = deadlines(workspace, options)
         if data is not None:

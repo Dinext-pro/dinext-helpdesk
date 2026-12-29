@@ -70,6 +70,24 @@ describe("Personal deadlines through the Helpdesk transition", () => {
       cy.contains(card + " button", key + " updated").click();
       cy.location("pathname", {timeout:90000}).should("eq", "/app/issue/" + key);
       cy.window().its("cur_frm.doc.subject", {timeout:60000}).should("eq", key + " updated");
+
+      cy.task("seedProjectHelpdeskTicket", true, {log:false}).then(({ticket, subject, due}) => {
+        cy.task("makeHelpdeskAgent");
+        cy.request({method:"POST", url:"/api/method/login", log:false, body:{usr:data.owner, pwd:data.password}});
+        cy.visit(workspace);
+        const target = "/helpdesk/tickets/" + ticket;
+        cy.contains(card + " a", subject, {timeout:90000}).should("have.attr", "href", target);
+        cy.request({url:"/api/method/dinext_common.dinext_dashboard.api.get_dashboard",
+          qs:{workspace:"My Cabinet"}}).its("body.message.widgets").then(widgets => {
+          const summary = widgets.find(item => item.id === "cabinet-deadlines").data;
+          expect(summary.counts).to.deep.equal({overdue:1, today:2, upcoming:1});
+          const matching = summary.items.filter(item => item.label === subject);
+          expect(matching).to.have.length(1);
+          expect(matching[0]).to.include({doctype:"HD Ticket", name:ticket, due, url:target});
+        });
+        cy.contains(card + " a", subject).click();
+        cy.location("pathname", {timeout:90000}).should("eq", target);
+      });
     });
   });
 });

@@ -4,15 +4,11 @@ from collections import Counter
 import frappe
 
 from . import cards
-from .runner import TICKET
-from .virtual_task import PROJECT_FIELD
+from .virtual_task import has_project_tickets
 
 
 def extend_bootinfo(bootinfo):
-    bootinfo["dinext_helpdesk_project_metrics"] = cards.enabled() or bool(
-        frappe.get_meta(TICKET).has_field(PROJECT_FIELD)
-        and frappe.db.exists(TICKET, {PROJECT_FIELD: ["is", "set"]})
-    )
+    bootinfo["dinext_helpdesk_project_metrics"] = cards.enabled() or has_project_tickets()
 
 
 def project_scope(project):

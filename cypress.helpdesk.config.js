@@ -90,8 +90,8 @@ module.exports = {
           current = { ...invoke("cabinet.seed_project_metrics"), cabinet: true };
           return current;
         },
-        seedProjectHelpdeskTicket() {
-          return invoke("cabinet.seed_project_ticket", current.key);
+        seedProjectHelpdeskTicket(assign) {
+          return invoke("cabinet.seed_project_ticket", current.key, assign ? 1 : 0);
         },
         seedChart() {
           current = { ...invoke("cabinet.seed_chart"), cabinet: true };

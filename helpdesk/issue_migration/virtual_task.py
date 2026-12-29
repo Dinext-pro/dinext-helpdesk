@@ -34,6 +34,11 @@ def link_fields():
     create_custom_fields({"HD Ticket": fields})
 
 
+def has_project_tickets():
+    return bool(frappe.get_meta("HD Ticket").has_field(PROJECT_FIELD)
+                and frappe.db.exists("HD Ticket", {PROJECT_FIELD: ["is", "set"]}))
+
+
 def direct_entry(*, ticket=None, task=None):
     if not (ticket or task) or not frappe.get_meta("HD Ticket").has_field(TASK_FIELD):
         return

@@ -64,7 +64,7 @@ def seed_project_metrics():
     return data
 
 
-def seed_project_ticket(key):
+def seed_project_ticket(key, assign=False):
     from .virtual_task import set_project
 
     check(key)
@@ -79,7 +79,12 @@ def seed_project_ticket(key):
     ticket.db_insert()
     if set_project(str(ticket.name), key):
         raise frappe.ValidationError("The project-only fixture must not create a virtual task")
-    return {"ticket": str(ticket.name), "subject": ticket.subject}
+    result = {"ticket": str(ticket.name), "subject": ticket.subject}
+    if assign:
+        date = getdate()
+        todo(key + "-project-ticket", runner.TICKET, str(ticket.name), owner, date)
+        result["due"] = str(date)
+    return result
 
 
 def seed_chart():
@@ -162,10 +167,14 @@ def cleanup(key):
         frappe.db.delete("HD Customer", {"name": key, "erpnext_customer": key})
         frappe.db.delete("Customer", {"name": key, "customer_name": key})
     owner, peer = browser.users(key)
-    frappe.db.delete(runner.TICKET, {
+    project_ticket = {
         "subject": key + " Helpdesk project ticket", "owner": owner, "raised_by": owner,
         "dinext_project": key, "dinext_virtual_task": ["is", "not set"],
-    })
+    }
+    if ticket := frappe.db.get_value(runner.TICKET, project_ticket):
+        frappe.db.delete("ToDo", {"name": key + "-project-ticket", "allocated_to": owner,
+                                  "reference_type": runner.TICKET, "reference_name": ticket})
+        frappe.db.delete(runner.TICKET, {"name": ticket, **project_ticket})
     tasks = [key + "-" + suffix for suffix in ("late", "today", "mirror", "closed")]
     frappe.db.delete("ToDo", {"name": ["in", [key, key + "-peer"]], "reference_type": "Issue",
                                "reference_name": key, "allocated_to": ["in", [owner, peer]]})

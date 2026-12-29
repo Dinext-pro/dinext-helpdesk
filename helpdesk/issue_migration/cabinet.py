@@ -4,6 +4,7 @@ from frappe.utils import getdate
 
 from .mapping import VALUES
 from .runner import JOURNAL, TICKET
+from .virtual_task import PROJECT_FIELD
 
 
 def deadlines(read, readable_fields, filters, assigned):
@@ -21,17 +22,23 @@ def deadlines(read, readable_fields, filters, assigned):
         return
     todos = frappe.get_all("ToDo", filters={"allocated_to": frappe.session.user, "reference_type": TICKET,
                            "status": "Open"}, fields=["reference_name", "date"], order_by="date desc")
-    ids = {row.reference_name for row in todos if row.reference_name}
+    ids = {str(row.reference_name) for row in todos if row.reference_name}
     if not ids:
         return
-    dates = {row.reference_name: getdate(row.date) for row in todos if row.date}
-    keys = {row.ticket_id: row.source_id for row in frappe.get_all(
-        JOURNAL, filters={"active": 1, "ticket_id": ["in", list(ids)]}, fields=["source_id", "ticket_id"])}
+    dates = {str(row.reference_name): getdate(row.date) for row in todos if row.date}
+    pairs = frappe.get_all(JOURNAL, filters={"ticket_id": ["in", list(ids)]},
+                           fields=["source_id", "ticket_id", "active"])
+    keys = {str(row.ticket_id): row.source_id for row in pairs if row.active}
     from .intake import INTAKE
     fresh = set()
     if frappe.db.exists("DocType", INTAKE):
-        fresh = set(frappe.get_all(INTAKE, filters={"ticket_id": ["in", list(ids)],
-                               "issue": ["is", "not set"]}, pluck="ticket_id"))
+        fresh = {str(name) for name in frappe.get_all(INTAKE, filters={"ticket_id": ["in", list(ids)],
+                               "issue": ["is", "not set"]}, pluck="ticket_id")}
+    untracked = ids - {str(row.ticket_id) for row in pairs} - fresh
+    if untracked and PROJECT_FIELD in readable:
+        fresh.update(str(name) for name in frappe.get_all(
+            TICKET, filters={"name": ["in", sorted(untracked)], PROJECT_FIELD: ["is", "set"]}, pluck="name",
+        ))
     if not keys and not fresh:
         return
     mapping = VALUES["status"][1]
