@@ -16,6 +16,7 @@ def run():
     from . import git as panel
     branches = panel
     flags = {key: frappe.flags.get(key) for key in ("in_test", "initial_sync", "mute_emails")}
+    writer = frappe.conf.get("dinext_issue_writer")
 
     def denied(ticket):
         try:
@@ -46,6 +47,18 @@ def run():
                     payload.assert_not_called()
                     panel.get_panel("HD Ticket", ticket)
                     payload.assert_called_once_with("Issue", key)
+                    frappe.conf.dinext_issue_writer = "freeze"
+                    assert not panel.get_panel("HD Ticket", ticket)["can_create_branch"]
+                    with patch.object(native_service, "create_branch") as remote:
+                        for doctype, name in (("HD Ticket", ticket), ("Issue", key)):
+                            try:
+                                branches.create(doctype, name)
+                            except frappe.ValidationError:
+                                pass
+                            else:
+                                raise AssertionError("Created a branch while the request was frozen")
+                        remote.assert_not_called()
+                    frappe.conf.dinext_issue_writer = writer
                 with patch.object(panel, "work_item_identity", return_value=("Issue", key)), \
                         patch.object(native_panel, "get_panel", return_value={"can_create_branch": True}) as payload, \
                         patch.object(frappe, "has_permission", return_value=False):
@@ -67,10 +80,56 @@ def run():
             runner.rollback(key)
             assert frappe.db.get_value("Issue", key, "custom_git_artifact_count") == summary["artifact_count"]
         branch_round_trip()
+        freeze_projection_round_trip()
     finally:
+        frappe.conf.dinext_issue_writer = writer
         frappe.flags.update(flags)
         frappe.db.rollback()
     return True
+
+
+def freeze_projection_round_trip():
+    from dinext_git.services.gitlab.projector import update_work_item_summary
+    from .git import DEFERRED, drain_deferred
+
+    writer = frappe.conf.get("dinext_issue_writer")
+    keys = [seed(), seed()]
+    try:
+        frappe.conf.dinext_issue_writer = "freeze"
+        for key in keys:
+            before = frappe.get_doc("Issue", key).as_dict()
+            frappe.get_doc(doctype="Development Artifact", name=key, artifact_type="pipeline",
+                           artifact_status="success", artifact_name=key).db_insert()
+            frappe.get_doc(doctype="Development Artifact Link", name=key, artifact=key,
+                           target_doctype="Issue", target_name=key).db_insert()
+            for _ in range(2):
+                assert update_work_item_summary("Issue", key)["artifact_count"] == 1
+            assert frappe.get_doc("Issue", key).as_dict() == before
+            assert frappe.db.count(DEFERRED, {"issue": key}) == 1
+        assert drain_deferred() == 0
+
+        migrated, legacy = keys
+        runner.apply(migrated)
+        runner.move_links(migrated)
+        runner.activate(migrated)
+        assert not frappe.db.exists(DEFERRED, migrated)
+        assert frappe.parse_json(frappe.db.get_value(runner.JOURNAL, migrated, "assignment_state"))["git_dirty"]
+        assert not frappe.db.get_value("Issue", migrated, "custom_git_artifact_count")
+        runner.reverse_delta(migrated)
+        runner.rollback(migrated)
+        assert frappe.db.get_value("Issue", migrated, "custom_git_artifact_count") == 1
+        frappe.db.set_value("Development Artifact", migrated, "artifact_status", "failed")
+        assert update_work_item_summary("Issue", migrated)["last_pipeline_status"] == "failed"
+        assert frappe.db.get_value("Issue", migrated, "custom_git_last_pipeline_status") == "success"
+
+        frappe.conf.dinext_issue_writer = "issue"
+        assert drain_deferred() == 2
+        assert drain_deferred() == 0
+        assert not frappe.db.exists(DEFERRED, migrated) and not frappe.db.exists(DEFERRED, legacy)
+        assert frappe.db.get_value("Issue", migrated, "custom_git_last_pipeline_status") == "failed"
+        assert frappe.db.get_value("Issue", legacy, "custom_git_artifact_count") == 1
+    finally:
+        frappe.conf.dinext_issue_writer = writer
 
 
 def branch_round_trip():
@@ -108,7 +167,13 @@ def branch_round_trip():
         assert panel["summary"]["artifact_count"] == 1
         assert panel["grouped_artifacts"][mapping]["artifacts_by_type"]["branch"][0]["artifact_name"] == expected
     assert not frappe.db.get_value("Issue", key, "custom_git_artifact_count")
-    pipeline = reconcile_pipeline_round_trip(instance, mapping, key, expected)
+    writer = frappe.conf.get("dinext_issue_writer")
+    try:
+        frappe.conf.dinext_issue_writer = "freeze"
+        pipeline = reconcile_pipeline_round_trip(instance, mapping, key, expected)
+        assert not frappe.db.get_value("Issue", key, "custom_git_artifact_count")
+    finally:
+        frappe.conf.dinext_issue_writer = writer
     assert development_panel.get_panel("HD Ticket", ticket)["summary"]["last_pipeline_status"] == "success"
     runner.reverse_delta(key)
     runner.rollback(key)

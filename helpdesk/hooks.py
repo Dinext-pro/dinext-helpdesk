@@ -198,7 +198,10 @@ hd_daily_close = ["helpdesk.issue_migration.deadlines.close_replied"]
 hd_managed_closure = ["helpdesk.issue_migration.lifecycle.tracked"]
 hd_ticket_preserve_deadlines = ["helpdesk.issue_migration.lifecycle.preserve_deadlines"]
 hd_ticket_transferred_shares = ["helpdesk.issue_migration.access.shared_tickets"]
-scheduler_events["hourly"] = ["helpdesk.issue_migration.project.refresh_deadlines"]
+scheduler_events["hourly"] = [
+    "helpdesk.issue_migration.project.refresh_deadlines",
+    "helpdesk.issue_migration.git.drain_deferred",
+]
 
 extend_bootinfo = "helpdesk.issue_migration.metrics.extend_bootinfo"
 app_include_js = [

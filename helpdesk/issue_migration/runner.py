@@ -515,6 +515,8 @@ def activate(key, *, archive_unknown=False):
         if marker := grant(issue, pair):
             state["owner_bridge"] = marker
             frappe.db.set_value(JOURNAL, pair.name, "assignment_state", encode(state))
+        from .git import adopt_deferred
+        adopt_deferred(key)
 
 
 def deactivate(key):
