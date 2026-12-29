@@ -44,6 +44,9 @@ module.exports = {
         setHelpdeskLanguage(language) {
           return invoke("set_language", current.key, language);
         },
+        makeHelpdeskAgent() {
+          return invoke("make_agent", current.key);
+        },
         seedBulk() {
           current = { ...invoke("bulk.seed"), bulk: true };
           return current;

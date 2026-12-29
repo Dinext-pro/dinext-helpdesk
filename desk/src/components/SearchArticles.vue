@@ -12,7 +12,7 @@
         }"
         target="_blank"
       >
-        <span class="text-xs underline">(View All)</span>
+        <span class="text-xs underline">{{ __("View all articles") }}</span>
       </RouterLink>
     </div>
     <dl

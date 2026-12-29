@@ -82,7 +82,7 @@
                 v-if="!editable && !isCustomerPortal && !isMobileView"
                 class="text-p-sm text-ink-gray-4 items-center"
               >
-                <span>{{ views }} {{ __("views") }}</span>
+                <span>{{ __("{0} views", [String(views)]) }}</span>
               </div>
             </div>
             <div class="flex gap-4 justify-between sm:items-start">
@@ -222,7 +222,7 @@
                 <span
                   v-if="!editable && !isCustomerPortal && isMobileView"
                   class="text-p-xs text-ink-gray-4 items-center"
-                  >{{ views }} views</span
+                  >{{ __("{0} views", [String(views)]) }}</span
                 >
               </div>
             </div>

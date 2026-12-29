@@ -33,4 +33,17 @@ describe("Helpdesk interface language", () => {
         expect(ticket.priority).to.eq("High");
       });
   });
+
+  it("uses Russian labels when the same ticket opens in the agent workspace", () => {
+    cy.task("makeHelpdeskAgent", null, {log: false});
+    signIn("ru");
+    cy.visit("/helpdesk/tickets/" + data.ticket);
+    cy.contains(data.key, {timeout: 60000}).should("be.visible");
+    cy.contains(/^Активность$/, {timeout: 60000}).should("be.visible");
+    cy.request("/api/method/helpdesk.api.general.get_translations").its("body.message")
+      .should(translations => {
+        expect(translations["Show {0} when {1} is set to"]).to.include("{0}").and.include("{1}");
+        expect(translations["{0} views"]).to.equal("Просмотров — {0}");
+      });
+  });
 });

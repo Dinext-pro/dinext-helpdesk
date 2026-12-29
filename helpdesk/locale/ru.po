@@ -2039,7 +2039,7 @@ msgstr "Редактировать свой адрес электронной п
 #: desk/src/components/customer/NewCustomerDialog.vue:85
 #: desk/src/pages/SearchAgent.vue:184
 msgid "Email"
-msgstr "Email"
+msgstr "Электронная почта"
 
 #. Label of the email_account (Link) field in DocType 'HD Ticket'
 #. Label of a Link in the Helpdesk Workspace
@@ -2068,7 +2068,7 @@ msgstr "Содержимое письма"
 #. Label of the email_id (Data) field in DocType 'HD Customer'
 #: helpdesk/helpdesk/doctype/hd_customer/hd_customer.json
 msgid "Email ID"
-msgstr "Email ID"
+msgstr "Адрес электронной почты"
 
 #. Label of the email_customisations_tab (Tab Break) field in DocType 'HD
 #. Settings'
@@ -2332,7 +2332,7 @@ msgstr ""
 #: desk/src/components/Settings/General/components/Branding.vue:27
 #: helpdesk/helpdesk/doctype/hd_settings/hd_settings.json
 msgid "Favicon"
-msgstr "Favicon"
+msgstr "Значок сайта"
 
 #. Label of the feedback (Select) field in DocType 'HD Article Feedback'
 #. Label of the feedback_section (Section Break) field in DocType 'HD Settings'

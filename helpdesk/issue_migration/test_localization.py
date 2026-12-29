@@ -17,6 +17,12 @@ def run():
         assert translations["Ticket details"] == "Сведения об обращении"
         assert translations["Invalid expected resolution date"] == "Проверьте плановый срок решения."
         assert "{0}" in translations["Bulk reply sent successfully to {0} tickets."]
+        assert translations["Favicon"] == "Значок сайта"
+        assert "{0}" in translations["Automatically closed after {0} days in Replied."]
+        assert translations["Complete the linked tasks before closing this ticket."] == (
+            "Завершите связанные задачи перед закрытием обращения."
+        )
+        assert translations["{0} views"] == "Просмотров — {0}"
         assert frappe.db.get_value("HD Ticket", fixture["ticket"], "priority") == "High"
         frappe.set_user("Administrator")
         browser.set_language(fixture["key"], "en")
