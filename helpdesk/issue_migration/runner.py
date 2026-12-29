@@ -124,8 +124,7 @@ def snapshot(issue, pair=None):
             links.append(item)
     links.sort(key=lambda item: (item["doctype"], item["row"]["name"]))
     result = {"source": issue.as_dict(), "links": links}
-    if rating := feedback.project(issue.name):
-        result["feedback"] = rating
+    result.update(feedback.snapshot(issue.name))
     deliveries = mail_history.collect(issue.name, links, pair.ticket_id if pair else None)
     if deliveries:
         result["mail_queue"] = deliveries
@@ -230,6 +229,7 @@ def _apply(key, parent_ticket, *, archive_unknown):
         indexes = {field: fields[field] for field in USER_INDEXES if fields[field]}
         if indexes:
             frappe.db.set_value(TICKET, ticket.name, indexes, update_modified=False)
+    feedback.restore_email_receipts(data.get("email_feedback_receipts", ()), ticket.name)
     saved = frappe.get_doc(TICKET, ticket.name)
     from .assignment import initial
     values = dict(source_id=key, ticket_id=str(ticket.name), source_hash=source_hash,
@@ -250,9 +250,11 @@ def reconcile(key):
     if not pair or not frappe.db.exists(TICKET, pair.ticket_id):
         return {"ok": False}
     saved = frappe.get_doc(TICKET, pair.ticket_id)
-    return {"ok": digest(snapshot(issue, pair)) == pair.source_hash == digest(json.loads(pair.archive))
+    actual = snapshot(issue, pair)
+    return {"ok": digest(actual) == pair.source_hash == digest(json.loads(pair.archive))
             and all((issue.get(field) or None) == (saved.get(field) or None) for field in USER_INDEXES)
-            and digest(saved.as_dict()) == pair.target_hash}
+            and digest(saved.as_dict()) == pair.target_hash
+            and feedback.email_receipts_linked(actual.get("email_feedback_receipts", ()), pair.ticket_id)}
 
 
 def move_links(key):
@@ -309,6 +311,8 @@ def rollback(key):
         raise frappe.ValidationError("Indirect attachments changed")
     if digest(actual["links"]) != digest(previous["links"]):
         raise frappe.ValidationError("Reverse link delta required")
+    receipts = feedback.detach_email_receipts(ticket, actual.get("email_feedback_receipts", ()))
+    record_reverse_history(key, pair.ticket_id, email_receipts=receipts)
     move(previous["links"], TICKET, pair.ticket_id, "Issue", key)
     from .owner_access import revoke
     revoke(pair)
@@ -331,12 +335,14 @@ def reverse_delta(key):
         raise
 
 
-def record_reverse_history(key, ticket, *, responses=None, portal_edits=None, rating=None):
-    if not responses and not portal_edits and rating is None:
+def record_reverse_history(key, ticket, *, responses=None, portal_edits=None, rating=None, email_receipts=()):
+    if not responses and not portal_edits and rating is None and not email_receipts:
         return
     audit = {"ticket": ticket, "responses": responses or {}, "portal_edits": portal_edits or []}
     if rating is not None:
         audit["feedback"] = rating
+    if email_receipts:
+        audit["email_feedback_receipts"] = email_receipts
     frappe.get_doc(
         doctype="Version", ref_doctype="Issue", docname=key,
         data=encode({"changed": [], "added": [], "removed": [], "row_changed": [], "dinext_helpdesk": audit}),
@@ -451,7 +457,7 @@ def _reverse_delta(key):
     record_reverse_history(key, pair.ticket_id, responses=responses, portal_edits=state.get("portal_edits"),
                            rating=feedback_delta)
     if feedback_delta is not None:
-        data["feedback"] = feedback.project(key)
+        data.update(feedback.snapshot(key))
     data["source"] = frappe.get_doc("Issue", key).as_dict()
     from .owner_access import revoke
     revoke(pair)

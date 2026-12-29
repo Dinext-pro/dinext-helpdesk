@@ -239,8 +239,12 @@ def _return_ticket(ticket_id, *, parent_issue=None, plans=None):
     issue.set_new_name()
     issue.db_insert()
     rating = feedback.values(ticket)
-    if any(rating.values()):
-        record_reverse_history(issue.name, entry.ticket_id, rating=rating)
+    receipts = feedback.detach_email_receipts(ticket)
+    if receipts:
+        archive["email_feedback_receipts"] = receipts
+    record_reverse_history(
+        issue.name, entry.ticket_id, rating=rating if any(rating.values()) else None, email_receipts=receipts,
+    )
     if entry.get("virtual_task"):
         task = frappe.get_doc("Task", entry.virtual_task, for_update=True)
         if task.type != "Issue" or task.custom_linked_issue or task.project != entry.project:

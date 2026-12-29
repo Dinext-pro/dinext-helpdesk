@@ -45,6 +45,50 @@ def run():
         assert feedback.values(frappe.get_doc(runner.TICKET, again)) == {**fields, "feedback": None}
         assert frappe.parse_json(frappe.db.get_value("Version", filters, "data"))["dinext_helpdesk"] == audit
         runner.rollback(key)
+        verify_email_receipts()
     finally:
         frappe.db.rollback()
     return True
+
+
+def verify_email_receipts():
+    issue = seed()
+    frappe.db.set_value("Issue", issue, {"status": "Closed", "resolution_details": "Work accepted"})
+    ticket = runner.apply(issue)
+    runner.move_links(issue)
+    runner.activate(issue)
+    key = frappe.db.get_value(runner.TICKET, ticket, "key")
+    review = {"feedback_rating": 0.6, "feedback_extra": "Спасибо за ответ."}
+    frappe.set_user("Guest")
+    try:
+        receipt = frappe.get_doc(doctype=feedback.EMAIL_FEEDBACK, key=key, **review).insert(ignore_permissions=True)
+    finally:
+        frappe.set_user("Administrator")
+    assert str(receipt.ticket) == ticket
+
+    invalid = frappe.get_doc(doctype=feedback.EMAIL_FEEDBACK, ticket=ticket)
+    invalid.db_insert()
+    runner.reverse_delta(issue)
+    rejected(lambda: runner.rollback(issue))
+    assert str(frappe.db.get_value(feedback.EMAIL_FEEDBACK, receipt.name, "ticket")) == ticket
+    frappe.db.delete(feedback.EMAIL_FEEDBACK, {"name": invalid.name})
+    runner.rollback(issue)
+    assert not frappe.db.get_value(feedback.EMAIL_FEEDBACK, receipt.name, "ticket")
+    assert feedback.snapshot(issue)["email_feedback_receipts"] == [receipt.name]
+    audit = frappe.get_all("Version", filters={"ref_doctype": "Issue", "docname": issue}, pluck="data")
+    assert all(key not in data for data in audit)
+
+    again = runner.apply(issue)
+    assert runner.apply(issue) == again and runner.reconcile(issue)["ok"]
+    receipt.reload()
+    assert str(receipt.ticket) == again and receipt.key == key
+    assert all(receipt.get(field) == value for field, value in review.items())
+    assert frappe.db.get_value(runner.TICKET, again, "key") != key
+    runner.rollback(issue)
+    assert not frappe.db.get_value(feedback.EMAIL_FEEDBACK, receipt.name, "ticket")
+    assert feedback.snapshot(issue)["email_feedback_receipts"] == [receipt.name]
+
+    # A missing original receipt must be resolved before creating a replacement ticket.
+    frappe.db.delete(feedback.EMAIL_FEEDBACK, {"name": receipt.name})
+    rejected(lambda: runner.apply(issue))
+    assert not frappe.db.exists(runner.JOURNAL, issue)
