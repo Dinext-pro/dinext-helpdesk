@@ -67,6 +67,18 @@ describe("Helpdesk interface language", () => {
       });
   });
 
+  it("localizes the new customer ticket and gates submission on the description", () => {
+    signIn("ru");
+    cy.viewport(480, 800);
+    cy.visit("/helpdesk/my-tickets/new");
+    cy.contains("Пожалуйста, введите тему, чтобы продолжить").should("be.visible");
+    cy.get('input[placeholder="Краткое описание"]').type("Проверочное обращение");
+    cy.get('button[aria-label="Прикрепить файл"]').should("be.visible");
+    cy.contains("button", /^Отправить$/).should("be.disabled");
+    cy.get('[contenteditable="true"]:visible').first().type("Проверочное описание без отправки");
+    cy.contains("button", /^Отправить$/).should("be.enabled");
+  });
+
   it("switches the agent interface to English and back in Preferences", () => {
     cy.task("grantHelpdeskSettingsRole", "Agent", {log: false});
     signIn("ru");

@@ -21,7 +21,8 @@
         </p>
         <template v-if="issueSettings.data">
           <div class="text-base font-medium">
-            {{ issueSettings.data.title }} · {{ service || issueSettings.data.issue_type }}
+            {{ issueSettings.data.title === "Issue" ? __("Ticket") : issueSettings.data.title }}
+            · {{ service || issueSettings.data.issue_type }}
           </div>
           <label v-if="issueSettings.data.services?.length" class="flex flex-col gap-2 text-sm text-ink-gray-6">
             {{ __("Service") }}
@@ -109,6 +110,13 @@
           >
             {{ __("Please enter a subject to continue") }}
           </h4>
+          <p
+            v-if="attachments.length && isContentEmpty(description)"
+            class="text-sm text-ink-gray-6 mb-2"
+            role="status"
+          >
+            {{ __("Please provide a description for the attachments.") }}
+          </p>
           <TicketTextEditor
             v-show="subject.length > 2 || description.length > 0"
             ref="editor"
@@ -129,7 +137,7 @@
               >
                 <span class="inline-flex">
                   <Button
-                    :label="__('Submit')"
+                    :label="__('Send')"
                     theme="gray"
                     variant="solid"
                     :disabled="!canSubmit"
@@ -340,11 +348,14 @@ const ticket = createResource({
   }),
   validate: (params) => {
     if (issueRoute) return;
-    const fields = visibleFields.value?.filter((f) => f.required) || [];
-    const toVerify = [...fields, "subject", "description"];
-    for (const field of toVerify) {
-      if (!params.doc[field.fieldname || field]) {
-        return `${field.label || field} is required`;
+    const fields = [
+      ...visibleFields.value.filter((field) => field.required),
+      { fieldname: "subject", label: "Subject" },
+      { fieldname: "description", label: "Description" },
+    ];
+    for (const field of fields) {
+      if (!params.doc[field.fieldname]) {
+        return __("Fill in the {0} field.", __(field.label || field.fieldname));
       }
     }
   },

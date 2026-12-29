@@ -42,6 +42,10 @@ def run():
         assert translations["Assign by workload"] == "Назначать по загрузке"
         assert "{0}" in translations["Role updated to {0} successfully."]
         assert "{0}" in translations["To set up {0}, enable two-factor authentication and use an app password."]
+        assert translations["Could not upload the file."] == "Не удалось загрузить файл."
+        assert translations["Please provide a description for the attachments."] == "Добавьте описание к вложениям."
+        assert "{0}" in translations["Fill in the {0} field."]
+        assert all(f"{{{index}}}" in translations["{0} updated the {1} field to {2}."] for index in range(3))
         assert frappe.db.get_value("HD Ticket", fixture["ticket"], "priority") == "High"
         fields = ["language", "time_zone"]
         peer_preferences = frappe.db.get_value("User", fixture["other"], fields)

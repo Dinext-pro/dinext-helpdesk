@@ -31,14 +31,28 @@ describe("Issue portal intake and rollback", () => {
     cy.location("search").should("contain", "dinext_form=support-teaching");
     cy.contains(data.key + " · Historical portal request", {timeout: 60000}).should("be.visible");
     cy.get('[data-testid="ticket-create"]').should("not.exist");
+    cy.task("setHelpdeskLanguage", {language: "ru"});
     cy.visit("/issues/list");
     cy.get('[data-testid="ticket-create"]', {timeout: 60000}).click();
     cy.location("pathname").should("eq", "/helpdesk/my-tickets/new");
     cy.get('select[name="issue_priority"]', {timeout: 90000}).should("have.value", "Средний").select("Высокий");
+    cy.contains(/^Заявка · ЗНО$/).should("be.visible");
+    cy.contains("Пожалуйста, введите тему, чтобы продолжить").should("be.visible");
     cy.get('input[maxlength="140"]').first().type(data.key + " portal");
-    cy.get('[contenteditable="true"]:visible', {timeout: 60000}).first().type("Portal body " + data.key);
+    cy.get('button[aria-label="Прикрепить файл"]').should("be.visible");
     cy.intercept("POST", "**/upload_file*").as("upload");
-    cy.get('[data-slot="root"] input[type=file]').first().selectFile({
+    cy.intercept({method: "POST", url: "**/upload_file*", times: 1},
+      {statusCode: 503, body: {message: "Synthetic file upload failure"}}).as("uploadInterrupted");
+    const fileInput = '[data-slot="root"] input[type=file]';
+    cy.get(fileInput).first().selectFile({
+      contents: Cypress.Buffer.from("Interrupted portal upload"),
+      fileName: data.key + "-interrupted.txt",
+      mimeType: "text/plain",
+    }, {force: true});
+    cy.wait("@uploadInterrupted").its("response.statusCode").should("eq", 503);
+    cy.contains("Не удалось загрузить файл.").should("be.visible");
+    cy.contains(data.key + "-interrupted.txt").should("not.exist");
+    cy.get(fileInput).first().selectFile({
       contents: Cypress.Buffer.from("Portal file " + data.key),
       fileName: data.key + "-upload.txt",
       mimeType: "text/plain",
@@ -48,8 +62,12 @@ describe("Issue portal intake and rollback", () => {
       expect(response.body.message.file_url).to.match(/^\/private\/files\//);
       cy.wrap(response.body.message.file_url).as("fileUrl");
     });
-    cy.contains(data.key + "-upload.txt").should("be.visible");
-    cy.contains("button", "Submit").click();
+    cy.contains("button", data.key + "-upload.txt").scrollIntoView().should("be.visible");
+    cy.contains('[role="status"]', "Добавьте описание к вложениям.").scrollIntoView().should("be.visible");
+    cy.contains("button", /^Отправить$/).should("be.disabled");
+    cy.get('[contenteditable="true"]:visible', {timeout: 60000}).first().type("Portal body " + data.key);
+    cy.contains('[role="status"]', "Добавьте описание к вложениям.").should("not.exist");
+    cy.contains("button", /^Отправить$/).should("be.enabled").click();
     cy.wait("@submit").then(({response}) => {
       expect(response.statusCode).to.equal(200);
       const target = response.body.message.name;
@@ -69,9 +87,9 @@ describe("Issue portal intake and rollback", () => {
         expect(frames[0].contentDocument.body.innerText).to.include("Portal body " + data.key);
         expect(frames[1].contentDocument.body.innerText).to.include("Corrected " + data.key);
       });
-      cy.contains("Type a message").click();
+      cy.contains("Введите сообщение").click();
       cy.get('[contenteditable="true"]:visible').first().type("Follow-up " + data.key);
-      cy.contains("button", "Send").click();
+      cy.contains("button", /^Отправить$/).click();
       cy.get(".activity iframe", {timeout: 90000}).should("have.length", 3).should(frames => {
         expect(frames[2].contentDocument.body.innerText).to.include("Follow-up " + data.key);
       });

@@ -6962,3 +6962,31 @@ msgstr "Другой почтовый сервис"
 msgid "Read more"
 msgstr "Подробнее"
 
+#: desk/src/pages/ticket/TicketTextEditor.vue
+msgid "Attach file"
+msgstr "Прикрепить файл"
+
+#: desk/src/pages/ticket/TicketTextEditor.vue
+msgid "Could not upload the file."
+msgstr "Не удалось загрузить файл."
+
+#: desk/src/pages/ticket/TicketNew.vue
+msgid "Please provide a description for the attachments."
+msgstr "Добавьте описание к вложениям."
+
+#: desk/src/pages/ticket/TicketNew.vue
+msgid "Fill in the {0} field."
+msgstr "Заполните поле «{0}»."
+
+#: desk/src/components/UniInput.vue
+msgid "Enter a value"
+msgstr "Введите значение"
+
+#: desk/src/components/UniInput.vue
+msgid "Select an option"
+msgstr "Выберите значение"
+
+#: desk/src/pages/ticket/TicketAgent.vue
+msgid "{0} updated the {1} field to {2}."
+msgstr "{0} изменил значение поля «{1}» на «{2}»."
+

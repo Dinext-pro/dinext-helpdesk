@@ -3,7 +3,7 @@
     <LayoutHeader>
       <template #left-header>
         <span v-if="issueRoute" class="font-medium">
-          {{ listViewRef?.list?.data?.portal_title || __("Tickets") }}
+          {{ portalTitle }}
         </span>
         <ViewBreadcrumbs
           v-else
@@ -112,6 +112,10 @@ const issueRoute = computed(() =>
   isCustomerPortal.value && typeof route.query.dinext_form === "string"
     ? route.query.dinext_form : ""
 );
+const portalTitle = computed(() => {
+  const title = listViewRef.value?.list?.data?.portal_title;
+  return title && title !== "Issue" ? title : __("Tickets");
+});
 const term = computed(() => String(route.query.issue_search || ""));
 const searchText = ref(term.value);
 watch(term, value => { searchText.value = value; });
