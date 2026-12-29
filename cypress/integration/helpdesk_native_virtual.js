@@ -1,5 +1,5 @@
 describe("Virtual Task for a new Helpdesk ticket", () => {
-  it("opens the native ticket, syncs its plan and opens workload", () => {
+  it("opens the native ticket from Task and Kanban, syncs its plan and opens workload", () => {
     cy.viewport(1440, 960);
     cy.task("seedNativeVirtual", null, {log: false}).then(data => {
       cy.request({method: "POST", url: "/api/method/login", log: false,
@@ -46,6 +46,22 @@ describe("Virtual Task for a new Helpdesk ticket", () => {
         expect(links.every(link => link.sheet)).to.equal(true);
         expect(stylesheetFailures).to.deep.equal([]);
       });
+
+      cy.intercept("**/dinext_kanban.api.get_board_summary*").as("boardSummary");
+      cy.visit("/app/task/view/kanban/" + encodeURIComponent("Все задачи") + "?project=" + data.key);
+      cy.wait("@boardSummary", {requestTimeout: 90000}).its("response.statusCode").should("eq", 200);
+      const lane = () => cy.get('#kanbanapp [data-lane-key=""] .swimlane-lane-sticky', {timeout: 90000});
+      lane().then(header => {
+        if (header.attr("aria-expanded") === "false") lane().click();
+      });
+      lane().should("have.attr", "aria-expanded", "true");
+      const card = () => cy.get(`#kanbanapp article.kanban-card[data-card-name="${data.native_task}"]`,
+        {timeout: 90000});
+      card().should("contain.text", data.key + " native virtual").scrollIntoView();
+      card().dblclick();
+      cy.location("pathname", {timeout: 90000}).should("eq", "/helpdesk/tickets/" + data.native_ticket);
+      cy.get('[data-testid="ticket-plan-workload"]', {timeout: 60000}).should("be.visible");
+
       cy.request({method: "POST", url: "/api/method/login", log: false,
         body: {usr: data.other, pwd: data.password}});
       cy.request({url: "/helpdesk", log: false}).then(({body}) => {
