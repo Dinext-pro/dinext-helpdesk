@@ -6,6 +6,7 @@ from frappe.utils import add_to_date, get_datetime, now_datetime
 from .intake import INTAKE
 from .mapping import VALUES
 from .runner import JOURNAL, TICKET
+from .virtual_task import PROJECT_FIELD
 
 GIT = {"custom_git_development_status", "custom_git_discrepancy_flags", "custom_git_artifact_count"}
 FIELDS = GIT | {"owner", "customer", "status", "priority", "_assign", "_liked_by", "custom_is_overdue"}
@@ -110,7 +111,13 @@ def issue_rows(filters, *, only=None, with_priority=False, extra=()):
     fresh = {str(entry.ticket_id): entry for entry in frappe.get_all(
         INTAKE, filters=intake_filters, fields=["ticket_id", "customer", "project"]
         + (["archive"] if needed & {"company", "issue_type", "custom_is_overdue"} else []))} if not only else {}
-    ids = sources.keys() | fresh.keys()
+    direct = set()
+    if project and not only and PROJECT_FIELD in get_permitted_fields(TICKET):
+        direct = {str(name) for name in frappe.get_list(
+            TICKET, filters={PROJECT_FIELD: project, "docstatus": ["!=", 2]},
+            pluck="name", limit_page_length=0,
+        )} - sources.keys() - fresh.keys()
+    ids = sources.keys() | fresh.keys() | direct
     if not ids:
         return output
     fields = BASE | (needed - GIT - {"custom_is_overdue", "company", "project", "issue_type"})
@@ -142,7 +149,7 @@ def issue_rows(filters, *, only=None, with_priority=False, extra=()):
                     source.update(summary_fields(collect_work_item_summary("Issue", source.name)))
                 for key in needed & GIT:
                     row[key] = source.get(key)
-        else:
+        elif target in fresh:
             if needed & GIT:
                 continue
             row.customer = fresh[target].customer
@@ -154,9 +161,12 @@ def issue_rows(filters, *, only=None, with_priority=False, extra=()):
             if "custom_is_overdue" in needed:
                 from .project import native_overdue
                 row.custom_is_overdue = native_overdue(row, archive, now_datetime())
+        else:
+            row.project = project
         if "issue_type" in needed and row.get("ticket_type"):
             types = VALUES["issue_type"][1]
-            row.issue_type = next((key for key, value in types.items() if value == row.ticket_type), None)
+            default = row.ticket_type if target in direct else None
+            row.issue_type = next((key for key, value in types.items() if value == row.ticket_type), default)
         collect(row, TICKET)
     return sorted(output, key=lambda r: (r.creation, r.name), reverse=True)
 

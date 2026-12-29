@@ -64,6 +64,24 @@ def seed_project_metrics():
     return data
 
 
+def seed_project_ticket(key):
+    from .virtual_task import set_project
+
+    check(key)
+    owner, _ = browser.users(key)
+    runner.prepare()
+    ticket = frappe.get_doc(
+        doctype=runner.TICKET, subject=key + " Helpdesk project ticket",
+        status="Open", status_category="Open", priority="Medium", ticket_type="ЗНИ",
+        raised_by=owner, owner=owner,
+    )
+    ticket.generate_key()
+    ticket.db_insert()
+    if set_project(str(ticket.name), key):
+        raise frappe.ValidationError("The project-only fixture must not create a virtual task")
+    return {"ticket": str(ticket.name), "subject": ticket.subject}
+
+
 def seed_chart():
     data = seed_project_metrics()
     key = data["key"]
@@ -144,6 +162,10 @@ def cleanup(key):
         frappe.db.delete("HD Customer", {"name": key, "erpnext_customer": key})
         frappe.db.delete("Customer", {"name": key, "customer_name": key})
     owner, peer = browser.users(key)
+    frappe.db.delete(runner.TICKET, {
+        "subject": key + " Helpdesk project ticket", "owner": owner, "raised_by": owner,
+        "dinext_project": key, "dinext_virtual_task": ["is", "not set"],
+    })
     tasks = [key + "-" + suffix for suffix in ("late", "today", "mirror", "closed")]
     frappe.db.delete("ToDo", {"name": ["in", [key, key + "-peer"]], "reference_type": "Issue",
                                "reference_name": key, "allocated_to": ["in", [owner, peer]]})

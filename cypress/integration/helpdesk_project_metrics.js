@@ -1,5 +1,5 @@
 describe("Project links during the Helpdesk transition", () => {
-  it("opens the Project's migrated request through its existing Issue connection", () => {
+  it("opens migrated and new requests through the Project's Issue connection", () => {
     cy.viewport(1440, 960);
     cy.task("seedProjectMetrics", null, {log:false}).then(({key, owner, password}) => {
       cy.task("transferCabinet").then(({ticket}) => {
@@ -24,6 +24,24 @@ describe("Project links during the Helpdesk transition", () => {
         cy.contains(".modal.show tbody tr", key + " updated").find("a").click();
         cy.location("pathname", {timeout:90000}).should("eq", "/helpdesk/my-tickets/" + ticket);
         cy.task("reverseCabinet").should("eq", key + " updated");
+        cy.task("seedProjectHelpdeskTicket").then(({ticket: nativeTicket, subject}) => {
+          cy.task("makeHelpdeskAgent");
+          cy.request({method:"POST", url:"/api/method/login", log:false, body:{usr:owner, pwd:password}});
+          cy.visit("/app/project/" + key);
+          cy.window().its("frappe.boot.dinext_helpdesk_project_metrics").should("eq", true);
+          cy.get('.document-link[data-doctype="Issue"] .badge-link:visible', {timeout:90000}).first().click();
+          const nativeUrl = "/helpdesk/tickets/" + nativeTicket;
+          cy.get("@projectIssues.all", {timeout:90000}).should(requests => {
+            const result = requests.map(({response}) => response?.body?.message)
+              .find(message => message?.rows?.some(row => row.url === nativeUrl));
+            expect(result).to.exist;
+            expect(result).to.include({count:2, open_count:1});
+            expect(result.rows.map(row => row.url)).to.have.members(["/app/issue/" + key, nativeUrl]);
+          });
+          cy.contains(".modal.show tbody tr", subject, {timeout:60000})
+            .find("a").should("have.attr", "href", nativeUrl).click();
+          cy.location("pathname", {timeout:90000}).should("eq", nativeUrl);
+        });
       });
     });
   });
