@@ -6,6 +6,7 @@ from . import browser, runner
 
 def check(data, user, expected):
     from frappe.desk.reportview import get_count
+    from .access import readable_tickets
 
     frappe.set_user(user)
     previous = getattr(frappe.local, "form_dict", None)
@@ -13,13 +14,14 @@ def check(data, user, expected):
         ticket = data["ticket"]
         doc = frappe.get_doc("HD Ticket", ticket)
         direct = bool(frappe.has_permission("HD Ticket", "read", doc=doc))
+        batched = bool(readable_tickets([frappe._dict(name=ticket)]))
         listed = bool(frappe.get_list("HD Ticket", filters={"name": ticket}, fields=["name"]))
         linked = bool(runner.destination(data["key"]))
         frappe.local.form_dict = frappe._dict(doctype="HD Ticket",
             filters=frappe.as_json([["HD Ticket", "name", "=", ticket]]))
         count = get_count()
-        assert (direct, listed, linked, count) == (expected, expected, expected, int(expected)), (
-            direct, listed, linked, count, expected)
+        assert (direct, batched, listed, linked, count) == (expected, expected, expected, expected, int(expected)), (
+            direct, batched, listed, linked, count, expected)
     finally:
         frappe.local.form_dict = previous
         frappe.set_user("Administrator")

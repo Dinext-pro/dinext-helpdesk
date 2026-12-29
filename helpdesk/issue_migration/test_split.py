@@ -4,6 +4,7 @@ from pathlib import Path
 import frappe
 
 from . import browser, runner
+from .access import readable_tickets
 from .intake import INTAKE, reverse_new
 from .test_mail_history import queue
 from .test_portal import denied
@@ -83,6 +84,7 @@ def run():
         assert frappe.db.get_value("File", paths[0].name, "attached_to_name") == child
         assert frappe.db.get_value("File", paths[1].name, "attached_to_name") == anchor
         assert frappe.has_permission("HD Ticket", "read", doc=child)
+        assert readable_tickets([frappe._dict(name=child)])
         assert frappe.get_list("HD Ticket", filters={"name": child})
         frappe.set_user("Administrator")
         from .test_inbound import incoming
@@ -100,6 +102,7 @@ def run():
         frappe.db.set_value("HD Ticket", child, "raised_by", other, update_modified=False)
         frappe.set_user(other)
         assert not frappe.has_permission("HD Ticket", "read", doc=child)
+        assert not readable_tickets([frappe._dict(name=child)])
         assert not frappe.get_list("HD Ticket", filters={"name": child})
         for path in paths:
             assert not frappe.has_permission("File", "read", doc=path.name)

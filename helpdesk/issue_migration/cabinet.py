@@ -2,8 +2,12 @@
 import frappe
 from frappe.utils import getdate
 
+from helpdesk.utils import is_agent
+
+from .access import readable_tickets
 from .mapping import VALUES
 from .runner import JOURNAL, TICKET
+from .rules import target_path
 from .virtual_task import PROJECT_FIELD
 
 
@@ -50,16 +54,19 @@ def deadlines(read, readable_fields, filters, assigned):
     fields = ["name", "subject"]
     if "resolution_by" in readable:
         fields.append("resolution_by")
+    eligible, due_dates = [], {}
     for row in read(TICKET, fields, where):
         name = str(row.name)
         sla = row.get("resolution_by") if "resolution_by" in readable else None
-        due = dates.get(name) or (getdate(sla) if sla else None)
-        if not due or not frappe.has_permission(TICKET, "read", doc=name):
-            continue
+        if due := dates.get(name) or (getdate(sla) if sla else None):
+            eligible.append(row)
+            due_dates[name] = due
+    agent = bool(fresh) and is_agent()
+    for row in readable_tickets(eligible):
+        name = str(row.name)
+        due = due_dates[name]
         if name in keys and frappe.has_permission("Issue", "read", doc=keys[name]):
             yield {"doctype": "Issue", "name": keys[name], "label": row.subject or keys[name], "due": due}
         elif name in fresh and name not in keys:
-            from helpdesk.utils import is_agent
-            from .rules import target_path
-            if url := target_path(name, is_agent()):
+            if url := target_path(name, agent):
                 yield {"doctype": TICKET, "name": name, "label": row.subject or name, "due": due, "url": url}

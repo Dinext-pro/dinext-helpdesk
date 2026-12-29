@@ -194,12 +194,61 @@ def ticket_access(key, ticket, user):
                 frappe.db.exists("Issue", {"name": key, "owner": user, "via_customer_portal": 1})))
 
 
+def readable_tickets(rows):
+    """Check each ticket while reusing facts that are common to this read."""
+    rows = list(rows)
+    if not rows or frappe.session.user == "Administrator":
+        return [row for row in rows if frappe.has_permission(TICKET, "read", doc=str(row.name))]
+
+    origins = {str(row.name): str(row.name) for row in rows}
+    pairs = {}
+    if frappe.db.exists("DocType", JOURNAL):
+        from .intake import INTAKE
+        if frappe.db.exists("DocType", INTAKE):
+            splits = frappe.get_all(INTAKE, filters={
+                "ticket_id": ["in", list(origins)], "channel": "Split", "issue": ["is", "not set"],
+            }, fields=["ticket_id", "archive"])
+            for row in splits:
+                if row.archive and (root := frappe.parse_json(row.archive)["split"]["root"]):
+                    origins[str(row.ticket_id)] = str(root)
+        pairs = {str(row.ticket_id): row for row in frappe.get_all(
+            JOURNAL, filters={"ticket_id": ["in", sorted(set(origins.values()))]},
+            fields=["active", "source_id", "ticket_id", "assignment_state"],
+        )}
+
+    previous = frappe.flags.get("hd_ticket_read_scope")
+    frappe.flags.hd_ticket_read_scope = frappe._dict(
+        user=frappe.session.user, origins=origins, pairs=pairs, facts={},
+    )
+    try:
+        return [row for row in rows if frappe.has_permission(TICKET, "read", doc=str(row.name))]
+    finally:
+        frappe.flags.hd_ticket_read_scope = previous
+
+
+def ticket_read_fact(user, lookup):
+    scope = frappe.flags.get("hd_ticket_read_scope")
+    if not scope or scope.user != user:
+        return lookup(user)
+    facts = scope.facts
+    if lookup not in facts:
+        facts[lookup] = lookup(user)
+    return facts[lookup]
+
+
 def visible(doc, user, ptype="read", **_context):
-    if user == "Administrator" or not doc.name or not frappe.db.exists("DocType", JOURNAL):
+    if user == "Administrator" or not doc.name:
         return True
-    origin = split_root(doc.name) or str(doc.name)
-    pair = frappe.db.get_value(JOURNAL, {"ticket_id": origin},
-                               ["active", "source_id", "ticket_id", "assignment_state"], as_dict=True)
+    scope = frappe.flags.get("hd_ticket_read_scope")
+    if ptype == "read" and scope and scope.user == user and str(doc.name) in scope.origins:
+        origin = scope.origins[str(doc.name)]
+        pair = scope.pairs.get(origin)
+    else:
+        if not frappe.db.exists("DocType", JOURNAL):
+            return True
+        origin = split_root(doc.name) or str(doc.name)
+        pair = frappe.db.get_value(JOURNAL, {"ticket_id": origin},
+                                   ["active", "source_id", "ticket_id", "assignment_state"], as_dict=True)
     if not pair:
         return True
     if not pair.active or not ticket_access(pair.source_id, origin, user):

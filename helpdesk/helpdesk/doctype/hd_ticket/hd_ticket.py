@@ -1397,6 +1397,8 @@ def get_site_file_url(src: str | None) -> str | None:
 # permission checks which is not possible with standard permission system. This function
 # is being called from hooks. `doc` is the ticket to check against
 def has_permission(doc, user=None):
+    from helpdesk.issue_migration.access import ticket_read_fact
+
     user = user or frappe.session.user
     if is_admin(user):
         return True
@@ -1404,19 +1406,20 @@ def has_permission(doc, user=None):
         return True
     if _is_customer_manager(doc.customer, user):
         return True
-    if not is_agent(user):
+    if not ticket_read_fact(user, is_agent):
         return False
     return _agent_has_permission(doc, user)
 
 
 def _is_customer_manager(customer: str, user: str) -> bool:
-    return any(
-        c.get("name") == customer and c.get("is_manager")
-        for c in get_customers(user, get_roles=True)
-    )
+    from helpdesk.issue_migration.access import ticket_read_fact
+
+    return bool(customer) and customer in ticket_read_fact(user, _get_managed_customers)
 
 
 def _agent_has_permission(doc, user: str) -> bool:
+    from helpdesk.issue_migration.access import ticket_read_fact
+
     if not frappe.db.get_single_value("HD Settings", "restrict_tickets_by_agent_group"):
         return True
     show_tickets_without_team = frappe.db.get_single_value(
@@ -1432,7 +1435,7 @@ def _agent_has_permission(doc, user: str) -> bool:
         except (ValueError, TypeError):
             return False
 
-    teams = get_agents_team(user)
+    teams = ticket_read_fact(user, get_agents_team)
     if any(team.get("ignore_restrictions") for team in teams):
         return True
 

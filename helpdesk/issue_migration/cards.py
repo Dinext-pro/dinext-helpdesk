@@ -74,9 +74,14 @@ def readable(kind, fields, filters):
     allowed = set(get_permitted_fields(kind)) | {"name", "owner", "creation", "_assign", "_liked_by"}
     if fields - allowed:
         return
-    for row in frappe.get_list(kind, fields=sorted(fields), filters=filters, limit_page_length=0,
-                               order_by="creation desc, name desc"):
-        if fields <= row.keys() and frappe.has_permission(kind, "read", doc=row.name):
+    rows = (row for row in frappe.get_list(kind, fields=sorted(fields), filters=filters, limit_page_length=0,
+                                         order_by="creation desc, name desc") if fields <= row.keys())
+    if kind == TICKET:
+        from .access import readable_tickets
+        yield from readable_tickets(rows)
+        return
+    for row in rows:
+        if frappe.has_permission(kind, "read", doc=row.name):
             yield row
 
 
@@ -87,9 +92,8 @@ def records(card, only=None):
 
 def issue_rows(filters, *, only=None, with_priority=False, extra=()):
     needed = {f for f, _, _ in filters} | ({"priority"} if with_priority else set()) | set(extra)
-    pairs = {p.source_id: p for p in frappe.get_all(JOURNAL, filters={"active": 1},
-             fields=["source_id", "ticket_id", "overdue", "assignment_state"])}
     output, sources = [], {}
+
     def collect(row, kind):
         if matches(row, filters):
             item = frappe._dict(doctype=kind, name=str(row.name), subject=row.subject,
@@ -98,12 +102,20 @@ def issue_rows(filters, *, only=None, with_priority=False, extra=()):
                 item.priority = row.priority
             item.update({field: row.get(field) for field in extra})
             output.append(item)
+
     source_filters = {"name": only} if only else {}
     intake_filters = {"issue": ["is", "not set"]}
     if project := next((value for field, op, value in filters if field == "project" and op == "="), None):
         source_filters.update(project=project, docstatus=["!=", 2])
         intake_filters["project"] = project
-    for row in readable("Issue", BASE | needed, source_filters):
+    originals = list(readable("Issue", BASE | needed, source_filters))
+    pairs = {}
+    if originals:
+        pairs = {p.source_id: p for p in frappe.get_all(
+            JOURNAL, filters={"active": 1, "source_id": ["in", [row.name for row in originals]]},
+            fields=["source_id", "ticket_id", "overdue", "assignment_state"],
+        )}
+    for row in originals:
         if row.name in pairs:
             sources[str(pairs[row.name].ticket_id)] = row
         else:
