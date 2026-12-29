@@ -10,6 +10,9 @@ from frappe.desk.doctype.notification_settings.notification_settings import crea
 from . import runner, test_site
 
 
+PROJECT_FORM_READ = ("DocType", "Worker", "Risk Level", "Risk Probability", "Risk Impact")
+
+
 def guard():
     runner.operator()
     if frappe.local.site != "localhost" or os.environ.get("DEV_SERVER") != "1":
@@ -23,7 +26,7 @@ def users(key):
 def invalidate_permissions():
     # A Desk worker may repopulate the shared metadata while DocPerm is
     # uncommitted. Invalidate once more after the new rows are visible.
-    for doctype in ("Issue", "Project", "Task", "Story Point", "DocType", "Worker", "Risk Level"):
+    for doctype in ("Issue", "Project", "Task", "Story Point", *PROJECT_FORM_READ):
         frappe.clear_cache(doctype=doctype)
 
 
@@ -442,7 +445,7 @@ def cleanup(key):
         frappe.db.delete(table, {"parent": "Project", "role": "Migration " + key})
         frappe.db.delete(table, {"parent": "Task", "role": "Migration " + key})
         frappe.db.delete(table, {"parent": "Project Workload Assignment", "role": "Migration " + key})
-        frappe.db.delete(table, {"parent": ("in", ["Story Point", "DocType", "Worker", "Risk Level"]),
+        frappe.db.delete(table, {"parent": ("in", ["Story Point", *PROJECT_FORM_READ]),
                                  "role": "Migration " + key})
     frappe.db.after_commit.add(lambda: frappe.clear_cache(doctype="Project Workload Assignment"))
     frappe.clear_cache(doctype="Task")

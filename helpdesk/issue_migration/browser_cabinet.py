@@ -49,17 +49,16 @@ def todo(name, kind, ref, user, due, closed=False):
 
 def seed_project_metrics():
     data = seed()
-    # Projects P&L checks whether Worker exists and looks up the project participant.
-    # Frappe does not apply Custom DocPerm to the DocType metadata table.
     role = "Migration " + data["key"]
-    frappe.get_doc(doctype="DocPerm", parent="DocType", parenttype="DocType", parentfield="permissions",
-                   role=role, read=1, permlevel=0).db_insert()
-    # The Project form also loads participants and risk levels through Desk.
-    for doctype, owner_only in (("Worker", 1), ("Risk Level", 0)):
-        if frappe.db.exists("DocType", doctype):
-            table = "Custom DocPerm" if frappe.db.exists("Custom DocPerm", {"parent": doctype}) else "DocPerm"
-            frappe.get_doc(doctype=table, parent=doctype, parenttype="DocType", parentfield="permissions",
-                           role=role, read=1, if_owner=owner_only, permlevel=0).db_insert()
+    for doctype in browser.PROJECT_FORM_READ:
+        if not frappe.db.exists("DocType", doctype):
+            continue
+        # The DocType metadata table only uses standard permissions.
+        table = "DocPerm"
+        if doctype != "DocType" and frappe.db.exists("Custom DocPerm", {"parent": doctype}):
+            table = "Custom DocPerm"
+        frappe.get_doc(doctype=table, parent=doctype, parenttype="DocType", parentfield="permissions",
+                       role=role, read=1, if_owner=int(doctype == "Worker"), permlevel=0).db_insert()
     frappe.db.set_value("User", data["owner"], "dashboard", 1)
     frappe.clear_cache(user=data["owner"])
     return data
@@ -100,9 +99,11 @@ def transfer(key):
     if frappe.db.exists("DocPerm", {"parent": "DocType", "role": "Migration " + key, "read": 1}):
         # The project fixture's permission is committed by a separate Bench command.
         # Warm the shared metadata from that committed state before opening Desk.
-        for doctype in ("DocType", "Worker", "Risk Level"):
+        for doctype in browser.PROJECT_FORM_READ:
             frappe.clear_cache(doctype=doctype)
-        for doctype in ("DocType", "Risk Level"):
+        for doctype in browser.PROJECT_FORM_READ:
+            if doctype == "Worker":
+                continue
             if frappe.db.exists("DocType", doctype) and not frappe.has_permission(doctype, "read", user=owner):
                 frappe.throw(f"The project browser test user cannot read {doctype}")
     name = runner.apply(key)
