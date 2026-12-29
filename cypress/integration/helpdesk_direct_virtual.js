@@ -37,6 +37,37 @@ describe("Virtual Task for a ticket opened in Helpdesk", () => {
         cy.request(ticket).its("body.data.priority").should("eq", "High");
         cy.request({method: "PUT", url: ticket, headers, body: {priority: "Low"}});
         cy.request(url).its("body.data.priority").should("eq", "Low");
+
+        for (const due of ["2030-03-01", "2030-03-04", "2030-03-06"]) {
+          const subject = data.key + " " + due;
+          cy.window().then({timeout: 60000}, win => {
+            async function write(endpoint, values) {
+              const response = await win.fetch(endpoint, {
+                method: "PUT",
+                credentials: "same-origin",
+                headers: {...headers, "Content-Type": "application/json"},
+                body: JSON.stringify(values),
+              });
+              const result = await response.json();
+              return {status: response.status, exception: result.exc_type};
+            }
+            return Promise.all([write(ticket, {subject}), write(url, {exp_end_date: due})]);
+          }).then(results => {
+            expect(results, "concurrent ticket and task saves").to.deep.equal([
+              {status: 200, exception: undefined},
+              {status: 200, exception: undefined},
+            ]);
+          });
+          cy.request(ticket).its("body.data.subject").should("eq", subject);
+          cy.request(url).its("body.data").should("include", {
+            name: task, project: data.key, subject, exp_end_date: due,
+          });
+          cy.request({
+            url: "/api/method/helpdesk.api.ticket.project_context",
+            qs: {ticket: data.native_ticket},
+          }).its("body.message").should("include", {project: data.key, expected: due});
+        }
+
         cy.visit("/app/task/" + encodeURIComponent(task));
         cy.location("pathname").should("eq", "/helpdesk/tickets/" + data.native_ticket);
 

@@ -54,6 +54,13 @@ customer_not_allowed_fields = ["customer"]
 
 
 class HDTicket(Document, CustomerEditController):
+    def load_from_db(self):
+        if self.flags.for_update:
+            from helpdesk.issue_migration.virtual_task import lock_task_before_ticket
+
+            lock_task_before_ticket(self.name)
+        return super().load_from_db()
+
     @property
     def default_open_status(self):
         return frappe.db.get_value(

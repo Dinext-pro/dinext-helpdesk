@@ -343,6 +343,16 @@ def delete_native_ticket(task, method=None):
         frappe.delete_doc("HD Ticket", ticket)
 
 
+def lock_task_before_ticket(ticket):
+    """Use the same Task-first row order as a save from the virtual task."""
+    if not ticket or "dinext_project_tasks_gantt" not in frappe.get_installed_apps():
+        return
+    if isinstance(ticket, (dict, list)):
+        ticket = frappe.db.get_value("HD Ticket", ticket, "name")
+    if ticket and (target := mirror_target("HD Ticket", ticket)) and target[1]:
+        frappe.db.get_value("Task", target[1], "name", for_update=True)
+
+
 def mirror_target(doctype, name):
 	"""Select the active counterpart for Gantt's published mirror provider."""
 	from .intake import native_task_entry
