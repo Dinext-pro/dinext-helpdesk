@@ -194,7 +194,7 @@ def grant_settings_role(key, role):
     return True
 
 
-def seed_knowledge_base_categories(key):
+def seed_knowledge_base_categories(key, keep_source_article=False):
     guard()
     owner, _ = users(key)
     if not re.fullmatch(r"HD-MIG-[0-9a-f]{12}", key) or frappe.db.get_value("Issue", key, "owner") != owner:
@@ -208,6 +208,11 @@ def seed_knowledge_base_categories(key):
                                  title=title, status="Draft", content="<p>Synthetic knowledge base entry</p>")
         article.db_insert()
         items.append({"category": category.name, "title": title, "article": article.name})
+        if keep_source_article and suffix == " source":
+            frappe.get_doc(
+                doctype="HD Article", owner=owner, author=owner, category=category.name,
+                title=key + " remaining", status="Draft", content="<p>Synthetic entry kept in the source</p>",
+            ).db_insert()
     return {"source": items[0], "destination": items[1], "renamed": key + " archive"}
 
 

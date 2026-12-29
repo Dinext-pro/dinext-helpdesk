@@ -135,7 +135,7 @@
                     (open) => open && (isConfirmingDeleteArticle = false)
                   "
                 >
-                  <Button size="md" variant="ghost">
+                  <Button size="md" variant="ghost" :aria-label="__('More actions')">
                     <template #icon>
                       <IconMoreHorizontal class="h-4 w-4" />
                     </template>
@@ -506,7 +506,7 @@ function handleMoveToCategory(category: string) {
       onSuccess: () => {
         loadArticle();
         moveToModal.value = false;
-        toast.success(__(`Article has been successfully moved.`));
+        toast.success(__("Article moved successfully."));
       },
       onError: (error: Error) => {
         let msg = error?.messages?.[0] || error.message;

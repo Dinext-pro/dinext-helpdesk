@@ -629,6 +629,54 @@ describe("Helpdesk interface language", () => {
     });
   });
 
+  it("moves and deletes an article using Russian controls", () => {
+    const dialog = '[role="dialog"]:visible';
+    cy.task("grantHelpdeskSettingsRole", "Agent Manager", {log: false});
+    signIn("ru");
+    cy.viewport(1440, 960);
+    cy.task("seedKnowledgeBaseCategories", true, {log: false}).then(({source, destination}) => {
+      cy.intercept("POST", "**/helpdesk.api.knowledge_base.move_to_category*").as("articleMove");
+      cy.intercept("POST", "**/frappe.client.delete*").as("articleDelete");
+      cy.visit("/helpdesk/kb/articles/" + source.article);
+      cy.get('textarea[placeholder="Заголовок"]', {timeout:60000}).should("have.value", source.title);
+      dismissHelpPanel();
+      const actions = () => cy.get('button[aria-label="Другие действия"]');
+      actions().click();
+      cy.contains('[role="menuitem"]', /^Переместить в$/).click();
+      cy.contains(dialog + " button", /^Переместить$/).click();
+      cy.contains(dialog + ' [role="alert"]', "Выберите категорию.").should("be.visible");
+      cy.get("@articleMove.all").should("have.length", 0);
+      cy.contains(dialog + " button", /^Выберите категорию$/).click();
+      cy.focused().should("match", 'input[role="combobox"]').type(destination.title, {delay:0});
+      cy.contains('[role="option"]', destination.title, {timeout:60000}).click();
+      cy.contains(dialog + " button", /^Переместить$/).click();
+      cy.wait("@articleMove").then(({request, response}) => {
+        expect(request.body.category).to.eq(destination.category);
+        expect(request.body.articles).to.deep.equal([source.article]);
+        expect(response.statusCode).to.eq(200);
+      });
+      cy.contains("Статья перемещена.").should("be.visible");
+      cy.request({
+        url:"/api/method/helpdesk.api.knowledge_base.get_article", qs:{name:source.article},
+      }).its("body.message.category_id").should("eq", destination.category);
+
+      actions().click();
+      cy.contains('[role="menuitem"]', /^Удалить$/).click();
+      cy.get("@articleDelete.all").should("have.length", 0);
+      cy.contains('[role="menuitem"]', /^Подтвердите удаление$/).click();
+      cy.wait("@articleDelete").then(({request, response}) => {
+        expect(request.body).to.include({doctype:"HD Article", name:source.article});
+        expect(response.statusCode).to.eq(200);
+      });
+      cy.location("pathname").should("eq", "/helpdesk/kb");
+      cy.contains("Статья успешно удалена.").should("be.visible");
+      cy.request({
+        url:"/api/method/helpdesk.api.knowledge_base.get_article",
+        qs:{name:source.article}, failOnStatusCode:false,
+      }).its("status").should("eq", 404);
+    });
+  });
+
   it("shows the Russian General settings to a system manager", () => {
     cy.task("grantHelpdeskSettingsRole", "System Manager", {log: false});
     signIn("ru");

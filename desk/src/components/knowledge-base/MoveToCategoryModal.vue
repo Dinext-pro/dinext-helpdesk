@@ -11,7 +11,11 @@
           :label="__('Category')"
           :filters="defaultFilters"
           :page-length="100"
+          :aria-invalid="missingCategory || undefined"
         />
+        <p v-if="missingCategory" class="text-base text-ink-red-4" role="alert">
+          {{ __("Category is required") }}
+        </p>
       </div>
     </template>
   </Dialog>
@@ -26,6 +30,7 @@ import { __ } from "@/translation";
 const emit = defineEmits(["move"]);
 const showDialog = defineModel<boolean>();
 const category = ref("");
+const missingCategory = ref(false);
 const linkRef = ref(null);
 
 const props = defineProps<{
@@ -39,8 +44,15 @@ const defaultFilters = computed(() => {
     name: ["!=", props.excludeCategory],
   };
 });
+watch(category, () => {
+  missingCategory.value = false;
+});
 watch(showDialog, async (val) => {
-  if (!val) return;
+  if (!val) {
+    category.value = "";
+    missingCategory.value = false;
+    return;
+  }
   await nextTick();
   setTimeout(() => {
     linkRef.value?.$el?.querySelector("button")?.click();
@@ -52,8 +64,11 @@ const actions = computed(() => [
     label: __("Move"),
     variant: "solid",
     onClick: () => {
+      if (!category.value) {
+        missingCategory.value = true;
+        return;
+      }
       emit("move", category.value);
-      category.value = "";
     },
   },
 ]);

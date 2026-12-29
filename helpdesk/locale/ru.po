@@ -571,6 +571,9 @@ msgstr "Статья успешно создана."
 msgid "Article deleted successfully."
 msgstr "Статья успешно удалена."
 
+msgid "Article moved successfully."
+msgstr "Статья перемещена."
+
 #: desk/src/pages/knowledge-base/Article.vue:654
 msgid "Article link copied to clipboard"
 msgstr "Ссылка на статью скопирована в буфер обмена"
@@ -1063,7 +1066,7 @@ msgstr "Категория успешно удалена."
 
 #: desk/src/components/ticket/TicketMergeModal.vue:188
 msgid "Category is required"
-msgstr ""
+msgstr "Выберите категорию."
 
 #: desk/src/pages/knowledge-base/KnowledgeBaseAgent.vue:374
 msgid "Category merged successfully."
@@ -3561,6 +3564,9 @@ msgstr "Ежемесячно"
 #: desk/src/pages/knowledge-base/KnowledgeBaseAgent.vue:191
 msgid "Move To"
 msgstr "Переместить в"
+
+msgid "Move"
+msgstr "Переместить"
 
 #: desk/src/pages/dashboard/Dashboard.vue:249
 msgid "My Dashboard"

@@ -52,6 +52,8 @@ def run():
         ] == "По выбранным фильтрам заявок нет. Измените период или фильтры."
         assert translations["Calendar dates"] == "Даты календаря"
         assert translations["Target is required"] == "Выберите категорию, в которую нужно объединить статьи."
+        assert translations["Category is required"] == "Выберите категорию."
+        assert translations["Article moved successfully."] == "Статья перемещена."
         assert translations["Select a field"] == "Выберите поле"
         assert translations["Update {0} tickets"] == "Обновить обращения ({0})"
         assert translations["Could not add the comment"] == "Не удалось добавить комментарий"
