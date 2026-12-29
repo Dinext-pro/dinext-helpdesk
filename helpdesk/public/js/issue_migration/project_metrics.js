@@ -33,7 +33,9 @@
     }
     function installProjectLinks() {
         const prototype = frappe.ui?.form?.Dashboard?.prototype;
-        if (!prototype || prototype.dinextProjectIssues) return;
+        if (!prototype || prototype.dinextHelpdeskProjectIssues) return;
+        prototype.dinextHelpdeskProjectIssues = true;
+        // Keep installations that still load the older Projects adapter from replacing this one.
         prototype.dinextProjectIssues = true;
         const originalOpen = prototype.open_document_list;
         const originalBadges = prototype.update_badges;
