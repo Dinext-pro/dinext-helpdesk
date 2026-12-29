@@ -87,7 +87,7 @@
   <TicketSplitModal
     :modelValue="Boolean(splitCommunication)"
     @update:modelValue="splitCommunication = ''"
-    @split="refresh"
+    @split="refreshAfterSplit"
     :communication_id="splitCommunication"
   />
 </template>
@@ -157,7 +157,7 @@ import {
   type EmailActivity,
   type LogActivity,
 } from "@framework/ui/ActivityTimeline";
-import { Button, Dropdown, call } from "frappe-ui";
+import { Button, Dropdown, call, getCachedResource } from "frappe-ui";
 import {
   computed,
   inject,
@@ -284,6 +284,18 @@ function extrasFor(activity: CommentActivity): CommentExtras {
 function refresh() {
   reload();
   extras.reload();
+}
+
+async function refreshAfterSplit() {
+  const key = `activities:HD Ticket:${props.ticketId}:${JSON.stringify(SHARED_VISIBLE_TYPES)}`;
+  const resource = getCachedResource<Activity[]>(key);
+  if (resource) {
+    if (resource.loading) await resource.promise?.catch(() => {});
+    // The framework keeps cached email pages on reload, including mail the split moved.
+    // Keep the other activity sources and fetch the first email page again.
+    resource.data = resource.data?.filter((activity) => activity.type !== "email") ?? [];
+  }
+  refresh();
 }
 
 // Emails and Calls feeds hold no comments, so the jump lands on Comments

@@ -24,10 +24,12 @@ describe("Registered ticket split", () => {
           const mail = body.message.activities.filter(row => row.type === "email");
           expect(mail.map(row => row.data.name)).to.deep.equal([data.key + "-sent"]);
         });
-        cy.get('[data-type="email"]', {timeout:60000}).should("have.length", 1);
+        cy.get('[data-type="email"]', {timeout:60000}).should("have.length", 1)
+          .closest(".activity").should("have.attr", "id", "email:" + data.key + "-sent");
         cy.visit("/helpdesk/tickets/" + child);
         cy.contains(data.key + " split", {timeout:60000}).should("be.visible");
-        cy.get('[data-type="email"]').should("have.length", 1);
+        cy.get('[data-type="email"]').should("have.length", 1)
+          .closest(".activity").should("have.attr", "id", "email:" + data.key + "-reply");
         cy.task("reverseSplit").then(row => {
           expect(row.ticket).to.eq(child);
           cy.request("/api/resource/Issue/" + row.issue).its("body.data").should("include", {
