@@ -101,11 +101,19 @@ class HDTicket(Document, CustomerEditController):
         return any(frappe.get_attr(provider)(self) for provider in frappe.get_hooks("hd_internal_ticket"))
 
     def before_validate(self):
+        from helpdesk.issue_migration.lifecycle import pair_for
+
         internal = self.apply_internal_policy()
         self.check_update_perms()
         if not internal:
             self.set_ticket_type()
-        self.set_raised_by()
+        preserve_requester = (
+            not self.is_new()
+            and (not self.raised_by or not self.contact)
+            and pair_for("ticket_id", self.name)
+        )
+        if not preserve_requester:
+            self.set_raised_by()
         self.set_priority()
         self.set_first_responded_on()
         self.set_feedback_values()
@@ -114,7 +122,8 @@ class HDTicket(Document, CustomerEditController):
         self.set_sla()
 
         self.validate_portal_contact()
-        self.set_contact()
+        if not preserve_requester:
+            self.set_contact()
         self.set_customer()
 
     def validate_set_only_once(self):

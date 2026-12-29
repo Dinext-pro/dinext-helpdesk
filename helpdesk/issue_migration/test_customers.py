@@ -52,7 +52,7 @@ def run():
         missing_project, company = historic + "-missing-project", historic + "-missing-company"
         previous_owner = historic.lower() + "@example.invalid"
         historical_references = {"contact": contact, "email_account": mailbox, "project": missing_project,
-                                 "company": company, "owner": previous_owner}
+                                 "company": company, "owner": previous_owner, "raised_by": None}
         frappe.db.set_value("Issue", historic, historical_references, update_modified=False)
         report = runs.dry_run(historic, [historic])
         assert report["ready"] and report["omitted_links"] == {historic: ["contact", "email_account"]}
@@ -70,6 +70,7 @@ def run():
         assert "company" not in details.get("reference", {})
         doc.subject = historic + " updated"
         doc.save()
+        assert not doc.raised_by and not doc.contact
         runner.reverse_delta(historic)
         runner.rollback(historic)
         returned = frappe.get_doc("Issue", historic)
