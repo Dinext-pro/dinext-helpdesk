@@ -53,12 +53,16 @@
                 @update:modelValue="telephonyAgent.doc.default_medium = $event"
               /> -->
               <SelectDropdown
+                v-if="telephonyAgent.doc"
                 :options="telephonyProviders"
                 :modelValue="telephonyAgent.doc?.default_medium"
                 @update:modelValue="telephonyAgent.doc.default_medium = $event"
                 :defaultValue="telephonyAgent.originalDoc?.default_medium"
                 placement="bottom-start"
               />
+              <p v-else-if="agentUnavailable" role="status" class="text-p-sm text-ink-gray-6">
+                {{ __("Could not load personal telephony settings.") }}
+              </p>
             </div>
           </div>
           <div class="h-px border-t mx-2 border-outline-elevation-2" />
@@ -134,6 +138,7 @@ import UnsavedBadge from "@/components/UnsavedBadge.vue";
 
 const auth = useAuthStore();
 const telephonyStore = useTelephonyStore();
+const agentUnavailable = ref(false);
 const isDirty = ref({
   twilio: false,
   exotel: false,
@@ -183,9 +188,6 @@ const telephonyAgent = createDocumentResource({
   cache: ["tp_telephony_agent"],
   fields: ["*"],
   auto: false,
-  onError(er) {
-    toast.error(er?.messages?.[0] || __("Failed to load telephony agent"));
-  },
 });
 
 const telephonyProviders = [
@@ -250,13 +252,14 @@ async function save() {
   telephonyStore.fetchCallIntegrationStatus();
 }
 
-createResource({
+const createTelephonyAgent = createResource({
   url: "telephony.api.create_telephony_agent",
-  auto: true,
-  onSuccess() {
-    telephonyAgent.get.submit();
-  },
 });
+createTelephonyAgent.submit()
+  .then(() => telephonyAgent.get.submit())
+  .catch(() => {
+    agentUnavailable.value = true;
+  });
 
 watch(
   () => telephonyAgent.doc,

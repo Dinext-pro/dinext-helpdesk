@@ -22,9 +22,10 @@ describe("Ordinary tasks from Helpdesk", () => {
         expect(response.body.message.type).not.to.equal("Issue");
       });
       cy.location("pathname", {timeout:60000}).should("include", "/app/task/new-task-");
-      cy.get('.form-layout input[data-fieldname="subject"]:visible', {timeout:60000})
-        .should("have.value", data.key).type("{selectall}" + data.key + " follow-up")
-        .should("have.value", data.key + " follow-up").blur();
+      const subject = () => cy.get('.form-layout input[data-fieldname="subject"]:visible', {timeout:60000});
+      cy.window().its("cur_frm.doc.subject").should("eq", data.key);
+      subject().should("have.value", data.key).type("{end} follow-up", {delay: 0});
+      subject().should("have.value", data.key + " follow-up").blur();
       cy.window().its("cur_frm.doc.subject").should("eq", data.key + " follow-up");
       cy.intercept("POST", "**/frappe.desk.form.save.savedocs*").as("save");
       cy.window().then(win => {

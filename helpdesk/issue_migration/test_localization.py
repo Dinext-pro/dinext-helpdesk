@@ -1,7 +1,7 @@
 """Verify delivery of the Dinext translations through the Helpdesk dictionary."""
 
 import frappe
-from frappe.translate import MERGED_TRANSLATION_KEY
+from frappe.translate import MERGED_TRANSLATION_KEY, get_all_translations
 from helpdesk.api.general import get_translations
 
 from . import browser
@@ -30,11 +30,21 @@ def run():
         assert translations["Create Category"] == "Создать категорию"
         assert translations["Article published successfully."] == "Статья опубликована."
         assert translations["Article unpublished successfully."] == "Публикация статьи отменена."
+        assert translations["Policy name"] == "Название правила SLA"
+        assert translations["Account SID is required"] == "Укажите идентификатор аккаунта."
+        assert translations["Personal number is required"] == "Укажите личный номер телефона."
         assert frappe.db.get_value("HD Ticket", fixture["ticket"], "priority") == "High"
         frappe.set_user("Administrator")
         browser.set_language(fixture["key"], "en")
         frappe.set_user(fixture["owner"])
         assert get_translations().get("Ticket details", "Ticket details") == "Ticket details"
+
+        frappe.set_user("Administrator")
+        frappe.db.set_value("User", fixture["other"], "language", None)
+        site_language = frappe.db.get_single_value("System Settings", "language")
+        for user in ("Guest", fixture["other"]):
+            frappe.set_user(user)
+            assert get_translations() == get_all_translations(site_language)
         return True
     finally:
         frappe.set_user("Administrator")

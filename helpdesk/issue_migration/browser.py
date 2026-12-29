@@ -364,6 +364,8 @@ def cleanup(key):
             frappe.db.delete("HD Article Category", {"name": category, "owner": owner})
     for email in users(key):
         frappe.db.delete("HD Agent", {"name": email, "user": email, "agent_name": key})
+        if frappe.db.exists("DocType", "TP Telephony Agent"):
+            frappe.db.delete("TP Telephony Agent", {"name": email})
         frappe.db.delete("HD View", {"dt": "HD Ticket", "user": email, "owner": email})
         frappe.db.delete("Has Role", {"parent": email, "parenttype": "User"})
         frappe.db.delete("Sessions", {"user": email})

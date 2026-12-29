@@ -2816,8 +2816,20 @@ msgid "Headings Weight"
 msgstr "Вес заголовков"
 
 #: desk/src/components/Settings/SavedReplies/SavedReplyView.vue:100
-msgid "Hello {{ contact }}, \\n\\nWe are sorry for the inconvenience, we will get back to you soon. \\n\\nRegards, \\n{{ full_name }}"
-msgstr "Здравствуйте, {{ contact }}, \\n\\nПриносим извинения за неудобства, мы свяжемся с вами в ближайшее время. \\n\\nС уважением, \\n{{ full_name }}"
+msgid ""
+"Hello {{ contact }}, \n"
+"\n"
+"We are sorry for the inconvenience, we will get back to you soon. \n"
+"\n"
+"Regards, \n"
+"{{ full_name }}"
+msgstr ""
+"Здравствуйте, {{ contact }},\n"
+"\n"
+"Приносим извинения за неудобства. Мы свяжемся с вами в ближайшее время.\n"
+"\n"
+"С уважением,\n"
+"{{ full_name }}"
 
 #: desk/src/components/layouts/Sidebar.vue:125
 msgid "Help"
@@ -4262,7 +4274,7 @@ msgstr "Пожалуйста, выберите в неделю выходной"
 
 #: desk/src/components/Settings/Sla/SlaPolicyList.vue:32
 msgid "Policy name"
-msgstr "Название полиса"
+msgstr "Название правила SLA"
 
 #: desk/src/components/contact/FeedbackList.vue:123
 msgid "Positive"

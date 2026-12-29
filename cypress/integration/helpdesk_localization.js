@@ -142,6 +142,41 @@ describe("Helpdesk interface language", () => {
     });
   });
 
+  it("localizes personal settings and saved reply validation for an agent", () => {
+    cy.task("grantHelpdeskSettingsRole", "Agent", {log: false});
+    signIn("ru");
+    openSettings();
+    cy.request("/api/method/helpdesk.api.general.get_translations").its("body.message").then(translations => {
+      for (const [tab, detail] of [
+        ["Profile", "Manage your profile information."],
+        ["Preferences", "Change language of the application."],
+        ["Saved Replies", "Manage pre-defined responses that can be used to respond to customer queries."],
+        ["Telephony", "Configure your telephony settings."],
+      ]) {
+        const label = translations[tab];
+        expect(label, tab).to.match(/[А-Яа-яЁё]/);
+        expect(translations[detail], detail).to.match(/[А-Яа-яЁё]/);
+        cy.contains('[role="dialog"]:visible nav button', label).click().should("have.attr", "aria-current", "page");
+        cy.contains('[role="dialog"]:visible', translations[detail]).should("be.visible");
+      }
+
+      cy.contains('[role="dialog"]:visible nav button', translations["Saved Replies"]).click();
+      cy.contains('[role="dialog"]:visible button', translations.New).click();
+      cy.contains('[role="dialog"]:visible', translations["New Saved Reply"]).should("be.visible");
+      cy.contains('[role="dialog"]:visible', "Заголовок").should("be.visible");
+      cy.get('[role="dialog"]:visible [data-placeholder]').should(placeholders => {
+        const localized = [...placeholders].map(el => el.getAttribute("data-placeholder"))
+          .find(value => value?.startsWith("Здравствуйте"));
+        expect(localized).to.include("{{ contact }}").and.include("{{ full_name }}");
+      });
+      cy.get('[role="dialog"]:visible input[maxlength="50"]').type(data.key);
+      cy.contains('[role="dialog"]:visible button', translations.Save).click();
+      const validation = translations["Response is required"];
+      expect(validation).to.match(/[А-Яа-яЁё]/);
+      cy.contains('[role="dialog"]:visible', validation).should("be.visible");
+    });
+  });
+
   it("uses the Russian catalog in the agent manager's settings", () => {
     cy.task("grantHelpdeskSettingsRole", "Agent Manager", {log: false});
     signIn("ru");
@@ -158,6 +193,18 @@ describe("Helpdesk interface language", () => {
         expect(label, key).to.match(/[А-Яа-яЁё]/);
         cy.contains('[role="dialog"] nav button', label).click().should("have.attr", "aria-current", "page");
       }
+      cy.contains('[role="dialog"] nav button', translations["SLA Policies"]).click();
+      const policyHeading = translations["Service Level Agreements (SLAs)"];
+      expect(policyHeading).to.match(/[А-Яа-яЁё]/);
+      cy.contains('[role="dialog"]:visible h1', policyHeading).should("be.visible");
+      cy.get('[role="dialog"]:visible').should(dialog => {
+        const content = dialog.text();
+        expect(content.includes(translations["Policy name"]) || content.includes(translations["No SLA found"])).to.equal(true);
+      });
+      cy.contains('[role="dialog"] nav button', "ERPNext").click();
+      const syncLabel = translations["Enable ERPNext Integration"];
+      expect(syncLabel).to.match(/[А-Яа-яЁё]/);
+      cy.contains('[role="dialog"]:visible', syncLabel).should("be.visible");
     });
     cy.contains('[role="dialog"] nav button', /^Общие$/).should("not.exist");
   });
@@ -255,6 +302,47 @@ describe("Helpdesk interface language", () => {
       dismissHelpPanel();
       cy.contains("#app-header button", create).click();
       cy.contains('[role="dialog"]', create).should("be.visible");
+    });
+  });
+
+  it("shows Russian validation for incomplete telephony settings without saving them", () => {
+    cy.task("grantHelpdeskSettingsRole", "System Manager", {log: false});
+    signIn("ru");
+    cy.intercept(/\/api\/method\/frappe\.client\.get(\?|$)/, request => {
+      const body = request.body;
+      let doctype = request.query?.doctype || body?.doctype;
+      if (!doctype && typeof body === "string") {
+        doctype = body.trimStart().startsWith("{")
+          ? JSON.parse(body).doctype : new URLSearchParams(body).get("doctype");
+      }
+      if (doctype === "TP Twilio Settings") {
+        request.alias = "twilioSettings";
+        request.reply({message: {doctype, name: doctype, enabled: 0, account_sid: "", auth_token: ""}});
+      } else if (doctype === "TP Telephony Agent") {
+        request.reply({message: {doctype, name: data.owner, default_medium: ""}});
+      }
+    });
+    openSettings();
+    cy.request("/api/method/helpdesk.api.general.get_translations").its("body.message").then(translations => {
+      cy.contains('[role="dialog"]:visible nav button', translations.Telephony).click();
+      cy.wait("@twilioSettings");
+      expect(translations.Select).to.match(/[А-Яа-яЁё]/);
+      cy.get('[role="dialog"]:visible').contains("button", translations.Select).should("be.visible");
+      cy.get('[role="dialog"]:visible').contains(/^Twilio$/).click();
+      cy.wait("@twilioSettings").its("response.body.message.enabled").should("eq", 0);
+      cy.contains('[role="dialog"]:visible', translations["Configure your Twilio settings for Helpdesk."])
+        .should("be.visible");
+      cy.intercept("POST", /\/api\/method\/frappe\.client\.(save|set_value)(\?|$)/,
+        {statusCode: 409, body: {exception: "Unexpected test write"}}).as("settingsWrite");
+      cy.contains('[role="dialog"]:visible label', translations.Enabled).should("be.visible");
+      cy.get('[role="dialog"]:visible input[type="checkbox"]').first().check().should("be.checked");
+      cy.contains('[role="dialog"]:visible button', translations.Save).click();
+      for (const key of ["Account SID is required", "Auth Token is required", "Number is required"]) {
+        const message = translations[key];
+        expect(message, key).to.match(/[А-Яа-яЁё]/);
+        cy.contains('[role="dialog"]:visible', message).should("be.visible");
+      }
+      cy.get("@settingsWrite.all").should("have.length", 0);
     });
   });
 });
