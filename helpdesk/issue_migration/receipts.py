@@ -13,6 +13,12 @@ from .runner import digest, operator
 RECEIPT = "Dinext Mail Receipt"
 
 
+def require_cutover_handler():
+    if (frappe.conf.get("dinext_issue_inboxes")
+            and frappe.get_hooks("hd_inbound_receipt") != [f"{__name__}.process"]):
+        frappe.throw(frappe._("Managed Issue inboxes require a single Helpdesk receipt handler."))
+
+
 def counts(account):
     operator()
     return dict(Counter(frappe.get_all(RECEIPT, filters={"email_account": account}, pluck="status")))

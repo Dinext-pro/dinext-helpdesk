@@ -673,6 +673,7 @@
 "Auto-reply received from {0}.","Получен автоответ от {0}.",""
 "Break must start after Start Time, end after it starts and end before End Time in row <u>{0}</u>.","В строке <u>{0}</u> перерыв должен начинаться и заканчиваться в пределах рабочего времени. Конец перерыва должен быть позже его начала.",""
 "Check the inbound receipt handler configuration.","Проверьте настройки обработчика подтверждений входящей почты.",""
+"Managed Issue inboxes require a single Helpdesk receipt handler.","Для ящиков обращений нужен один обработчик приёма писем Helpdesk.",""
 "Could not note parked mail on ticket","Не удалось отметить отложенное письмо в обращении",""
 "Daily volume of the top {0} tags","Количество обращений в день по {0} самым частым тегам",""
 "Default SLA turned off","SLA по умолчанию выключен",""

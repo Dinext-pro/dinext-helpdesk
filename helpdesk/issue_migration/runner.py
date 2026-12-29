@@ -484,7 +484,10 @@ def resolve_legacy_issue(key):
 def activate(key, *, archive_unknown=False):
     operator()
     from .access import require_guards
+    from .receipts import require_cutover_handler
+
     require_guards()
+    require_cutover_handler()
     issue, pair = locked_pair(key)
     projected = projection(issue, archive_unknown=archive_unknown)
     if archive_unknown:

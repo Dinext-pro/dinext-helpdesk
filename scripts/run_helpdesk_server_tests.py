@@ -13,6 +13,7 @@ VIRTUAL_TASK_SCENARIOS = (
     "test_intake.run",
     "test_inbound.run",
     "test_imap_transport.run",
+    "test_receipts.run",
     "test_direct_virtual_task.run",
     "test_gantt.run",
 )

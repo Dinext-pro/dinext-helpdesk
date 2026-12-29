@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import frappe
 
-from . import browser, runner
+from . import browser, runner, runs
 from .test_site import seed
 
 
@@ -24,6 +24,33 @@ def run():
                                  enable_incoming=0, enable_outgoing=0, use_imap=0, enable_auto_reply=0)
         account.db_insert()
         frappe.conf.dinext_issue_inboxes = [key]
+        frappe.conf.dinext_issue_writer = "freeze"
+        history = frappe.get_doc(doctype="Communication", name=key + "-historical",
+                                 reference_doctype="Issue", reference_name=key, content="Historical message")
+        history.db_insert()
+        assert runs.apply(key, [key])["complete"]
+        hooks = frappe.get_hooks
+        canonical = "helpdesk.issue_migration.receipts.process"
+        legacy = "dinext_projects.helpdesk_migration.receipts.process"
+        message = frappe._("Managed Issue inboxes require a single Helpdesk receipt handler.")
+        for handlers in ([], [legacy], [legacy, canonical]):
+            with patch.object(frappe, "get_hooks", side_effect=lambda hook=None, *args, **kwargs: (
+                handlers if hook == "hd_inbound_receipt" else hooks(hook, *args, **kwargs)
+            )):
+                try:
+                    runs.apply(key, [key], phase="activate")
+                except frappe.ValidationError as exc:
+                    assert str(exc) == message
+                else:
+                    raise AssertionError("Unusable receipt handler configuration allowed activation")
+            assert runs.load(key).phase == "import"
+            assert not runner.destination(key)
+            assert not frappe.db.get_value(runner.JOURNAL, key, "active")
+            assert frappe.db.get_value("Communication", history.name, "reference_doctype") == "Issue"
+            assert runs.reconcile(key)["ok"]
+        assert runs.apply(key, [key], phase="activate")["complete"]
+        assert runs.reconcile(key)["ok"]
+        assert runs.rollback(key, checkpoint=0)["complete"]
         frappe.conf.dinext_issue_writer = "helpdesk"
 
         def make(reply=False, content="Body"):
