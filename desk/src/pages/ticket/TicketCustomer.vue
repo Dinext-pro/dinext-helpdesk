@@ -16,7 +16,7 @@
           :actions="ticket.data._customActions"
         />
         <Button
-          v-if="ticket.data.status !== 'Closed' && !ticket.data.internal_service?.status_locked"
+          v-if="ticket.data.can_close && !ticket.data.internal_service?.status_locked"
           :label="__('Close')"
           theme="gray"
           variant="solid"
@@ -88,7 +88,14 @@
           class="flex-1 overflow-hidden [&_[role='tablist']]:px-3 [&_[role='tablist']]:py-1.5 [&_[role='tabpanel'][data-state='active']]:flex-1 [&_[role='tabpanel'][data-state='active']]:flex [&_[role='tabpanel'][data-state='active']]:flex-col [&_[role='tabpanel'][data-state='active']]:overflow-auto [&_[role='tabpanel'][data-state='active']]:min-h-0"
         >
           <template #tab-panel="{ tab }">
-            <TicketCustomerTemplateFields v-if="tab.value === 'details'" />
+            <template v-if="tab.value === 'details'">
+              <TicketCustomerTemplateFields />
+              <TicketFeedbackSummary
+                v-if="ticket.data.feedback_rating"
+                :ticket="ticket.data"
+                class="pt-3"
+              />
+            </template>
             <TicketConversation v-else :show-header="false" class="grow" />
           </template>
         </Tabs>
@@ -149,6 +156,7 @@
 <script setup lang="ts">
 import { LayoutHeader } from "@/components";
 import TicketCustomerSidebar from "@/components/ticket/TicketCustomerSidebar.vue";
+import TicketFeedbackSummary from "@/components/ticket/TicketFeedback.vue";
 import {
   createToast,
   setupCustomizations,
@@ -421,16 +429,17 @@ function showConfirmationDialog() {
         label: __("Confirm"),
         variant: "solid",
         onClick({ close }: { close: () => void }) {
-          ticket.data.status = "Closed";
-          setValue.submit(
-            { fieldname: "status", value: "Closed" },
-            {
-              onSuccess: () => {
-                toast.success(__("Ticket closed successfully."));
-              },
-            }
-          );
-          close();
+          setValue.submit({ fieldname: "status", value: "Closed" })
+            .then(() => {
+              toast.success(__("Ticket closed successfully."));
+              close();
+            })
+            .catch(error => {
+              const message = error?.messages?.[0];
+              toast.error(message && message !== "Internal Server Error"
+                ? __(message)
+                : __("Could not close ticket."));
+            });
         },
       },
     ],
@@ -439,7 +448,6 @@ function showConfirmationDialog() {
 
 const setValue = createResource({
   url: "frappe.client.set_value",
-  debounce: 300,
   makeParams: (params) => {
     return {
       doctype: "HD Ticket",
@@ -472,7 +480,7 @@ const showEditor = computed(() => ticket.data.status !== "Closed");
 const { isFeedbackMandatory } = useConfigStore();
 const showFeedback = computed(() => {
   const hasAgentCommunication = ticket.data?.communications?.some(
-    (c) => c.sender !== ticket.data.raised_by
+    (c) => c.sent_or_received === "Sent"
   );
   return hasAgentCommunication && isFeedbackMandatory;
 });

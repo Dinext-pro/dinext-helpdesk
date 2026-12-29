@@ -35,6 +35,7 @@ def get_one(name: str):
     fields = TicketFields()
 
     doc = frappe.get_doc("HD Ticket", name)
+    can_close = doc.status != "Closed" and not doc.feedback and doc.has_permission("write")
     # strips permlevel fields the caller cannot read; no-op for agents
     doc.apply_fieldlevel_read_permissions()
     ticket = fields.strip_hidden_fields(doc.as_dict())
@@ -56,6 +57,7 @@ def get_one(name: str):
 
     return {
         **ticket,
+        "can_close": can_close,
         "communications": get_communications(name),
         "contact": contact,
         "template": {"fields": fields.get_form()},

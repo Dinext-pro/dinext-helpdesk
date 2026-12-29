@@ -48,6 +48,9 @@
           }
           "
         />
+        <p v-if="validation" class="text-sm text-ink-red-4" role="alert">
+          {{ validation }}
+        </p>
         <!-- Article Content -->
         <Editor
           v-model="content"
@@ -95,7 +98,7 @@ import { globalStore } from "@/stores/globalStore";
 import { newArticle } from "@/stores/knowledgeBase";
 import { useUserStore } from "@/stores/user";
 import { Article } from "@/types";
-import { uploadFunction } from "@/utils";
+import { isContentEmpty, uploadFunction } from "@/utils";
 import { useRoute, useRouter } from "vue-router";
 
 const userStore = useUserStore();
@@ -108,6 +111,7 @@ const { isManager } = useAuthStore();
 
 const title = ref("");
 const content = ref("");
+const validation = ref("");
 
 const props = defineProps({
   id: {
@@ -120,6 +124,15 @@ const categoryId = ref(props.id || null);
 const categoryName = computed(() => (route.query.title as string) || "");
 
 function handleCreateArticle() {
+  validation.value = "";
+  if (!title.value.trim()) {
+    validation.value = __("Title is required");
+    return;
+  }
+  if (isContentEmpty(content.value)) {
+    validation.value = __("Content is required");
+    return;
+  }
   newArticle.submit(
     { title: title.value, content: content.value, category: categoryId.value },
     {

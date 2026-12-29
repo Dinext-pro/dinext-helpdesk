@@ -78,6 +78,48 @@ def seed(with_history=False):
     return dict(key=key, owner=owner, other=other, password=password, ticket=ticket)
 
 
+def seed_feedback_ticket():
+    guard()
+    if not frappe.conf.mute_emails:
+        raise frappe.PermissionError
+    data = seed(with_history=True)
+    frappe.db.set_value(
+        "HD Ticket", data["ticket"], "resolution_details", "Synthetic support resolution",
+        update_modified=False,
+    )
+    return data
+
+
+def grant_feedback_write(key):
+    guard()
+    owner, _ = users(key)
+    role = "Migration " + key
+    if not re.fullmatch(r"HD-MIG-[0-9a-f]{12}", key) or frappe.db.get_value("Issue", key, "owner") != owner:
+        raise frappe.PermissionError
+    frappe.get_doc(doctype="Custom DocPerm", parent="Issue", parenttype="DocType", parentfield="permissions",
+                   role=role, read=1, write=1, if_owner=1, permlevel=0).db_insert()
+    frappe.clear_cache(user=owner)
+    frappe.db.after_commit.add(invalidate_permissions)
+    return True
+
+
+def reimport_feedback(key):
+    guard()
+    owner, _ = users(key)
+    if not re.fullmatch(r"HD-MIG-[0-9a-f]{12}", key) or frappe.db.get_value("Issue", key, "owner") != owner:
+        raise frappe.PermissionError
+    prior_ticket = frappe.db.get_value(runner.JOURNAL, {"source_id": key, "active": 1}, "ticket_id")
+    runner.reverse_delta(key)
+    runner.rollback(key)
+    archive = frappe.parse_json(frappe.db.get_value("Version", {"ref_doctype": "Issue", "docname": key}, "data"))
+    assert archive["dinext_helpdesk"]["ticket"] == prior_ticket
+    frappe.db.delete("Version", {"ref_doctype": runner.TICKET, "docname": prior_ticket})
+    ticket = runner.apply(key)
+    runner.move_links(key)
+    runner.activate(key)
+    return {"ticket": ticket, "feedback": archive["dinext_helpdesk"]["feedback"]}
+
+
 def set_language(key, language, peer=False):
     guard()
     if not re.fullmatch(r"HD-MIG-[0-9a-f]{12}", key) or language not in ("ru", "en"):
@@ -366,6 +408,7 @@ def cleanup(key):
         raise frappe.PermissionError
     if frappe.db.get_value("Issue", key, "project") != key:
         raise frappe.PermissionError
+    test_ticket = frappe.db.get_value(runner.JOURNAL, {"source_id": key}, "ticket_id")
     owner, _ = users(key)
     estimates = frappe.db.exists("Issue Estimations", {"parent": key, "name": key})
     if not estimates:
@@ -378,6 +421,9 @@ def cleanup(key):
     if frappe.db.exists(runner.JOURNAL, {"source_id": key, "active": 1}):
         runner.reverse_delta(key)
     runner.rollback(key)
+    if test_ticket:
+        frappe.db.delete("Version", {"ref_doctype": runner.TICKET, "docname": test_ticket})
+    frappe.db.delete("Version", {"ref_doctype": "Issue", "docname": key})
     for suffix in ("-reply", "-sent"):
         frappe.db.delete("Communication", {"name": key + suffix, "reference_doctype": "Issue",
                                            "reference_name": key, "message_id": key + suffix + "@example.invalid"})

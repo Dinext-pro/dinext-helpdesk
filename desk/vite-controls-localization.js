@@ -1,4 +1,4 @@
-// Localize the pinned Frappe UI calendar inside the Helpdesk build.
+// Localize the pinned Frappe UI controls inside the Helpdesk build.
 const attribute = (name, text, key = text) => [
   `${name}="${text}"`,
   `:${name}="translateCalendar('${key}')"`,
@@ -26,24 +26,32 @@ const weekdayLabels = calendarWeekdays(calendarLocale);
 const calendarMonth = (index: number) => monthFormat.format(new Date(Date.UTC(2024, index, 1)));
 `;
 
-export default function localizeCalendar() {
+const ratingLabels = [
+  ["`${index} of ${starCount}`", "translateControl('{0} out of {1}', index, starCount)"],
+  ["`No rating, out of ${max} stars`", "translateControl('No rating')"],
+  ["`${display} of ${max} stars`", "translateControl('{0} out of {1}', display, max)"],
+];
+
+export default function localizeControls() {
   return {
-    name: "helpdesk-calendar-localization",
+    name: "helpdesk-controls-localization",
     enforce: "pre",
     transform(source, id) {
       const file = id.match(/\/frappe-ui\/src\/components\/DatePicker\/(CalendarPanel|DatePicker|DateRangePicker|DateTimePicker)\.vue$/)?.[1];
-      if (!file) return;
+      const rating = id.endsWith("/frappe-ui/src/components/Rating/Rating.vue");
+      if (!file && !rating) return;
 
       const panel = file === "CalendarPanel";
-      const replacements = panel ? panelLabels : [attribute("aria-label", "Shortcuts")];
+      const replacements = rating
+        ? ratingLabels
+        : panel ? panelLabels : [attribute("aria-label", "Shortcuts")];
       let code = source;
       for (const [original, localized] of replacements) {
         code = code.replaceAll(original, localized);
       }
       if (code === source) return;
-      const imports = panel
-        ? "__ as translateCalendar, calendarWeekdays, interfaceLocale"
-        : "__ as translateCalendar";
+      const translate = rating ? "__ as translateControl" : "__ as translateCalendar";
+      const imports = panel ? translate + ", calendarWeekdays, interfaceLocale" : translate;
       return {
         code: code.replace('<script setup lang="ts">',
           `<script setup lang="ts">\nimport { ${imports} } from "@/translation";\n${panel ? calendarFormat : ""}`),

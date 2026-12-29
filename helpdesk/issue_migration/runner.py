@@ -4,7 +4,7 @@ import json
 
 import frappe
 
-from . import mail_history
+from . import feedback, mail_history
 from .mapping import project_values, restore_values
 from .links import PAIRS, references, move, refresh_indexes, indirect_files
 
@@ -124,6 +124,8 @@ def snapshot(issue, pair=None):
             links.append(item)
     links.sort(key=lambda item: (item["doctype"], item["row"]["name"]))
     result = {"source": issue.as_dict(), "links": links}
+    if rating := feedback.project(issue.name):
+        result["feedback"] = rating
     deliveries = mail_history.collect(issue.name, links, pair.ticket_id if pair else None)
     if deliveries:
         result["mail_queue"] = deliveries
@@ -204,6 +206,7 @@ def _apply(key, parent_ticket, *, archive_unknown):
     fields["_seen"] = issue.get("_seen")
     fields["ticket_split_from"] = parent_ticket
     data = snapshot(issue, pair)
+    fields.update(data.get("feedback", {}))
     mail_history.require_drained(data)
     from .customers import resolve
     fields["customer"], customer_hash = resolve(issue.customer, pair)
@@ -328,6 +331,18 @@ def reverse_delta(key):
         raise
 
 
+def record_reverse_history(key, ticket, *, responses=None, portal_edits=None, rating=None):
+    if not responses and not portal_edits and rating is None:
+        return
+    audit = {"ticket": ticket, "responses": responses or {}, "portal_edits": portal_edits or []}
+    if rating is not None:
+        audit["feedback"] = rating
+    frappe.get_doc(
+        doctype="Version", ref_doctype="Issue", docname=key,
+        data=encode({"changed": [], "added": [], "removed": [], "row_changed": [], "dinext_helpdesk": audit}),
+    ).db_insert()
+
+
 def _reverse_delta(key):
     from .receipts import require_drained
     require_drained()
@@ -373,7 +388,10 @@ def _reverse_delta(key):
         data["mail_queue"] = mail_history.collect(key, data["links"], pair.ticket_id)
     from .inbound import reverse_responses
     responses = reverse_responses(restored, baseline, data)
+    feedback_delta = feedback.reverse(restored, baseline.get("feedback", {}))
     rating = {"feedback_rating": None} if restored.get("feedback_rating") == 0 else {}
+    if restored.get("feedback_rating") is None:
+        rating = {"feedback_rating": 0.0}
     index = {"idx": 0} if restored.get("idx") == 1 else {}
     # A regular Helpdesk save can fill these framework defaults. Accept only
     # a candidate whose complete state matches the original ticket hash.
@@ -430,11 +448,10 @@ def _reverse_delta(key):
         from .issue_details import restore as restore_details
         restore_details(issue, state)
         updates.update({table: None for table in state["detail_edits"]})
-    if responses or state.get("portal_edits"):
-        frappe.get_doc(doctype="Version", ref_doctype="Issue", docname=key,
-                       data=encode({"changed": [], "added": [], "removed": [], "row_changed": [],
-                                    "dinext_helpdesk": {"ticket": pair.ticket_id, "responses": responses,
-                                                        "portal_edits": state.get("portal_edits", [])}})).db_insert()
+    record_reverse_history(key, pair.ticket_id, responses=responses, portal_edits=state.get("portal_edits"),
+                           rating=feedback_delta)
+    if feedback_delta is not None:
+        data["feedback"] = feedback.project(key)
     data["source"] = frappe.get_doc("Issue", key).as_dict()
     from .owner_access import revoke
     revoke(pair)

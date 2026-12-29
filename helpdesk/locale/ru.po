@@ -4452,9 +4452,72 @@ msgstr "Диапазон"
 msgid "Rate Your Support Experience"
 msgstr "Оцените качество поддержки"
 
+#: helpdesk/helpdesk/web_form/email_feedback/email_feedback.py
+msgid "Let us know if we solved your issue well. It’ll help us serve you better next time."
+msgstr "Расскажите, помогли ли мы решить ваш вопрос. Ваш отзыв поможет нам улучшить работу поддержки."
+
 #: desk/src/pages/ticket/TicketFeedback.vue:4
 msgid "Rate this ticket"
-msgstr "Оцените этот билет"
+msgstr "Оцените заявку"
+
+#: desk/src/pages/ticket/TicketFeedback.vue
+msgid "Send feedback"
+msgstr "Отправить оценку"
+
+#: desk/src/pages/ticket/TicketFeedback.vue
+msgid "Could not submit feedback."
+msgstr "Не удалось отправить оценку."
+
+msgid "Could not close ticket."
+msgstr "Не удалось закрыть заявку."
+
+#: desk/src/pages/ticket/TicketFeedback.vue
+msgid "{0} out of {1}"
+msgstr "{0} из {1}"
+
+#: desk/src/pages/ticket/TicketFeedback.vue
+msgid "No rating"
+msgstr "Без оценки"
+
+#: helpdesk/setup/ticket_feedback.py
+msgid "Response did not help"
+msgstr "Ответ не помог"
+
+#: helpdesk/setup/ticket_feedback.py
+msgid "No resolution provided"
+msgstr "Решение не предложили"
+
+#: helpdesk/setup/ticket_feedback.py
+msgid "Delayed response time"
+msgstr "Долго ждал ответа"
+
+#: helpdesk/setup/ticket_feedback.py
+msgid "Adequate help, bit slow"
+msgstr "Помогли, но с задержкой"
+
+#: helpdesk/setup/ticket_feedback.py
+msgid "Clear guidance given"
+msgstr "Дали понятные инструкции"
+
+#: helpdesk/setup/ticket_feedback.py
+msgid "Helpful answers, reasonable wait"
+msgstr "Ответы помогли, время ожидания устроило"
+
+#: helpdesk/setup/ticket_feedback.py
+msgid "Quick and precise solutions"
+msgstr "Решили быстро и точно"
+
+#: helpdesk/setup/ticket_feedback.py
+msgid "Prompt, informative support"
+msgstr "Ответили быстро и по делу"
+
+#: helpdesk/setup/ticket_feedback.py
+msgid "Exceptional support experience"
+msgstr "Отличная поддержка"
+
+#: helpdesk/setup/ticket_feedback.py
+msgid "Instant, top-notch help"
+msgstr "Помогли сразу и отлично"
 
 #: helpdesk/api/dashboard.py:383
 msgid "Rated Tickets"

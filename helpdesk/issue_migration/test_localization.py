@@ -55,6 +55,8 @@ def run():
         assert translations["Select a field"] == "Выберите поле"
         assert translations["Update {0} tickets"] == "Обновить обращения ({0})"
         assert translations["Could not add the comment"] == "Не удалось добавить комментарий"
+        assert translations["Instant, top-notch help"] == "Помогли сразу и отлично"
+        assert all(token in translations["{0} out of {1}"] for token in ("{0}", "{1}"))
         assert frappe.db.get_value("HD Ticket", fixture["ticket"], "priority") == "High"
         fields = ["language", "time_zone"]
         peer_preferences = frappe.db.get_value("User", fixture["other"], fields)

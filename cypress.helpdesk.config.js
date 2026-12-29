@@ -14,6 +14,7 @@ const specs = [
   "cypress/integration/helpdesk_cabinet_intake.js", "cypress/integration/helpdesk_owner_access.js",
   "cypress/integration/helpdesk_portal.js", "cypress/integration/helpdesk_project_metrics.js",
   "cypress/integration/helpdesk_bulk.js", "cypress/integration/helpdesk_localization.js",
+  "cypress/integration/helpdesk_feedback_localization.js",
   ...(smtpPort ? ["cypress/integration/helpdesk_smtp.js"] : []),
 ];
 
@@ -152,6 +153,12 @@ module.exports = {
           current = invoke("seed", 1);
           return current;
         },
+        seedFeedbackTicket() {
+          current = invoke("seed_feedback_ticket");
+          return current;
+        },
+        grantFeedbackWrite() { return invoke("grant_feedback_write", current.key); },
+        reimportFeedback() { return invoke("reimport_feedback", current.key); },
       });
       on("after:spec", spec => {
         try {

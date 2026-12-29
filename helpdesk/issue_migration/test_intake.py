@@ -190,8 +190,14 @@ def run():
             raise AssertionError("Unmapped dependency was orphaned")
         frappe.db.delete("HD Email Feedback", {"name": key})
         frappe.db.set_value("HD Ticket", ticket.name, "_liked_by", runner.encode([source]), update_modified=False)
+        option = frappe.db.get_value("HD Ticket Feedback Option", {"rating": 1, "disabled": 0}, "name")
+        assert option
+        feedback = {"feedback": option, "feedback_rating": 1, "feedback_extra": "Received help by email"}
+        frappe.db.set_value("HD Ticket", ticket.name, feedback, update_modified=False)
         issue = reverse_new(str(ticket.name))
         assert reverse_new(str(ticket.name)) == issue
+        review = frappe.parse_json(frappe.db.get_value("Version", {"ref_doctype": "Issue", "docname": issue}, "data"))
+        assert review["dinext_helpdesk"]["feedback"] == feedback
         restored = frappe.get_doc("Issue", issue)
         assert restored.get("_liked_by") == runner.encode([source])
         assert restored.project == key and restored.issue_type == "ЗНО" and restored.priority == "Средний"

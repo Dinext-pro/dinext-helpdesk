@@ -91,15 +91,22 @@ describe("Migrated ticket in the agent queue", () => {
       cy.get('[data-testid="create-issue-task"]').click();
       cy.wait("@draft").its("response.body.message")
         .should("include", {issue: data.key, project: data.key, subject: data.key});
-      cy.get('.form-layout input[data-fieldname="subject"]:visible', {timeout: 60000})
-        .type("{selectall}" + data.key + " follow-up").blur();
+      cy.location("pathname", {timeout: 60000}).should("include", "/app/task/new-task-");
+      cy.window().then(win => new Cypress.Promise(resolve => win.frappe.after_ajax(resolve)));
+      const subject = () => cy.get('.form-layout input[data-fieldname="subject"]:visible', {timeout: 60000});
+      subject().should("have.value", data.key).type("{end} follow-up");
+      subject().should("have.value", data.key + " follow-up").trigger("change");
+      cy.window().its("cur_frm.doc.subject").should("eq", data.key + " follow-up");
       cy.get('.form-layout select[data-fieldname="status"]:visible').select("Pending Review");
       cy.window().its("cur_frm.doc.status").should("eq", "Pending Review");
       cy.intercept("POST", "**/frappe.desk.form.save.savedocs*").as("saveTask");
       cy.window().then(window => window.cur_frm.save());
       cy.wait("@saveTask").its("response.statusCode").should("eq", 200);
       cy.location("pathname").should("not.include", "new-task-").then(path => {
-        cy.wrap(path.split("/").pop()).as("followup");
+        const name = path.split("/").pop();
+        cy.request("/api/resource/Task/" + name).its("body.data")
+          .should("include", {issue: data.key, project: data.key, subject: data.key + " follow-up"});
+        cy.wrap(name).as("followup");
       });
 
       cy.viewport(480, 800);

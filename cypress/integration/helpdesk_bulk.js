@@ -2,7 +2,7 @@ describe("Background status updates", () => {
   it("reports the actual outcome of a mixed bulk closure", () => {
     cy.on("uncaught:exception", error => {
       // Chromium can defer observer deliveries while the bulk selection changes the table layout.
-      if (error.message === "ResizeObserver loop completed with undelivered notifications.") return false;
+      if (error.message.includes("ResizeObserver loop completed with undelivered notifications")) return false;
     });
     cy.viewport(1440, 960);
     cy.task("seedBulk", null, {log: false}).then(data => {

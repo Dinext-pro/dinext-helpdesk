@@ -408,11 +408,17 @@ describe("Helpdesk interface language", () => {
   it("localizes article editing, publishing and reading in Russian", () => {
     const title = "Инструкция по тестовому обращению";
     const content = "Откройте карточку и проверьте описание.";
+    cy.viewport(1440, 960);
     const readArticle = (name) => cy.request({
       url: "/api/method/helpdesk.api.knowledge_base.get_article",
       qs: {name},
       failOnStatusCode: false,
     });
+    const signOut = () => {
+      cy.request("/api/method/logout").its("status").should("eq", 200);
+      cy.clearCookies();
+      cy.getCookie("sid").should("be.null");
+    };
 
     cy.task("grantHelpdeskSettingsRole", "Agent Manager", {log: false});
     signIn("ru");
@@ -448,7 +454,8 @@ describe("Helpdesk interface language", () => {
       cy.get('.ProseMirror[contenteditable="true"]').type(content);
       cy.contains("button", /^Сохранить$/).click();
       cy.contains("Статья успешно обновлена.").should("be.visible");
-      cy.clearCookies();
+      readArticle(article).its("body.message.status").should("eq", "Draft");
+      signOut();
       readArticle(article).its("status").should("eq", 403);
 
       signIn("ru");
@@ -458,7 +465,7 @@ describe("Helpdesk interface language", () => {
       cy.contains("#app-header button", /^Опубликовать$/).click();
       cy.contains("Статья опубликована.").should("be.visible");
       cy.contains("#app-header", "Опубликовано").should("be.visible");
-      cy.clearCookies();
+      signOut();
       readArticle(article).its("body.message").should("include", {title, status: "Published"});
 
       signIn("ru", true);
@@ -483,6 +490,39 @@ describe("Helpdesk interface language", () => {
       cy.contains(content).should("not.exist");
       cy.visit(customerArticle + "-missing");
       cy.contains('[role="alert"]', "Не удалось загрузить статью.").should("be.visible");
+
+      signIn("ru");
+      cy.intercept("POST", "**/frappe.client.insert*", request => {
+        if (request.body?.doc?.doctype === "HD Article") request.alias = "newArticle";
+      });
+      cy.intercept("**/frappe.onboarding.get_onboarding_status*").as("articleOnboarding");
+      cy.visit("/helpdesk/kb");
+      cy.wait("@articleOnboarding", {requestTimeout: 60000}).its("response.statusCode").should("eq", 200);
+      dismissHelpPanel();
+      cy.contains('[data-testid="list-group-header"] span', data.key, {timeout: 60000})
+        .closest('[data-testid="list-group-header"]').find('button[aria-haspopup="menu"]').click();
+      cy.contains('[role="menuitem"]', /^Добавить новую статью$/).click();
+      cy.location("pathname").should("eq", "/helpdesk/articles/new/" + category);
+      cy.contains("#app-header", "Новая статья").should("be.visible");
+      cy.contains("button", /^Создать$/).click();
+      cy.contains('[role="alert"]', "Требуется название").should("be.visible");
+      const secondTitle = title + " 2";
+      cy.get('textarea[placeholder="Заголовок"]').type(secondTitle);
+      cy.contains("button", /^Создать$/).click();
+      cy.contains('[role="alert"]', "Введите текст статьи.").should("be.visible");
+      cy.get('.ProseMirror[contenteditable="true"]').type(content);
+      cy.intercept("**/helpdesk.api.knowledge_base.get_article*").as("readNewArticle");
+      cy.contains("button", /^Создать$/).click();
+      cy.wait("@newArticle").then(({response}) => {
+        expect(response.statusCode).to.eq(200);
+        const saved = response.body.message;
+        expect(saved).to.include({title: secondTitle, category, status: "Draft"});
+        cy.location("pathname").should("eq", "/helpdesk/kb/articles/" + saved.name);
+        cy.wait("@readNewArticle", {requestTimeout: 90000}).its("response.body.message")
+          .should("include", {name: saved.name, title: secondTitle, status: "Draft"});
+        cy.contains("#app-header", "Черновик", {timeout: 60000}).should("be.visible");
+        cy.contains(content).should("be.visible");
+      });
     });
   });
 
@@ -516,7 +556,11 @@ describe("Helpdesk interface language", () => {
     signIn("ru");
     cy.viewport(1440, 960);
     cy.intercept("**/frappe.integrations.frappe_providers.frappecloud_billing.current_site_info*", {
-      message: {base_url: "https://frappecloud.com", site_name: "helpdesk-test.example.invalid"},
+      message: {
+        base_url: "https://frappecloud.com",
+        site_name: "helpdesk-test.example.invalid",
+        plan: {is_trial_plan: false},
+      },
     }).as("cloudSite");
     cy.visit("/helpdesk/tickets/" + data.ticket, {
       onBeforeLoad(window) {

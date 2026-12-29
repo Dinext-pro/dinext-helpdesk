@@ -3,13 +3,17 @@
     <div class="flex items-start text-base leading-5">
       <div class="min-w-[126px] text-sm">{{ __('Rating') }}</div>
       <div class="">
-        <StarRating :rating="ticket.feedback_rating" />
+        <StarRating
+          :rating="ticket.feedback_rating"
+          role="img"
+          :aria-label="__('{0} out of {1}', ticket.feedback_rating * 5, 5)"
+        />
       </div>
     </div>
     <div class="flex items-start text-base leading-5" v-if="ticket.feedback">
       <div class="min-w-[126px] text-sm">{{ __('Feedback') }}</div>
       <div class="text-ink-gray-8">
-        {{ ticket.feedback }}
+        {{ __(ticket.feedback) }}
       </div>
     </div>
     <div

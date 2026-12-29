@@ -5,7 +5,7 @@ import path from "path";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import localizeOnboarding from "./vite-onboarding-localization";
-import localizeCalendar from "./vite-calendar-localization";
+import localizeControls from "./vite-controls-localization";
 import {
   getLocalFrappeUIDevConfig,
   importFrappeUIPlugin,
@@ -46,7 +46,7 @@ export default defineConfig(async ({ mode }) => {
       }),
       frameworkUI(),
       localizeOnboarding(),
-      localizeCalendar(),
+      localizeControls(),
 
       vue(),
       vueJsx(),

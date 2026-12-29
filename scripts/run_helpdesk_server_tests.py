@@ -47,6 +47,7 @@ SCENARIOS = (
     "test_internal.run",
     "test_issue_details.run",
     "test_lifecycle.run",
+    "test_feedback.run",
     "test_likes.run",
     "test_localization.run",
     "test_mail_history.run",

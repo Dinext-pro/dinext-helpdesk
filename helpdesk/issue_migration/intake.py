@@ -157,7 +157,8 @@ def reverse_new(ticket_id):
 def _return_ticket(ticket_id, *, parent_issue=None, plans=None):
     from frappe.model.delete_doc import check_if_doc_is_linked, check_if_doc_is_dynamically_linked
     from .receipts import require_drained
-    from .runner import JOURNAL
+    from . import feedback
+    from .runner import JOURNAL, record_reverse_history
 
     entry = frappe.get_doc(INTAKE, str(ticket_id), for_update=True)
     if entry.issue:
@@ -237,6 +238,9 @@ def _return_ticket(ticket_id, *, parent_issue=None, plans=None):
         issue.custom_is_overdue = native_overdue(ticket, state, frappe.utils.now_datetime())
     issue.set_new_name()
     issue.db_insert()
+    rating = feedback.values(ticket)
+    if any(rating.values()):
+        record_reverse_history(issue.name, entry.ticket_id, rating=rating)
     if entry.get("virtual_task"):
         task = frappe.get_doc("Task", entry.virtual_task, for_update=True)
         if task.type != "Issue" or task.custom_linked_issue or task.project != entry.project:
