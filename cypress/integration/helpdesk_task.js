@@ -14,7 +14,8 @@ describe("Ordinary tasks from Helpdesk", () => {
       cy.get('[data-testid="ticket-response-resolution"] summary').click();
       cy.get('[data-testid="ticket-response-resolution"]').should("contain.text", "User Resolution Time")
         .and("contain.text", "360 seconds");
-      cy.get('[data-testid="create-issue-task"]', {timeout:60000}).click();
+      cy.get('[data-testid="create-issue-task"]', {timeout:60000})
+        .should("have.attr", "href", "/app/task?dinext_task_from_ticket=" + data.ticket).click();
       cy.wait("@draft", {requestTimeout:60000}).then(({response}) => {
         expect(response.statusCode).to.equal(200);
         expect(response.body.message).to.include({issue:data.key, project:data.key, subject:data.key});

@@ -4,7 +4,16 @@
     const workload = url.searchParams.has("dinext_workload_from_ticket");
     const parameter = workload ? "dinext_workload_from_ticket" : "dinext_task_from_ticket";
     const ticket = url.searchParams.get(parameter);
-    if (url.pathname !== "/app/dinext" || !/^[0-9]+$/.test(ticket || "")) return;
+    if (!/^[0-9]+$/.test(ticket || "")) return;
+    const path = workload ? "/app/dinext" : "/app/task";
+    // Existing draft links may still point at the Workspace, which loads
+    // asynchronously and can read the new Task route as a Workspace name.
+    if (!workload && url.pathname === "/app/dinext") {
+        url.pathname = path;
+        window.location.replace(url);
+        return;
+    }
+    if (url.pathname !== path) return;
     $(document).one("app_ready", () => {
         url.searchParams.delete(parameter);
         delete frappe.route_options?.[parameter];
