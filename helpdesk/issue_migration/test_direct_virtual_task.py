@@ -81,8 +81,27 @@ def run():
         frappe.delete_doc("Task", task_name)
         assert not frappe.db.exists("HD Ticket", ticket.name)
         frappe.db.rollback(save_point="native_delete")
+
+        parent = frappe.get_doc(doctype="Task", name=key + "-parent", project=key,
+                                subject=key + " parent", status="Open", is_group=1,
+                                exp_start_date=add_days(getdate(), -1), exp_end_date=add_days(due, 1))
+        parent.db_insert()
+        sibling = frappe.get_doc(doctype="Task", name=key + "-sibling", project=key,
+                                 subject=key + " sibling", status="Open",
+                                 exp_start_date=getdate(), exp_end_date=add_days(getdate(), 1))
+        sibling.db_insert()
+        parent.append("depends_on", {"task": task_name})
+        parent.append("depends_on", {"task": sibling.name})
+        parent.save()
+        task = frappe.get_doc("Task", task_name)
+        task.parent_task = parent.name
+        task.save()
+        assert {row.task for row in parent.reload().depends_on} == {task_name, sibling.name}
+
         frappe.delete_doc("HD Ticket", ticket.name)
         assert not frappe.db.exists("Task", task_name)
+        assert [row.task for row in parent.reload().depends_on] == [sibling.name]
+        assert frappe.db.exists("Task", sibling.name)
         assert frappe.db.exists("Issue", key)
     finally:
         frappe.flags.in_test = was_in_test
