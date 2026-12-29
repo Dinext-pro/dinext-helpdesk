@@ -45,6 +45,11 @@ export const currentView = ref({
   icon: LucideAlignJustify,
 });
 
+export function displayViewLabel(view: Pick<View, "label" | "is_standard">) {
+  const label = view.label || "";
+  return view.is_standard ? __(label) : label;
+}
+
 export function useView(dt: string = null) {
   const auth = useAuthStore();
   const router = useRouter();

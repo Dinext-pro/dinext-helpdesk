@@ -167,6 +167,7 @@ import ListViewSkeleton from "@helpdesk/shared/ListViewSkeleton.vue";
 import { useScreenSize } from "@/composables/screen";
 import {
   currentView as headerView,
+  displayViewLabel,
   useView,
   views,
 } from "@/composables/useView";
@@ -837,7 +838,7 @@ function switchToView(view: string): boolean {
 /** The breadcrumb names the view in the URL; without one it is the plain list, even when a default view supplies its settings. */
 function setHeaderView(view: View | null) {
   headerView.value = {
-    label: view?.label || __("List"),
+    label: (view && displayViewLabel(view)) || __("List"),
     icon: view ? getIcon(view.icon) : LucideAlignJustify,
   };
 }

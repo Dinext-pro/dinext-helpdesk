@@ -95,7 +95,7 @@ import ExportModal from "@/components/ticket/ExportModal.vue";
 import ViewBreadcrumbs from "@/components/ViewBreadcrumbs.vue";
 import { normalizeFilters } from "@helpdesk/shared/filter";
 import ViewModal from "@/components/ViewModal.vue";
-import { currentView, useView } from "@/composables/useView";
+import { currentView, displayViewLabel, useView } from "@/composables/useView";
 import { useAuthStore } from "@/stores/auth";
 import { globalStore } from "@/stores/globalStore";
 import { useTicketStatusStore } from "@/stores/ticketStatus";
@@ -498,7 +498,7 @@ function parseViews(views: View[]) {
       ...view,
       onClick: () => {
         currentView.value = {
-          label: view.label,
+          label: displayViewLabel(view),
           icon: view.icon,
         };
         router.push({

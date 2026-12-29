@@ -57,6 +57,7 @@ def get_user():
     )
     user_team = get_agents_team()
     user_team_names = [team["team_name"] for team in user_team]
+    has_call_logs = "telephony" in frappe.get_installed_apps()
 
     return {
         "has_desk_access": has_desk_access,
@@ -65,6 +66,8 @@ def get_user():
         "has_agent_record": has_agent_record,
         "user_id": user_id,
         "is_manager": is_manager,
+        "can_read_call_logs": has_call_logs and frappe.has_permission("TP Call Log", "read"),
+        "can_create_call_log": has_call_logs and frappe.has_permission("TP Call Log", "create"),
         "user_image": user_image,
         "user_first_name": user_first_name,
         "user_name": user_name,

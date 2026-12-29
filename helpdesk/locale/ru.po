@@ -1311,7 +1311,7 @@ msgstr "Организация"
 
 #: desk/src/pages/call-logs/CallLogModal.vue:209
 msgid "Completed"
-msgstr "Завершенно"
+msgstr "Завершено"
 
 #. Label of the condition (Code) field in DocType 'HD Service Level Agreement'
 #. Label of the condition_json (Code) field in DocType 'HD Service Level
@@ -3012,7 +3012,7 @@ msgstr "Частное лицо"
 
 #: desk/src/pages/call-logs/CallLogModal.vue:212
 msgid "Initiated"
-msgstr "По инициативе"
+msgstr "Начато"
 
 #: desk/src/components/erpnext-integration/ERPNextIntegrationSettings.vue:59
 msgid "Install the"
@@ -3644,7 +3644,7 @@ msgstr "Новый деловой праздник"
 
 #: desk/src/pages/call-logs/CallLogModal.vue:221
 msgid "New Call Log"
-msgstr "Открыть журнал вызовов"
+msgstr "Новая запись о звонке"
 
 #: desk/src/components/Settings/FieldDependency/FieldDependency.vue:104
 msgid "New Field Dependency"
@@ -4122,7 +4122,7 @@ msgstr "Ожидающие приглашения"
 #: desk/src/pages/home/components/PendingTickets.vue:234
 #: desk/src/pages/home/components/PendingTickets.vue:238
 msgid "Pending Tickets"
-msgstr "Ожидающие билеты"
+msgstr "Заявки в ожидании"
 
 #: helpdesk/api/dashboard.py:564
 msgid "Percentage of total tickets by channel"
@@ -6861,4 +6861,36 @@ msgstr "Все статьи"
 #: desk/vite-onboarding-localization.js
 msgid "Open docs"
 msgstr "Открыть документацию"
+
+#: helpdesk/setup/default_views.py
+msgid "My Feedback"
+msgstr "Мои отзывы"
+
+#: helpdesk/setup/default_views.py
+msgid "Recently Assigned Tickets"
+msgstr "Недавно назначенные заявки"
+
+#: desk/src/pages/call-logs/CallLogs.vue
+msgid "No Call Logs Found"
+msgstr "Записей о звонках пока нет"
+
+#: desk/src/pages/call-logs/CallLogs.vue
+msgid "You do not have access to call logs."
+msgstr "У вас нет доступа к журналу звонков."
+
+#: desk/src/pages/call-logs/CallLogs.vue
+msgid "Unknown"
+msgstr "Неизвестно"
+
+#: desk/src/pages/call-logs/CallLogs.vue
+msgid "Missed Call"
+msgstr "Пропущенный звонок"
+
+#: desk/src/pages/call-logs/CallLogs.vue
+msgid "Declined"
+msgstr "Отклонён"
+
+#: desk/src/pages/call-logs/CallLogs.vue
+msgid "{0} s"
+msgstr "{0} с"
 

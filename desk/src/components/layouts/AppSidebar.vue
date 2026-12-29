@@ -121,7 +121,8 @@ import {
 import UserMenu from "@/components/UserMenu.vue";
 import ViewModal from "@/components/ViewModal.vue";
 import { useDevice } from "@/composables";
-import { currentView, useView } from "@/composables/useView";
+import { currentView, displayViewLabel, useView } from "@/composables/useView";
+import { useAuthStore } from "@/stores/auth";
 import { useNotificationStore } from "@/stores/notification";
 import { useSidebarStore } from "@/stores/sidebar";
 import { useTelephonyStore } from "@/stores/telephony";
@@ -157,6 +158,7 @@ const router = useRouter();
 const device = useDevice();
 const notificationStore = useNotificationStore();
 const sidebarStore = useSidebarStore();
+const auth = useAuthStore();
 const { isCallingEnabled } = storeToRefs(useTelephonyStore());
 const { pinnedViews, publicViews, viewActions, handleView } = useView();
 
@@ -207,7 +209,7 @@ const navItems = computed(() => {
     ? customerPortalSidebarOptions
     : agentPortalSidebarOptions;
   return options
-    .filter((item) => isCallingEnabled.value || item.label !== __("Call Logs"))
+    .filter((item) => item.to !== "CallLogs" || (isCallingEnabled.value && auth.canReadCallLogs))
     .map((option, index) => ({
       label: option.label,
       icon: option.icon,
@@ -279,7 +281,7 @@ const sections = computed(() => {
 
 function parseViews(views: any[]) {
   return views.map((view) => ({
-    label: view.label,
+    label: displayViewLabel(view),
     icon: getIcon(view.icon),
     isActive: activeItem.value === view.name,
     onClick: () =>
@@ -287,7 +289,7 @@ function parseViews(views: any[]) {
         view.name,
         { name: view.route_name, query: { view: view.name } },
         () => {
-          currentView.value = { label: view.label, icon: view.icon };
+          currentView.value = { label: displayViewLabel(view), icon: view.icon };
         }
       ),
     key: view.name,

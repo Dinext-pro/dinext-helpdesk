@@ -391,6 +391,7 @@ export interface View {
   icon?: string;
   label?: string;
   is_default?: boolean;
+  is_standard?: boolean;
   pinned?: boolean;
   public?: boolean;
   group_by_field?: string;
