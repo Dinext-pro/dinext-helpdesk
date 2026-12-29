@@ -169,6 +169,7 @@ function reload(val) {
   )
     return;
 
+  options.abort();
   options.update({
     params: {
       txt: val,

@@ -104,6 +104,7 @@ describe("Helpdesk interface language", () => {
         }
       });
       cy.focused().should("match", 'input[role="combobox"]').type(search, {delay: 0});
+      cy.focused().should("have.value", search);
       cy.wait("@findLanguage").then(({response}) => {
         expect(response.statusCode).to.eq(200);
         const option = response.body.message.find(row => row.value === language);
@@ -561,8 +562,10 @@ describe("Helpdesk interface language", () => {
 
       menu(destination.title);
       cy.contains('[role="menuitem"]', /^Изменить заголовок$/).click();
-      cy.contains(dialog, "Изменить категорию").find("textarea").should("have.value", destination.title)
-        .clear().type(renamed);
+      const titleInput = () => cy.contains(dialog, "Изменить категорию").find("textarea");
+      titleInput().should("have.value", destination.title).focus();
+      titleInput().should("be.focused").type("{selectall}" + renamed);
+      titleInput().should("have.value", renamed);
       cy.contains(dialog + " button", /^Сохранить$/).click();
       cy.wait("@renameCategory").its("response.body.message")
         .should("include", {name:destination.category, category_name:renamed});
