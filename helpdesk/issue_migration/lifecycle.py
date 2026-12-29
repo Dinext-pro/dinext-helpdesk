@@ -102,8 +102,7 @@ def guard_ticket_write(ticket):
 def validate_ticket(doc, method=None):
     if doc.is_new():
         return
-    if doc.get("__hd_previous") is not None and tracked(doc.name):
-        check_conflicts(doc)
+    check_conflicts(doc)
     guard_ticket_write(doc.name)
     pair = pair_for("ticket_id", doc.name)
     if pair and not pair.active:

@@ -68,6 +68,23 @@ describe("Virtual Task for a ticket opened in Helpdesk", () => {
           }).its("body.message").should("include", {project: data.key, expected: due});
         }
 
+        cy.request({
+          method: "POST",
+          url: "/api/method/frappe.client.set_value",
+          headers,
+          failOnStatusCode: false,
+          body: {
+            doctype: "HD Ticket",
+            name: data.native_ticket,
+            fieldname: {
+              subject: data.key + " stale",
+              __hd_previous: {subject: data.key + " 2030-03-04"},
+            },
+          },
+        }).its("body.exc_type").should("eq", "TimestampMismatchError");
+        cy.request(ticket).its("body.data.subject").should("eq", data.key + " 2030-03-06");
+        cy.request(url).its("body.data.subject").should("eq", data.key + " 2030-03-06");
+
         cy.visit("/app/task/" + encodeURIComponent(task));
         cy.location("pathname").should("eq", "/helpdesk/tickets/" + data.native_ticket);
 
