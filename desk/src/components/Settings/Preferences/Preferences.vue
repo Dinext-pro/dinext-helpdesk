@@ -14,7 +14,7 @@
           v-if="isDirty"
           variant="solid"
           :label="__('Save')"
-          :loading="user.save.loading"
+          :loading="savePreferences.loading"
           @click="save"
         />
       </Transition>
@@ -36,7 +36,12 @@
             {{ __("Language & Time") }}
           </div>
           <div class="mt-6">
-            <LanguageTimezoneSetting :user="user" />
+            <LanguageTimezoneSetting
+              :language="language"
+              :timezone="timezone"
+              @update:language="language = $event || auth.language"
+              @update:timezone="timezone = $event || auth.timezone"
+            />
           </div>
         </div>
       </div>
@@ -45,8 +50,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, watch } from "vue";
-import { Button, createDocumentResource, toast } from "frappe-ui";
+import { computed, ref, watch } from "vue";
+import { Button, createResource, toast } from "frappe-ui";
 import SettingsLayoutBase from "@/components/layouts/SettingsLayoutBase.vue";
 import UnsavedBadge from "@/components/UnsavedBadge.vue";
 import HDLogo from "@/assets/logos/HDLogo.vue";
@@ -58,28 +63,28 @@ import ThemeSwitcher from "./components/ThemeSwitcher.vue";
 import LanguageTimezoneSetting from "./components/LanguageTimezoneSetting.vue";
 
 const config = useConfigStore();
-const { userId } = useAuthStore();
-const user = createDocumentResource({ doctype: "User", name: userId });
+const auth = useAuthStore();
+const language = ref(auth.language);
+const timezone = ref(auth.timezone);
 
-const isDirty = computed(() => {
-  if (!user.originalDoc) return false;
-  return (
-    user.doc?.language !== user.originalDoc?.language ||
-    user.doc?.time_zone !== user.originalDoc?.time_zone
-  );
+const isDirty = computed(() => language.value !== auth.language || timezone.value !== auth.timezone);
+
+const savePreferences = createResource({
+  url: "helpdesk.api.auth.set_user_preferences",
+  onSuccess() {
+    toast.success(__("Preferences updated successfully."));
+    window.location.reload();
+  },
+  onError(error: { messages?: string[] }) {
+    toast.error(error.messages?.[0] || __("Could not save personal preferences."));
+  },
 });
 
 function save() {
-  user.save.submit(null, {
-    onSuccess: () => {
-      toast.success(__("Preferences updated successfully."));
-      // Language/timezone changes require a reload to take effect app-wide.
-      window.location.reload();
-    },
-    onError: (error: { message: string; messages: string[] }) => {
-      toast.error(error.message + ": " + error.messages?.[0]);
-    },
-  });
+  const preferences: { language?: string; time_zone?: string } = {};
+  if (language.value !== auth.language) preferences.language = language.value;
+  if (timezone.value !== auth.timezone) preferences.time_zone = timezone.value;
+  savePreferences.submit(preferences).catch(() => {});
 }
 
 watch(isDirty, (value) => {

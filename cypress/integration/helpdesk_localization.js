@@ -9,10 +9,10 @@ describe("Helpdesk interface language", () => {
       body: {usr: peer ? data.other : data.owner, pwd: data.password}});
   }
 
-  function openSettings() {
+  function openSettings(label = "Настройки") {
     cy.visit("/helpdesk/tickets/" + data.ticket);
     cy.contains('button[aria-haspopup="menu"]', "Migration", {timeout: 60000}).click();
-    cy.contains('[role="menuitem"]', /^Настройки$/).click();
+    cy.contains('[role="menuitem"]', label).click();
     cy.get('[role="dialog"]:visible nav').should("be.visible");
   }
 
@@ -56,7 +56,7 @@ describe("Helpdesk interface language", () => {
     cy.get("input[placeholder='Задайте вопрос…']", {timeout: 60000}).should("be.visible");
   });
 
-  it("uses English after switching language without changing the ticket", () => {
+  it("uses the customer's English profile language without changing the ticket", () => {
     signIn("en");
     cy.visit("/helpdesk/my-tickets/" + data.ticket);
     cy.contains("Ticket details", {timeout: 60000}).should("be.visible");
@@ -65,6 +65,52 @@ describe("Helpdesk interface language", () => {
         expect(ticket.subject).to.eq(data.key);
         expect(ticket.priority).to.eq("High");
       });
+  });
+
+  it("switches the agent interface to English and back in Preferences", () => {
+    cy.task("grantHelpdeskSettingsRole", "Agent", {log: false});
+    signIn("ru");
+    cy.intercept("POST", "**/helpdesk.api.auth.set_user_preferences*").as("savePreferences");
+
+    function switchLanguage({settings, preferences, hint, save, search, language, heading}) {
+      openSettings(settings);
+      cy.contains('[role="dialog"]:visible nav button', preferences).click();
+      cy.contains('[role="dialog"]:visible span', hint).parent().parent().find("button").click();
+      cy.intercept("POST", "**/frappe.desk.search.search_link*", request => {
+        if (request.body.doctype === "Language" && request.body.txt === search) {
+          request.alias = "findLanguage";
+        }
+      });
+      cy.focused().should("match", 'input[role="combobox"]').type(search, {delay: 0});
+      cy.wait("@findLanguage").then(({response}) => {
+        expect(response.statusCode).to.eq(200);
+        const option = response.body.message.find(row => row.value === language);
+        expect(option).to.exist;
+        cy.get('[role="listbox"]:visible').contains('[role="option"]', option.label || option.value).click();
+      });
+      cy.contains('[role="dialog"]:visible button', new RegExp("^" + save + "$")).click();
+      cy.wait("@savePreferences").its("response.statusCode").should("eq", 200);
+      cy.contains(new RegExp("^" + heading + "$"), {timeout: 60000}).should("be.visible");
+      cy.request("/api/resource/User/" + encodeURIComponent(data.owner))
+        .its("body.data.language").should("eq", language);
+      cy.clearCookies();
+      cy.request({method: "POST", url: "/api/method/login", log: false,
+        body: {usr: data.owner, pwd: data.password}});
+      cy.visit("/helpdesk/tickets/" + data.ticket);
+      cy.contains(new RegExp("^" + heading + "$"), {timeout: 60000}).should("be.visible");
+    }
+
+    switchLanguage({
+      settings: "Настройки", preferences: "Предпочтения", hint: "Изменить язык приложения.",
+      save: "Сохранить", search: "English", language: "en", heading: "Activity",
+    });
+    switchLanguage({
+      settings: "Settings", preferences: "Preferences", hint: "Change language of the application.",
+      save: "Save", search: "ru", language: "ru", heading: "Активность",
+    });
+
+    cy.request("/api/resource/HD%20Ticket/" + data.ticket)
+      .its("body.data").should("include", {subject: data.key, priority: "High"});
   });
 
   it("uses Russian labels when the same ticket opens in the agent workspace", () => {

@@ -2,6 +2,7 @@
 
 import frappe
 from frappe.translate import MERGED_TRANSLATION_KEY, get_all_translations
+from helpdesk.api.auth import set_user_preferences
 from helpdesk.api.general import get_translations
 
 from . import browser
@@ -34,10 +35,21 @@ def run():
         assert translations["Account SID is required"] == "Укажите идентификатор аккаунта."
         assert translations["Personal number is required"] == "Укажите личный номер телефона."
         assert frappe.db.get_value("HD Ticket", fixture["ticket"], "priority") == "High"
-        frappe.set_user("Administrator")
-        browser.set_language(fixture["key"], "en")
-        frappe.set_user(fixture["owner"])
+        fields = ["language", "time_zone"]
+        peer_preferences = frappe.db.get_value("User", fixture["other"], fields)
+        set_user_preferences(language="en", time_zone="UTC")
+        assert frappe.db.get_value("User", fixture["owner"], fields) == ("en", "UTC")
+        assert frappe.defaults.get_user_default("time_zone") == "UTC"
         assert get_translations().get("Ticket details", "Ticket details") == "Ticket details"
+        for language, time_zone in (("unknown-test-language", "UTC"), ("ru", "Unknown/TestZone")):
+            try:
+                set_user_preferences(language=language, time_zone=time_zone)
+            except frappe.ValidationError:
+                pass
+            else:
+                raise AssertionError("Invalid preferences changed the profile")
+            assert frappe.db.get_value("User", fixture["owner"], fields) == ("en", "UTC")
+        assert frappe.db.get_value("User", fixture["other"], fields) == peer_preferences
 
         frappe.set_user("Administrator")
         frappe.db.set_value("User", fixture["other"], "language", None)
@@ -48,5 +60,6 @@ def run():
         return True
     finally:
         frappe.set_user("Administrator")
+        frappe.defaults.clear_default("time_zone", parent=fixture["owner"])
         browser.cleanup(fixture["key"])
         frappe.cache.hdel(MERGED_TRANSLATION_KEY, "ru")

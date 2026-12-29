@@ -10,14 +10,13 @@
         </span>
       </div>
       <Link
-        :model-value="user.doc?.language"
+        v-model="language"
         doctype="Language"
         class="w-40"
         side="top"
         align="end"
         :placeholder="__('Select language')"
         hide-clear-button
-        @update:model-value="updateLanguage"
       />
     </div>
     <div class="flex items-center justify-between gap-4">
@@ -30,9 +29,8 @@
         </span>
       </div>
       <TimezoneControl
-        :model-value="user.doc?.time_zone"
+        v-model="timezone"
         class="w-40"
-        @update:model-value="updateTimezone"
       />
     </div>
   </div>
@@ -43,15 +41,6 @@ import Link from "@/components/frappe-ui/Link.vue";
 import TimezoneControl from "@/components/TimezoneControl.vue";
 import { __ } from "@/translation";
 
-const props = defineProps<{ user: any }>();
-
-function updateLanguage(value: string | null) {
-  if (!props.user.doc) return;
-  props.user.doc.language = value || props.user.originalDoc?.language;
-}
-
-function updateTimezone(value: string | null) {
-  if (!props.user.doc) return;
-  props.user.doc.time_zone = value || props.user.originalDoc?.time_zone;
-}
+const language = defineModel<string | null>("language");
+const timezone = defineModel<string | null>("timezone");
 </script>

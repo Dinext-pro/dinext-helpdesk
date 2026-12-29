@@ -88,6 +88,32 @@ def get_user():
     }
 
 
+@frappe.whitelist(methods=["POST"])
+def set_user_preferences(language: str | None = None, time_zone: str | None = None):
+    """Save the current user's locale preferences without granting User write access."""
+    from frappe.core.doctype.user.user import get_timezones
+
+    user = frappe.session.user
+    if user == "Guest":
+        raise frappe.PermissionError
+
+    preferences = {}
+    if language is not None:
+        if not frappe.db.exists("Language", language):
+            frappe.throw(frappe._("Choose a valid language."))
+        preferences["language"] = language
+    if time_zone is not None:
+        if time_zone not in get_timezones()["timezones"]:
+            frappe.throw(frappe._("Choose a valid time zone."))
+        preferences["time_zone"] = time_zone
+
+    if preferences:
+        frappe.db.set_value("User", user, preferences)
+        if time_zone is not None:
+            frappe.defaults.set_default("time_zone", time_zone, user)
+        frappe.clear_cache(user=user)
+
+
 @frappe.whitelist()
 @agent_only
 def get_current_user_email_info():
