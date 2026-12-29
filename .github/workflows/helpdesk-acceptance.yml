@@ -69,6 +69,9 @@ jobs:
           cypress="$browser_tools/node_modules/.bin/cypress"
           "$cypress" verify
           printf 'DINEXT_TEST_CYPRESS=%s\n' "$cypress" >> "$GITHUB_ENV"
+          chrome="$(command -v google-chrome)"
+          "$chrome" --version
+          printf 'DINEXT_TEST_BULK_BROWSER=%s\n' "$chrome" >> "$GITHUB_ENV"
       - name: Install Helpdesk and run migration acceptance
         run: python .github/ci/helpdesk_acceptance.py "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.ci-support/.github/ci" "${{ matrix.suite }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

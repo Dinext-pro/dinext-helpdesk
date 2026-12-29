@@ -93,7 +93,7 @@ def main():
     if not cypress.is_file() or not os.access(cypress, os.X_OK):
         raise SystemExit(f"Cypress is unavailable at {cypress}")
     command = ["xvfb-run", "-a", str(cypress), "run", "--project", str(project),
-               "--config-file", "cypress.helpdesk.config.js", "--browser", "electron"]
+               "--config-file", "cypress.helpdesk.config.js"]
     if not options.all:
         command.extend(("--spec", str(project / "cypress/integration/helpdesk_smtp.js")))
     with Sink() as smtp:
@@ -104,17 +104,18 @@ def main():
         env.pop("DINEXT_TEST_HELPDESK_GROUP", None)
         try:
             if options.all:
-                # Give bulk closure a fresh renderer after the other browser checks.
+                # Give bulk closure a fresh renderer and allow CI to use Chrome for it.
+                bulk_browser = env.get("DINEXT_TEST_BULK_BROWSER", "electron")
                 failed = []
-                for group in ("main", "bulk"):
+                for group, browser in (("main", "electron"), ("bulk", bulk_browser)):
                     group_env = {**env, "DINEXT_TEST_HELPDESK_GROUP": group}
-                    result = subprocess.run(command, cwd=bench, env=group_env)
+                    result = subprocess.run([*command, "--browser", browser], cwd=bench, env=group_env)
                     if result.returncode:
                         failed.append(group)
                 if failed:
                     raise SystemExit("Helpdesk browser checks failed in " + ", ".join(failed))
             else:
-                subprocess.run(command, cwd=bench, env=env, check=True)
+                subprocess.run([*command, "--browser", "electron"], cwd=bench, env=env, check=True)
             verify(smtp.messages)
             print("SMTP envelope, Message-ID, In-Reply-To and one delivery verified")
         finally:
