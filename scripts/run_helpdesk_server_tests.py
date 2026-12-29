@@ -91,6 +91,7 @@ def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--list", action="store_true", help="List the scenarios without connecting to Frappe")
     parser.add_argument("--virtual-task", action="store_true", help="Run mail and virtual task scenarios")
+    parser.add_argument("--coverage", action="store_true", help="Record coverage using the CI coverage configuration")
     args = parser.parse_args()
     scenarios = VIRTUAL_TASK_SCENARIOS if args.virtual_task else SCENARIOS
     if args.list:
@@ -102,14 +103,24 @@ def main():
     os.environ["DEV_SERVER"] = "1"
     os.chdir(bench / "sites")
     check_site(bench)
+    python = [sys.executable]
+    site = ["bench"]
+    site_cwd = bench
+    if args.coverage:
+        os.environ.setdefault("COVERAGE_RCFILE", str(project / ".github/ci/helpdesk-coverage.ini"))
+        os.environ.setdefault("COVERAGE_FILE", str(bench / ".coverage-helpdesk"))
+        python += ["-m", "coverage", "run"]
+        # Bench starts a separate interpreter. Measure the site command inside that interpreter.
+        site = [*python, "-m", "frappe.utils.bench_helper", "frappe"]
+        site_cwd = bench / "sites"
     failed = []
     if not args.virtual_task:
-        result = subprocess.run([sys.executable, "-m", "unittest", f"{PACKAGE}.test_contract"], cwd=project)
+        result = subprocess.run([*python, "-m", "unittest", f"{PACKAGE}.test_contract"], cwd=project)
         if result.returncode:
             failed.append("test_contract")
     for number, scenario in enumerate(scenarios, 1):
         print(f"[{number}/{len(scenarios)}] {scenario}", flush=True)
-        result = subprocess.run(["bench", "--site", SITE, "execute", f"{PACKAGE}.{scenario}"], cwd=bench)
+        result = subprocess.run([*site, "--site", SITE, "execute", f"{PACKAGE}.{scenario}"], cwd=site_cwd)
         if result.returncode:
             failed.append(scenario)
         check_site(bench)

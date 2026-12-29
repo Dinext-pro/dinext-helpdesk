@@ -92,22 +92,26 @@ def main():
         bench.run(python, scripts / "run_helpdesk_server_tests.py", "--virtual-task", timeout=900)
         return
 
+    bench.run(python, "-m", "pip", "install", "coverage==7.10.7")
+    os.environ["COVERAGE_RCFILE"] = str(APPLICATIONS.with_name("helpdesk-coverage.ini"))
+    os.environ["COVERAGE_FILE"] = str(work / ".coverage-helpdesk")
+    frappe_command = (python, "-m", "coverage", "run", "-m", "frappe.utils.bench_helper", "frappe")
     os.environ["DEV_SERVER"] = "1"
+    failed = []
     with ExitStack() as services:
         web = services.enter_context(service(
-            bench.path, artifacts / "web.log",
-            "bench", "--site", SITE, "serve", "--port", "8000", "--noreload",
+            bench.path / "sites", artifacts / "web.log",
+            *frappe_command, "--site", SITE, "serve", "--port", "8000", "--noreload",
         ))
         services.enter_context(service(
-            bench.path, artifacts / "worker.log", "bench", "worker", "--queue", "short,default,long",
+            bench.path / "sites", artifacts / "worker.log", *frappe_command, "worker", "--queue", "short,default,long",
         ))
         services.enter_context(service(
             bench.path, artifacts / "realtime.log", "node", "apps/frappe/socketio.js",
         ))
         wait_for_web(web)
-        failed = []
         for suite, arguments, timeout in (
-            ("server", ("run_helpdesk_server_tests.py",), 2700),
+            ("server", ("run_helpdesk_server_tests.py", "--coverage"), 2700),
             ("browser and SMTP", ("run_helpdesk_smtp.py", "--all"), 3000),
         ):
             script, *options = arguments
@@ -115,9 +119,14 @@ def main():
                 bench.run(python, scripts / script, *options, timeout=timeout)
             except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
                 failed.append({"suite": suite, "error": str(error)})
-        if failed:
-            (artifacts / "failures.json").write_text(json.dumps(failed, indent=2) + "\n")
-            raise RuntimeError("Helpdesk acceptance failed: " + ", ".join(item["suite"] for item in failed))
+    try:
+        bench.run(python, "-m", "coverage", "combine")
+        bench.run(python, "-m", "coverage", "json", "-o", artifacts / "branch-coverage.json")
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+        failed.append({"suite": "branch coverage", "error": str(error)})
+    if failed:
+        (artifacts / "failures.json").write_text(json.dumps(failed, indent=2) + "\n")
+        raise RuntimeError("Helpdesk acceptance failed: " + ", ".join(item["suite"] for item in failed))
 
 
 if __name__ == "__main__":
