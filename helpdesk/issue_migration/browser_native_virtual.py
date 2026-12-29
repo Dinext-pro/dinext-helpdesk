@@ -6,7 +6,7 @@ from frappe.utils import add_days, now_datetime
 
 from . import browser, runner
 from .intake import INTAKE, sync_virtual_task
-from .virtual_task import TASK_FIELD
+from .virtual_task import PROJECT_FIELD, TASK_FIELD
 
 
 def seed(direct=False):
@@ -58,15 +58,17 @@ def fixture_message(key):
     return runner.digest(["browser-native-virtual", key])
 
 
-def cleanup(key, direct=False):
+def cleanup(key, direct=False, ticket_id=None):
     browser.guard()
     if not re.fullmatch(r"HD-MIG-[0-9a-f]{12}", key) or frappe.db.get_value("Issue", key, "project") != key:
         raise frappe.PermissionError
     owner, _ = browser.users(key)
     if direct:
-        ticket = frappe.db.get_value("HD Ticket", {"raised_by": owner, "subject": key + " native virtual"},
-                                     ["name", TASK_FIELD], as_dict=True)
-        if not ticket:
+        ticket = frappe.db.get_value(
+            "HD Ticket", {"name": str(ticket_id), "raised_by": owner},
+            ["name", PROJECT_FIELD, TASK_FIELD], as_dict=True,
+        )
+        if not ticket or ticket.get(PROJECT_FIELD) not in (None, "", key):
             raise frappe.PermissionError
         if task := ticket.get(TASK_FIELD):
             filters = {"name": task, "project": key, "type": "Issue", "custom_linked_issue": ["is", "not set"]}

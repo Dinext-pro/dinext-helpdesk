@@ -177,7 +177,7 @@ module.exports = {
             const args = [current.key];
             if (scope === "smtp") args.push(smtpPort);
             if (scope === "bulk" && current.job) args.push(current.job);
-            if (scope === "native_virtual" && current.direct) args.push(1);
+            if (scope === "native_virtual" && current.direct) args.push(1, current.native_ticket);
             try {
               if (current.addressBook) invoke("cleanup_address_book", current.key);
             } finally {
