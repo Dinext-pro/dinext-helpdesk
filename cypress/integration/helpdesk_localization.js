@@ -116,9 +116,15 @@ describe("Helpdesk interface language", () => {
       cy.contains(new RegExp("^" + heading + "$"), {timeout: 60000}).should("be.visible");
       cy.request("/api/resource/User/" + encodeURIComponent(data.owner))
         .its("body.data.language").should("eq", language);
-      cy.clearCookies();
-      cy.request({method: "POST", url: "/api/method/login", log: false,
-        body: {usr: data.owner, pwd: data.password}});
+      cy.getCookie("sid", {log: false}).should("exist").then(({value: previousSession}) => {
+        cy.request({method: "POST", url: "/api/method/login", log: false,
+          body: {usr: data.owner, pwd: data.password}});
+        cy.getCookie("sid", {log: false}).should(cookie => {
+          const newSession = cookie?.value;
+          expect(Boolean(newSession && newSession !== "Guest" && newSession !== previousSession),
+            "fresh authenticated session").to.equal(true);
+        });
+      });
       cy.visit("/helpdesk/tickets/" + data.ticket);
       cy.contains(new RegExp("^" + heading + "$"), {timeout: 60000}).should("be.visible");
     }
