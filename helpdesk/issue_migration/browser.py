@@ -75,15 +75,16 @@ def seed(with_history=False):
     return dict(key=key, owner=owner, other=other, password=password, ticket=ticket)
 
 
-def set_language(key, language):
+def set_language(key, language, peer=False):
     guard()
     if not re.fullmatch(r"HD-MIG-[0-9a-f]{12}", key) or language not in ("ru", "en"):
         raise frappe.PermissionError
-    owner, _ = users(key)
+    owner, other = users(key)
     if frappe.db.get_value("Issue", key, "owner") != owner:
         raise frappe.PermissionError
-    frappe.db.set_value("User", owner, "language", language)
-    frappe.clear_cache(user=owner)
+    user = other if peer else owner
+    frappe.db.set_value("User", user, "language", language)
+    frappe.clear_cache(user=user)
     return True
 
 
@@ -353,6 +354,14 @@ def cleanup(key):
         frappe.db.delete(table, {"parent": key, "parenttype": "Issue"})
     frappe.db.delete("Issue", {"name": key})
     frappe.db.delete("Project", {"name": key})
+    category = frappe.db.exists("HD Article Category", {"category_name": key, "owner": owner})
+    if category:
+        for article in frappe.get_all("HD Article", filters={"category": category, "owner": owner}, pluck="name"):
+            frappe.db.delete("HD Article Feedback", {"article": article})
+            frappe.db.delete("Version", {"ref_doctype": "HD Article", "docname": article})
+            frappe.db.delete("HD Article", {"name": article, "category": category, "owner": owner})
+        if not frappe.db.exists("HD Article", {"category": category}):
+            frappe.db.delete("HD Article Category", {"name": category, "owner": owner})
     for email in users(key):
         frappe.db.delete("HD Agent", {"name": email, "user": email, "agent_name": key})
         frappe.db.delete("HD View", {"dt": "HD Ticket", "user": email, "owner": email})

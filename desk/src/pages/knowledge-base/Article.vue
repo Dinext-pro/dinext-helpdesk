@@ -5,17 +5,17 @@
         <div class="flex gap-2 items-center crumbs max-w-[50vw]">
           <Breadcrumbs :items="breadcrumbs" class="-ms-0.5 truncate" />
           <Badge
-            v-if="!article.loading"
+            v-if="article.data?.status"
             variant="subtle"
             :theme="article.data?.status === 'Draft' ? 'amber' : 'green'"
             size="md"
-            >{{ article.data?.status }}</Badge
+            >{{ __(article.data.status) }}</Badge
           >
         </div>
       </template>
       <template #right-header v-if="!isCustomerPortal">
         <!-- Default Buttons -->
-        <div class="flex gap-2" v-if="!editable && !article.loading">
+        <div class="flex gap-2" v-if="article.data && !editable && !article.loading">
           <Button
             :label="
               article.data?.status === 'Draft' ? __('Publish') : __('Unpublish')
@@ -29,7 +29,7 @@
 
     <div
       class="py-4 mx-auto w-full max-w-3xl px-5 flex flex-col"
-      v-if="!article.loading"
+      v-if="article.data && !article.loading"
     >
       <!-- article Info -->
       <div
@@ -241,6 +241,9 @@
     >
       <LoadingIndicator class="size-8" />
     </div>
+    <p v-else-if="article.error" role="alert" class="p-5 text-ink-gray-7">
+      {{ __("Could not load the article.") }}
+    </p>
     <MoveToCategoryModal
       v-model="moveToModal"
       @move="handleMoveToCategory"
@@ -411,11 +414,11 @@ const article: Resource<Article> = createResource({
   params: {
     name: props.articleId,
   },
-  auto: true,
   onSuccess: (data: Article) => {
     content.value = data.content;
     title.value = data.title;
     feedback.value = data.feedback;
+    articleStats.fetch().catch(() => {});
     if (isCustomerPortal.value) {
       capture("article_viewed", {
         data: {
@@ -444,8 +447,12 @@ const articleStats = createResource({
     dislikes.value = data.dislikes;
     views.value = data.views;
   },
-  auto: true,
 });
+
+function loadArticle() {
+  // The resource records errors and runs onError before rejecting.
+  article.reload().catch(() => {});
+}
 
 function incrementArticleViews(articleId: string) {
   incrementView.submit(
@@ -475,10 +482,12 @@ const toggleStatus = debounce(() => {
       onSuccess: (doc: Article) => {
         article.data.modified = doc.modified;
         article.data.published_on = doc.published_on;
-        if (status === "Published")
-          toast.success("Article published successfully.");
-        else toast.success("Article unpublished successfully.");
-        article.reload();
+        toast.success(
+          status === "Published"
+            ? __("Article published successfully.")
+            : __("Article unpublished successfully.")
+        );
+        loadArticle();
       },
     }
   );
@@ -495,7 +504,7 @@ function handleMoveToCategory(category: string) {
     },
     {
       onSuccess: () => {
-        article.reload();
+        loadArticle();
         moveToModal.value = false;
         toast.success(__(`Article has been successfully moved.`));
       },
@@ -573,7 +582,7 @@ function handleArticleUpdate() {
         });
         toast.success(__("Article updated successfully."));
         isDirty.value = false;
-        article.reload();
+        loadArticle();
       },
     }
   );
@@ -729,6 +738,7 @@ const breadcrumbs = computed(() => {
 });
 
 onMounted(() => {
+  loadArticle();
   setTimeout(() => {
     scrollToHeading();
   }, 100);

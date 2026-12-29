@@ -21,6 +21,7 @@
 import { ref, computed, watch, nextTick } from "vue";
 import { Dialog } from "frappe-ui";
 import Link from "@/components/frappe-ui/Link.vue";
+import { __ } from "@/translation";
 
 const emit = defineEmits(["move"]);
 const showDialog = defineModel<boolean>();
@@ -46,14 +47,14 @@ watch(showDialog, async (val) => {
   }, 300);
 });
 
-const actions = [
+const actions = computed(() => [
   {
-    label: "Move",
+    label: __("Move"),
     variant: "solid",
     onClick: () => {
       emit("move", category.value);
       category.value = "";
     },
   },
-];
+]);
 </script>

@@ -41,8 +41,8 @@ module.exports = {
       let current;
       const cleanupFailures = [];
       on("task", {
-        setHelpdeskLanguage(language) {
-          return invoke("set_language", current.key, language);
+        setHelpdeskLanguage({language, peer = false}) {
+          return invoke("set_language", current.key, language, Number(peer));
         },
         makeHelpdeskAgent() {
           return invoke("make_agent", current.key);

@@ -2,11 +2,11 @@ describe("Helpdesk interface language", () => {
   let data;
   before(() => cy.task("seed", null, {log: false, timeout: 200000}).then(row => { data = row; }));
 
-  function signIn(language) {
+  function signIn(language, peer = false) {
     cy.clearCookies();
-    cy.task("setHelpdeskLanguage", language);
+    cy.task("setHelpdeskLanguage", {language, peer});
     cy.request({method: "POST", url: "/api/method/login", log: false,
-      body: {usr: data.owner, pwd: data.password}});
+      body: {usr: peer ? data.other : data.owner, pwd: data.password}});
   }
 
   function openSettings() {
@@ -15,6 +15,32 @@ describe("Helpdesk interface language", () => {
     cy.contains('[role="menuitem"]', /^Настройки$/).click();
     cy.get('[role="dialog"]:visible nav').should("be.visible");
   }
+
+  function dismissHelpPanel() {
+    cy.get("body").then(body => {
+      const panel = body.find(".fixed:visible").filter((_, element) =>
+        /^(Начало работы|Справочный центр)$/.test(element.firstElementChild?.firstElementChild?.textContent.trim() || ""));
+      const dismiss = panel.find('button[aria-label="Закрыть"]:visible');
+      if (dismiss.length) cy.wrap(dismiss.first()).click();
+    });
+  }
+
+  it("opens the Russian login page and retains the requested Helpdesk address", () => {
+    const searchPath = "/helpdesk/kb-public?from=portal&search=help";
+    for (const [path, destination] of [["/helpdesk/", "/helpdesk/home"], [searchPath, searchPath]]) {
+      cy.visit(path, {
+        onBeforeLoad(window) {
+          window.document.cookie = "preferred_language=ru; path=/";
+        },
+      });
+      cy.location("pathname", {timeout: 60000}).should("eq", "/login");
+      cy.location("search").should(search => {
+        expect(new URLSearchParams(search).get("redirect-to")).to.eq(destination);
+      });
+      cy.get("html").should("have.attr", "lang", "ru");
+      cy.contains('button[type="submit"]:visible', "Логин").should("be.visible");
+    }
+  });
 
   it("uses Russian labels in the customer ticket and mobile knowledge base", () => {
     signIn("ru");
@@ -136,6 +162,77 @@ describe("Helpdesk interface language", () => {
     cy.contains('[role="dialog"] nav button', /^Общие$/).should("not.exist");
   });
 
+  it("localizes article editing, publishing and reading in Russian", () => {
+    const title = "Инструкция по тестовому обращению";
+    const content = "Откройте карточку и проверьте описание.";
+    const readArticle = (name) => cy.request({
+      url: "/api/method/helpdesk.api.knowledge_base.get_article",
+      qs: {name},
+      failOnStatusCode: false,
+    });
+
+    cy.task("grantHelpdeskSettingsRole", "Agent Manager", {log: false});
+    signIn("ru");
+    cy.intercept("POST", "**/helpdesk.api.knowledge_base.create_category*").as("category");
+    cy.visit("/helpdesk/kb");
+    cy.contains("#app-header", "База знаний", {timeout: 60000}).should("be.visible");
+    dismissHelpPanel();
+    cy.contains("#app-header button", /^Создать$/).click();
+    cy.contains('[role="menuitem"]', /^Категория$/).click();
+    cy.contains('[role="dialog"]', "Создать категорию")
+      .find("textarea").type(data.key);
+    cy.contains('[role="dialog"] button', /^Создать$/).click();
+
+    cy.wait("@category").its("response.body.message").then(({article, category}) => {
+      const agentUrl = "/helpdesk/kb/articles/" + article;
+      const customerCategory = "/helpdesk/kb-public/" + category;
+      const customerArticle = "/helpdesk/kb-public/articles/" + article;
+      cy.location("pathname").should("eq", agentUrl);
+      cy.contains("#app-header", "Черновик").should("be.visible");
+      cy.get('[placeholder="Заголовок"]').clear().type(title);
+      cy.contains("button", /^Сохранить$/).click();
+      cy.contains("Тело статьи нельзя оставить пустым.").should("be.visible");
+      cy.get('.ProseMirror[contenteditable="true"]').type(content);
+      cy.contains("button", /^Сохранить$/).click();
+      cy.contains("Статья успешно обновлена.").should("be.visible");
+      cy.clearCookies();
+      readArticle(article).its("status").should("eq", 403);
+
+      signIn("ru");
+      cy.visit(agentUrl);
+      cy.contains("#app-header", "Черновик").should("be.visible");
+      dismissHelpPanel();
+      cy.contains("#app-header button", /^Опубликовать$/).click();
+      cy.contains("Статья опубликована.").should("be.visible");
+      cy.contains("#app-header", "Опубликовано").should("be.visible");
+      cy.clearCookies();
+      readArticle(article).its("body.message").should("include", {title, status: "Published"});
+
+      signIn("ru", true);
+      cy.visit(customerCategory);
+      cy.contains("#app-header", "База знаний").should("be.visible");
+      cy.contains(title).click();
+      cy.location("pathname").should("eq", customerArticle);
+      cy.contains(content).should("be.visible");
+      cy.contains("Была ли эта статья полезной?").should("be.visible");
+
+      signIn("ru");
+      cy.visit(agentUrl);
+      cy.contains("#app-header", "Опубликовано").should("be.visible");
+      dismissHelpPanel();
+      cy.contains("#app-header button", /^Отменить публикацию$/).click();
+      cy.contains("Публикация статьи отменена.").should("be.visible");
+      cy.contains("#app-header", "Черновик").should("be.visible");
+      signIn("ru", true);
+      readArticle(article).its("status").should("eq", 403);
+      cy.visit(customerArticle);
+      cy.location("pathname").should("eq", "/helpdesk/kb-public");
+      cy.contains(content).should("not.exist");
+      cy.visit(customerArticle + "-missing");
+      cy.contains('[role="alert"]', "Не удалось загрузить статью.").should("be.visible");
+    });
+  });
+
   it("shows the Russian General settings to a system manager", () => {
     cy.task("grantHelpdeskSettingsRole", "System Manager", {log: false});
     signIn("ru");
@@ -153,12 +250,7 @@ describe("Helpdesk interface language", () => {
         cy.contains("Записей о звонках пока нет").should("be.visible");
       }
     });
-    cy.get("body").then(body => {
-      const helpPanel = body.find(".fixed:visible").filter((_, panel) =>
-        /^(Начало работы|Справочный центр)$/.test(panel.firstElementChild?.firstElementChild?.textContent.trim() || ""));
-      const closeHelp = helpPanel.find('button[aria-label="Закрыть"]');
-      if (closeHelp.length) cy.wrap(closeHelp).click();
-    });
+    dismissHelpPanel();
     cy.contains("#app-header button", "Новая запись о звонке").click();
     cy.contains('[role="dialog"]', "Новая запись о звонке").should("be.visible");
   });

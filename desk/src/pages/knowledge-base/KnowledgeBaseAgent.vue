@@ -412,13 +412,13 @@ const options = computed(() => {
       status: {
         custom: ({ item }) => {
           return h(Badge, {
-            ...statusMap[item],
+            ...statusPresentation.value[item],
           });
         },
       },
     },
     emptyState: {
-      title: "No articles found",
+      title: __("No articles found"),
       icon: h(LucideBookOpen, {
         class: "h-10 w-10",
       }),
@@ -439,7 +439,7 @@ const options = computed(() => {
   };
 });
 
-const statusMap = {
+const statusPresentation = computed(() => ({
   Published: {
     label: __("Published"),
     theme: "green",
@@ -452,7 +452,7 @@ const statusMap = {
     label: __("Archived"),
     theme: "gray",
   },
-};
+}));
 
 onMounted(() => {
   capture("kb_agent_page_viewed");

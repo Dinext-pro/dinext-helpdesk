@@ -27,6 +27,9 @@ def run():
             "Завершите связанные задачи перед закрытием обращения."
         )
         assert translations["{0} views"] == "Просмотров — {0}"
+        assert translations["Create Category"] == "Создать категорию"
+        assert translations["Article published successfully."] == "Статья опубликована."
+        assert translations["Article unpublished successfully."] == "Публикация статьи отменена."
         assert frappe.db.get_value("HD Ticket", fixture["ticket"], "priority") == "High"
         frappe.set_user("Administrator")
         browser.set_language(fixture["key"], "en")

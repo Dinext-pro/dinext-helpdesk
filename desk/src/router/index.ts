@@ -226,11 +226,8 @@ router.beforeEach(async (to, _, next) => {
   }
 
   if (!authStore.isLoggedIn) {
-    const redirectURL = to.fullPath !== "/" ? to.fullPath : "";
-
-    window.location.href =
-      LOGIN_PAGE +
-      (redirectURL ? `?redirect-to=/helpdesk${redirectURL}` : "/helpdesk");
+    const query = new URLSearchParams({"redirect-to": "/helpdesk" + to.fullPath});
+    window.location.href = `${LOGIN_PAGE}?${query}`;
   } else if (to.name === "TicketAgent" && !authStore.isAgent) {
     const ticketId = to.params.ticketId;
     next({
