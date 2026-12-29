@@ -51,6 +51,7 @@ module.exports = {
           return invoke("grant_settings_role", current.key, role);
         },
         seedHelpdeskAddressBook() {
+          current.addressBook = true;
           return invoke("seed_address_book", current.key);
         },
         seedBulk() {
@@ -160,7 +161,11 @@ module.exports = {
             if (scope === "smtp") args.push(smtpPort);
             if (scope === "bulk" && current.job) args.push(current.job);
             if (scope === "native_virtual" && current.direct) args.push(1);
-            invoke(scope ? scope + ".cleanup" : "cleanup", ...args);
+            try {
+              if (current.addressBook) invoke("cleanup_address_book", current.key);
+            } finally {
+              invoke(scope ? scope + ".cleanup" : "cleanup", ...args);
+            }
           }
         } catch (error) {
           cleanupFailures.push(spec.relative);

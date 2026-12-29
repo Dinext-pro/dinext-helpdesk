@@ -158,25 +158,53 @@ def seed_address_book(key):
         raise frappe.PermissionError
     email = f"{key.lower()}-contact@example.invalid"
     contact = frappe.get_doc(
-        doctype="Contact", name=key, owner=owner, first_name=key,
+        doctype="Contact", name=key, first_name=key,
         full_name=key, email_id=email,
     )
     contact.append("email_ids", {"email_id": email, "is_primary": 1})
     contact.db_insert()
     contact.email_ids[0].db_insert()
     customer = frappe.get_doc(
-        doctype="HD Customer", name=key, owner=owner, customer_name=key,
+        doctype="HD Customer", name=key, customer_name=key,
         customer_type="Company", primary_contact=key, email_id=email,
     )
     customer.append("contacts", {"contact_name": key})
     customer.db_insert()
     customer.contacts[0].db_insert()
-    empty = key + "-empty"
-    frappe.get_doc(
-        doctype="HD Customer", name=empty, owner=owner, customer_name=empty,
+    empty = frappe.get_doc(
+        doctype="HD Customer", name=key + "-empty", customer_name=key + "-empty",
         customer_type="Company",
-    ).db_insert()
-    return {"customer": key, "contact": key, "empty": empty, "email": email}
+    )
+    empty.db_insert()
+    # db_insert sets document ownership from the current Bench user.
+    for record in (contact, customer, empty):
+        frappe.db.set_value(record.doctype, record.name, "owner", owner, update_modified=False)
+    return {"customer": key, "contact": key, "empty": empty.name, "email": email}
+
+
+def cleanup_address_book(key):
+    guard()
+    if not re.fullmatch(r"HD-MIG-[0-9a-f]{12}", key):
+        raise frappe.PermissionError
+    owner, _ = users(key)
+    email = f"{key.lower()}-contact@example.invalid"
+    member = {"parent": key, "parenttype": "HD Customer", "contact_name": key}
+    customer = {"name": key, "owner": owner, "primary_contact": key}
+    contact = {"name": key, "owner": owner, "email_id": email}
+    if frappe.db.exists("HD Customer", customer):
+        frappe.db.delete("HD Customer Member", member)
+        frappe.db.delete("HD Customer", customer)
+    frappe.db.delete("HD Customer", {"name": key + "-empty", "owner": owner})
+    if frappe.db.exists("Contact", contact):
+        frappe.db.delete("Contact Email", {"parent": key, "parenttype": "Contact", "email_id": email})
+        frappe.db.delete("Contact", contact)
+    if (
+        frappe.db.exists("HD Customer", {"name": ["in", [key, key + "-empty"]]})
+        or frappe.db.exists("HD Customer Member", member)
+        or frappe.db.exists("Contact", {"name": key, "email_id": email})
+    ):
+        raise frappe.ValidationError("The synthetic address book was not removed")
+    return True
 
 
 def restore_transition(key):
@@ -384,12 +412,6 @@ def cleanup(key):
         frappe.db.delete(table, {"parent": key, "parenttype": "Issue"})
     frappe.db.delete("Issue", {"name": key})
     frappe.db.delete("Project", {"name": key})
-    if frappe.db.exists("HD Customer", {"name": key, "owner": owner, "primary_contact": key}):
-        frappe.db.delete("HD Customer Member", {"parent": key, "parenttype": "HD Customer", "contact_name": key})
-        frappe.db.delete("HD Customer", {"name": ["in", [key, key + "-empty"]], "owner": owner})
-        email = f"{key.lower()}-contact@example.invalid"
-        frappe.db.delete("Contact Email", {"parent": key, "parenttype": "Contact", "email_id": email})
-        frappe.db.delete("Contact", {"name": key, "owner": owner, "email_id": email})
     category = frappe.db.exists("HD Article Category", {"category_name": key, "owner": owner})
     if category:
         for article in frappe.get_all("HD Article", filters={"category": category, "owner": owner}, pluck="name"):
