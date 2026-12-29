@@ -40,7 +40,7 @@
         </div>
         <Dropdown :options="dropdownOptions" align="end">
           <template #default="{ open }">
-            <Button :label="activeFilter">
+            <Button :label="__(activeFilter)">
               <template #suffix>
                 <component
                   :is="open ? LucideChevronUp : LucideChevronDown"
@@ -56,7 +56,7 @@
             >
               <div class="flex items-center justify-between flex-1">
                 <span class="whitespace-nowrap">
-                  {{ item.label }}
+                  {{ __(item.label) }}
                 </span>
                 <LucideCheck
                   v-if="activeFilter === item.label"
@@ -90,8 +90,8 @@
           :title="__('No agent found')"
           :description="
             activeFilter.length
-              ? 'Change your search terms or filters'
-              : 'Add one to get started.'
+              ? __('Change your search terms or filters')
+              : __('Add one to get started.')
           "
         />
         <!-- Agent List -->
@@ -135,9 +135,9 @@
                   v-if="isManager"
                   class="flex justify-end items-center"
                   :options="getRoles(agent.name)"
-                  :label="getUserRole(agent.name)"
+                  :label="__(getUserRole(agent.name))"
                   :button="{
-                    label: getUserRole(agent.name),
+                    label: __(getUserRole(agent.name)),
                     iconRight: 'lucide-chevron-down',
                     iconLeft:
                       getUserRole(agent.name) === 'Agent'
@@ -197,7 +197,7 @@ const agents = agentStore.agents;
 function getRoles(agent: string) {
   const agentRole = getUserRole(agent);
   const role = (label: string, icon: string) => ({
-    label,
+    label: __(label),
     icon,
     selected: agentRole === label,
     onClick: () => updateRole(agent, label),
@@ -221,7 +221,7 @@ function updateRole(agent: string, newRole: string) {
     new_role: newRole,
   }).then(() => {
     updateUserRoleCache(agent, newRole);
-    toast.success(__(`Role updated to ${newRole} successfully.`));
+    toast.success(__("Role updated to {0} successfully.", __(newRole)));
   });
 }
 
@@ -229,7 +229,7 @@ function getOptions(agent) {
   let filters = agentStore.filters;
   return [
     {
-      label: "Disable Agent",
+      label: __("Disable Agent"),
       icon: "lucide-x-circle",
       theme: "red",
       onClick: async () => {
@@ -239,7 +239,7 @@ function getOptions(agent) {
       condition: () => agent.is_active,
     },
     {
-      label: "Enable Agent",
+      label: __("Enable Agent"),
       icon: "lucide-check-circle",
       onClick: async () => {
         await agentStore.updateAgent(agent.name, 1);

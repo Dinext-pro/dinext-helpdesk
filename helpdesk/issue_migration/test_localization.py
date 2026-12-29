@@ -34,6 +34,14 @@ def run():
         assert translations["Policy name"] == "Название правила SLA"
         assert translations["Account SID is required"] == "Укажите идентификатор аккаунта."
         assert translations["Personal number is required"] == "Укажите личный номер телефона."
+        assert translations["All categories"] == "Все категории"
+        assert translations["Tickets you've recently worked on or viewed"] == (
+            "Обращения, которые вы недавно открывали или обрабатывали"
+        )
+        assert translations["You haven't received any feedback yet"] == "Вы пока не получили отзывов"
+        assert translations["Assign by workload"] == "Назначать по загрузке"
+        assert "{0}" in translations["Role updated to {0} successfully."]
+        assert "{0}" in translations["To set up {0}, enable two-factor authentication and use an app password."]
         assert frappe.db.get_value("HD Ticket", fixture["ticket"], "priority") == "High"
         fields = ["language", "time_zone"]
         peer_preferences = frappe.db.get_value("User", fixture["other"], fields)

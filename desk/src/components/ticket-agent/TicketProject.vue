@@ -102,7 +102,7 @@
         :disabled="work.loading"
         @change="saveWork($event, details.data.story_points || '')"
       >
-        <option value="">{{ __("Not set") }}</option>
+        <option value="">{{ __("Not Set") }}</option>
         <option v-for="name in details.data.story_options" :key="name" :value="name">{{ name }}</option>
       </select>
     </label>

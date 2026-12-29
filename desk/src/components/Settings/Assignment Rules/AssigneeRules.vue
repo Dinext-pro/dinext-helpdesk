@@ -31,9 +31,11 @@
             >
               <div>
                 {{
-                  ticketRoutingOptions.find(
-                    (option) => option.value == assignmentRuleData.rule
-                  )?.label
+                  __(
+                    ticketRoutingOptions.find(
+                      (option) => option.value == assignmentRuleData.rule
+                    )?.label || ""
+                  )
                 }}
               </div>
               <LucideChevronDown class="size-4" />
@@ -55,7 +57,7 @@
                 "
               >
                 <span>
-                  {{ option.label }}
+                  {{ __(option.label) }}
                 </span>
                 <LucideCheck
                   v-if="assignmentRuleData.rule == option.value"

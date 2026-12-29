@@ -6906,3 +6906,59 @@ msgstr "Отклонён"
 msgid "{0} s"
 msgstr "{0} с"
 
+#: desk/src/components/notifications/NotificationFilters.vue
+msgid "All categories"
+msgstr "Все категории"
+
+#: desk/src/pages/home/components/RecentActivity.vue
+msgid "Tickets you've recently worked on or viewed"
+msgstr "Обращения, которые вы недавно открывали или обрабатывали"
+
+#: desk/src/pages/home/components/RecentFeedback.vue
+msgid "You haven't received any feedback yet"
+msgstr "Вы пока не получили отзывов"
+
+#: desk/src/components/Settings/Agents.vue
+msgid "Change your search terms or filters"
+msgstr "Измените запрос или фильтры"
+
+#: desk/src/components/Settings/Agents.vue
+msgid "Disable Agent"
+msgstr "Отключить агента"
+
+#: desk/src/components/Settings/Agents.vue
+msgid "Enable Agent"
+msgstr "Включить агента"
+
+#: desk/src/components/Settings/Agents.vue
+msgid "Role updated to {0} successfully."
+msgstr "Новая роль — {0}."
+
+#: desk/src/components/Settings/Assignment Rules/AssigneeRules.vue
+msgid "Auto-rotate"
+msgstr "Назначать по очереди"
+
+#: desk/src/components/Settings/Assignment Rules/AssigneeRules.vue
+msgid "Assign by workload"
+msgstr "Назначать по загрузке"
+
+#: desk/src/components/Settings/emailConfig.ts
+msgid "To set up {0}, enable two-factor authentication and use an app password."
+msgstr "Для настройки {0} включите двухфакторную аутентификацию и используйте пароль приложения."
+
+#: desk/src/components/Settings/emailConfig.ts
+msgid "To set up {0}, use the API key and secret from your email account."
+msgstr "Для настройки {0} используйте ключ и секрет API из своей почтовой учётной записи."
+
+#: desk/src/components/Settings/emailConfig.ts
+msgid "Use your own IMAP and SMTP settings."
+msgstr "Укажите настройки IMAP и SMTP вашего почтового сервера."
+
+#: desk/src/components/Settings/EmailAdd.vue
+msgid "Other provider"
+msgstr "Другой почтовый сервис"
+
+#: desk/src/components/Settings/EmailAdd.vue
+msgid "Read more"
+msgstr "Подробнее"
+

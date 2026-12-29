@@ -17,7 +17,7 @@
               @click="handleSelect(s)"
             >
               <EmailProviderIcon
-                :service-name="s.name"
+                :service-name="s.name === 'Custom' ? __('Other provider') : s.name"
                 :logo="s.icon"
                 :selected="selectedService?.name === s?.name"
               />
@@ -33,14 +33,17 @@
                   class="h-6 w-5 w-min-5 w-max-5 min-h-5 max-w-5 text-ink-blue-5"
                 />
                 <div class="text-wrap text-xs text-ink-gray-7">
-                  {{ selectedService.info }}
+                  {{ __(selectedService.info, selectedService.name) }}
                   <a
                     :href="selectedService.link"
                     target="_blank"
                     class="text-ink-blue-5 underline"
-                    >{{ __("here") }}</a
+                    >{{
+                      selectedService.name === "Custom"
+                        ? __("Open in Desk")
+                        : __("Read more")
+                    }}</a
                   >
-                  .
                 </div>
               </div>
             </div>

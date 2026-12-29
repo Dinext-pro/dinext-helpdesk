@@ -146,6 +146,10 @@ describe("Helpdesk interface language", () => {
         expect(translations[heading], heading).to.match(/[А-Яа-яЁё]/);
         cy.visit("/helpdesk/" + path);
         cy.contains("#app-header header", translations[heading], {timeout: 60000}).should("be.visible");
+        if (path === "home") {
+          cy.contains("Вы пока не получили отзывов", {timeout: 60000})
+            .scrollIntoView().should("be.visible");
+        }
         if (action) {
           expect(translations[action], action).to.match(/[А-Яа-яЁё]/);
           cy.contains("#app-header button", translations[action]).should("be.visible");
@@ -185,6 +189,9 @@ describe("Helpdesk interface language", () => {
       cy.contains('[role="tabpanel"][data-state="active"]', translations.Source).should("be.visible");
       cy.visit("/helpdesk/notifications");
       cy.contains("#app-header button", translations["Mark all as read"]).should("be.visible");
+      cy.contains("button", /^Все категории$/).click();
+      cy.contains('[role="menuitem"]', translations.Mentions).click();
+      cy.contains("button", translations.Mentions).should("be.visible");
     });
   });
 
@@ -233,12 +240,55 @@ describe("Helpdesk interface language", () => {
       .closest(".fixed").find('button[aria-label="Закрыть"]').click();
     openSettings();
     cy.request("/api/method/helpdesk.api.general.get_translations").its("body.message").then(translations => {
-      for (const key of ["Email Accounts", "Email Notifications", "Agents", "Invite Agents", "Teams",
-        "Business Holidays", "Assignment Rules", "Field Dependencies"]) {
-        const label = translations[key];
-        expect(label, key).to.match(/[А-Яа-яЁё]/);
-        cy.contains('[role="dialog"] nav button', label).click().should("have.attr", "aria-current", "page");
-      }
+      const dialog = '[role="dialog"]:visible';
+      const label = key => {
+        expect(translations[key], key).to.match(/[А-Яа-яЁё]/);
+        return translations[key];
+      };
+      const open = key => cy.contains(dialog + " nav button", new RegExp("^" + label(key) + "$"))
+        .click().should("have.attr", "aria-current", "page");
+      const create = () => cy.contains(dialog + " button", new RegExp("^" + label("New") + "$")).click();
+
+      open("Email Accounts");
+      cy.contains(dialog + " h1", label("Email Accounts")).should("be.visible");
+      create();
+      cy.contains(dialog + " h1", label("Setup Email")).should("be.visible");
+      cy.contains(dialog + " p", /^GMail$/).click();
+      cy.contains(dialog, "Для настройки GMail включите двухфакторную аутентификацию")
+        .should("be.visible");
+
+      open("Email Notifications");
+      cy.contains(dialog + " h1", label("Email Notifications")).should("be.visible");
+      cy.get(dialog + " button[aria-label]").filter((_, button) =>
+        button.getAttribute("aria-label") === label("customize {0}").replace("{0}", label("Acknowledgement"))
+      ).should("have.length", 1).click();
+      cy.contains(dialog + " label", label("Email Content")).should("be.visible");
+
+      open("Agents");
+      cy.contains(dialog + " h1", label("Agents")).should("be.visible");
+      cy.contains(dialog + " button", new RegExp("^" + label("Active") + "$")).click();
+      cy.contains('[role="menuitem"]', new RegExp("^" + label("All") + "$")).should("be.visible").click();
+      cy.get(dialog + " input[placeholder]").filter((_, input) => input.placeholder === label("Search"))
+        .type("migration-localization-no-agent");
+      cy.contains(dialog, "Измените запрос или фильтры").should("be.visible");
+
+      open("Invite Agents");
+      cy.contains(dialog + " label", label("Invite by email")).should("be.visible");
+      cy.contains(dialog + " button", label("Send Invites")).should("be.visible");
+
+      open("Teams");
+      cy.contains(dialog + " h1", label("Teams")).should("be.visible");
+      create();
+      cy.contains(dialog + " button", label("New Team")).should("be.visible");
+      cy.contains(dialog + " label", label("Members")).should("be.visible");
+
+      open("Business Holidays");
+      cy.contains(dialog + " h1", label("Business Holidays")).should("be.visible");
+      create();
+      cy.contains(dialog + " button", label("New Business Holiday")).should("be.visible");
+      cy.contains(dialog + " label", label("From date")).should("be.visible");
+
+      open("Field Dependencies");
       cy.contains('[role="dialog"] nav button', translations["SLA Policies"]).click();
       const policyHeading = translations["Service Level Agreements (SLAs)"];
       expect(policyHeading).to.match(/[А-Яа-яЁё]/);
@@ -251,6 +301,11 @@ describe("Helpdesk interface language", () => {
       const syncLabel = translations["Enable ERPNext Integration"];
       expect(syncLabel).to.match(/[А-Яа-яЁё]/);
       cy.contains('[role="dialog"]:visible', syncLabel).should("be.visible");
+
+      open("Assignment Rules");
+      create();
+      cy.contains(dialog + " div", /^Назначать по очереди$/).click();
+      cy.contains(/^Назначать по загрузке$/).should("be.visible");
     });
     cy.contains('[role="dialog"] nav button', /^Общие$/).should("not.exist");
   });
