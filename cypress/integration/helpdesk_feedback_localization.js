@@ -20,9 +20,12 @@ describe("Customer feedback in Russian", () => {
         qs: {name: data.ticket},
         failOnStatusCode,
       });
+      const currentUser = () => cy.request("/api/method/frappe.auth.get_logged_user")
+        .its("body.message");
 
       cy.task("setHelpdeskLanguage", {language: "ru"});
       login(data.owner);
+      currentUser().should("eq", data.owner);
       cy.intercept("POST", "**/frappe.client.set_value*").as("saveFeedback");
       cy.visit("/helpdesk/my-tickets/" + data.ticket);
       readTicket().its("body.message.can_close").should("eq", false);
@@ -84,9 +87,10 @@ describe("Customer feedback in Russian", () => {
         cy.get('[role="img"][aria-label="5 из 5"]').should("be.visible");
         cy.contains(comment).should("be.visible");
       });
-      cy.visit("/helpdesk/my-tickets");
-      cy.clearCookies();
-      login(data.other);
+      cy.session(["feedback peer", data.key], () => {
+        login(data.other);
+      });
+      currentUser().should("eq", data.other);
       cy.then(() => readTicket(false)).then(({status, body}) => {
         expect(status).to.be.oneOf([403, 404]);
         expect(JSON.stringify(body)).not.to.include(comment);

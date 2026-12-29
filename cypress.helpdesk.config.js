@@ -108,6 +108,9 @@ module.exports = {
           return current;
         },
         editConflict() { return invoke("conflicts.edit", current.key); },
+        addConflictMention() { return invoke("conflicts.mention", current.key); },
+        conflictMentionStatus(comment) { return invoke("conflicts.mention_status", current.key, comment); },
+        addOfflineFileAndAssignment() { return invoke("conflicts.add_offline_file_and_assignment", current.key); },
         addConflictActivity(phase) { return invoke("conflicts.add_activity", current.key, phase); },
         seedInternal() {
           current = { ...invoke("internal.seed"), internal: true };
