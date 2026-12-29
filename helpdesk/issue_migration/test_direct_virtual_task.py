@@ -7,6 +7,72 @@ from frappe.utils import add_days, getdate
 from . import browser, project as planning, runner, virtual_task
 
 
+def expect_status_rejected(doc, message):
+    frappe.db.savepoint("blocked_virtual_status")
+    try:
+        doc.save()
+    except frappe.ValidationError as error:
+        assert frappe._(message) in str(error)
+    else:
+        raise AssertionError(message)
+    finally:
+        frappe.db.rollback(save_point="blocked_virtual_status")
+        doc.reload()
+
+
+def check_status_sync(ticket, task_name, key):
+    frappe.db.savepoint("virtual_status_sync")
+    try:
+        ticket.status = "Closed"
+        expect_status_rejected(ticket, "A resolution is required.")
+        assert ticket.status == "Open"
+        assert frappe.db.get_value("Task", task_name, "status") == "Open"
+
+        resolution = planning.context(ticket)["resolution"]
+        assert resolution["editable"] and not resolution["value"]
+        saved = planning.set_resolution(str(ticket.name), "Verified the fix", resolution["revision"])
+        assert saved["resolution"]["value"] == "Verified the fix"
+        ticket.reload()
+        child = frappe.get_doc(doctype="Task", name=key + "-review", project=key, subject=key,
+                               status="Pending Review", parent_task=task_name)
+        child.db_insert()
+        descendant = frappe.get_doc(doctype="Task", name=key + "-review-child", project=key, subject=key,
+                                    status="Open", parent_task=child.name)
+        descendant.db_insert()
+        linked_tasks = "Complete the linked tasks before closing this ticket."
+        ticket.status = "Resolved"
+        expect_status_rejected(ticket, linked_tasks)
+        assert ticket.status == "Open"
+        assert frappe.db.get_value("Task", task_name, "status") == "Open"
+
+        frappe.db.set_value("Task", descendant.name, "status", "Completed")
+        ticket.status = "Resolved"
+        ticket.save()
+        task = frappe.get_doc("Task", task_name)
+        assert task.status == "Pending Review"
+        task.status = "Completed"
+        expect_status_rejected(task, linked_tasks)
+        assert task.status == "Pending Review"
+        assert ticket.reload().status == "Resolved"
+
+        frappe.db.set_value("Task", child.name, "status", "Completed")
+        frappe.db.set_value("Project", key, "is_active", "No")
+        ticket.status = "Closed"
+        expect_status_rejected(ticket, "The project is inactive.")
+        assert frappe.db.get_value("Task", task_name, "status") == "Pending Review"
+        assert ticket.status == "Resolved"
+
+        frappe.db.set_value("Project", key, "is_active", "Yes")
+        task.status = "Completed"
+        task.save()
+        assert ticket.reload().status == "Closed"
+        assert task.reload().status == "Completed"
+        assert ticket.dinext_virtual_task == task.name
+    finally:
+        frappe.db.rollback(save_point="virtual_status_sync")
+        ticket.reload()
+
+
 def run():
     browser.guard()
     was_in_test = frappe.flags.in_test
@@ -19,16 +85,37 @@ def run():
         project.append("custom_issue_setting", {"issue_type": "Инцидент", "enable_virtual_task": 1}).db_insert()
 
         ticket = frappe.get_doc(doctype="HD Ticket", subject=key, status="Open", status_category="Open",
-                               priority="Medium", ticket_type="Incident", raised_by="fixture@example.invalid",
-                               dinext_project=key)
+                               priority="Medium", ticket_type="Incident", raised_by="fixture@example.invalid")
         ticket.generate_key()
         ticket.db_insert()
-        virtual_task.ticket_changed(ticket, "after_insert")
-        task_name = frappe.db.get_value("HD Ticket", ticket.name, virtual_task.TASK_FIELD)
+        tag = key + "-before-link"
+        ticket.add_tag(tag)
+        share.add("HD Ticket", ticket.name, "Administrator", write=1, notify=0)
+        existing_todo = frappe.get_doc(doctype="ToDo", reference_type="HD Ticket", reference_name=ticket.name,
+                                     allocated_to="Administrator", description=key, status="Open").insert()
+        task_name = virtual_task.set_project(str(ticket.name), key)
         assert task_name
         assert not frappe.db.exists("Dinext Issue Transfer", {"ticket_id": str(ticket.name)})
         assert not frappe.db.exists("Dinext Helpdesk Intake", {"ticket_id": str(ticket.name)})
         assert not frappe.db.get_value("Task", task_name, "custom_linked_issue")
+
+        task = frappe.get_doc("Task", task_name)
+        task_share = {"share_doctype": "Task", "share_name": task_name, "user": "Administrator"}
+        task_todo = {"reference_type": "Task", "reference_name": task_name, "allocated_to": "Administrator"}
+        assert tag in task.get_tags()
+        assert frappe.db.get_value("DocShare", task_share, "write")
+        assert frappe.db.get_value("ToDo", task_todo, "status") == "Open"
+        virtual_task.ticket_changed(ticket.reload())
+        assert frappe.db.count("ToDo", task_todo) == 1
+        assert frappe.db.count("DocShare", task_share) == 1
+        assert frappe.db.count("Tag Link", {"document_type": "Task", "document_name": task_name, "tag": tag}) == 1
+        ticket.remove_tag(tag)
+        share.remove("HD Ticket", ticket.name, "Administrator")
+        existing_todo.status = "Closed"
+        existing_todo.save()
+        assert tag not in task.reload().get_tags()
+        assert not frappe.db.exists("DocShare", task_share)
+        assert frappe.db.get_value("ToDo", task_todo, "status") == "Closed"
 
         ticket.reload()
         ticket.subject = f"{key} ticket update"
@@ -55,6 +142,8 @@ def run():
         assert virtual_task.mirror_target("Task", task_name) == ("HD Ticket", str(ticket.name))
         assert virtual_task.mirror_target("HD Ticket", ticket.name) == ("Task", task_name)
 
+        check_status_sync(ticket, task_name, key)
+
         task.reload()
         task.add_tag(key)
         assert key in frappe.get_doc("HD Ticket", ticket.name).get_tags()
@@ -67,8 +156,9 @@ def run():
         share.remove("Task", task_name, "Administrator")
         assert not frappe.db.exists("DocShare", ticket_share)
 
-        todo = frappe.get_doc(doctype="ToDo", reference_type="Task", reference_name=task_name,
-                              allocated_to="Administrator", description=key, status="Open").insert()
+        todo = frappe.get_doc("ToDo", task_todo)
+        todo.status = "Open"
+        todo.save()
         ticket_todo = {"reference_type": "HD Ticket", "reference_name": ticket.name,
                        "allocated_to": "Administrator"}
         assert frappe.db.get_value("ToDo", ticket_todo, "status") == "Open"

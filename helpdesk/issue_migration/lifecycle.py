@@ -1,4 +1,4 @@
-"""Enforce the single writer and project closure constraints on registered pairs."""
+"""Enforce migration write guards and project closure rules."""
 from html import unescape
 
 import frappe
@@ -124,7 +124,9 @@ def validate_ticket(doc, method=None):
                 filters["parent_task"] = ["in", virtual]
     else:
         from .intake import native_task_entry
-        entry = native_task_entry(ticket=doc.name)
+        from .virtual_task import direct_entry
+
+        entry = native_task_entry(ticket=doc.name) or direct_entry(ticket=doc.name)
         if not entry or not entry.virtual_task:
             return
         project = entry.project

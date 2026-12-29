@@ -39,6 +39,30 @@ describe("Virtual Task for a ticket opened in Helpdesk", () => {
         cy.request(url).its("body.data.priority").should("eq", "Low");
         cy.visit("/app/task/" + encodeURIComponent(task));
         cy.location("pathname").should("eq", "/helpdesk/tickets/" + data.native_ticket);
+
+        const resolution = '[data-testid="ticket-resolution"]';
+        const result = data.key + " confirmed resolution";
+        cy.intercept("POST", "**/frappe.client.set_value*", request => {
+          if (request.body?.doctype === "HD Ticket" && request.body.fieldname?.status === "Resolved") {
+            request.alias = "setStatus";
+          }
+        });
+        cy.intercept("POST", "**/helpdesk.issue_migration.project.set_resolution*").as("saveResolution");
+        cy.contains("button", /^Open$/).click();
+        cy.contains('[role="menuitem"]', /^Resolved$/).click();
+        cy.wait("@setStatus").its("response.body.exc_type").should("eq", "ValidationError");
+        cy.contains("A resolution is required.").should("be.visible");
+        cy.request(url).its("body.data.status").should("eq", "Open");
+
+        cy.contains(resolution + " button", "Edit Resolution").click();
+        cy.get(resolution + " .tiptap[contenteditable=true]").type(result);
+        cy.contains(resolution + " button", "Save Resolution").click();
+        cy.wait("@saveResolution").its("response.statusCode").should("eq", 200);
+        cy.contains(resolution, result).should("be.visible");
+        cy.contains("button", /^Open$/).click();
+        cy.contains('[role="menuitem"]', /^Resolved$/).click();
+        cy.wait("@setStatus").its("response.statusCode").should("eq", 200);
+        cy.request(url).its("body.data.status").should("eq", "Pending Review");
       });
     });
   });
