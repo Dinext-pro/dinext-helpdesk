@@ -10,6 +10,7 @@ describe("Project links during the Helpdesk transition", () => {
           qs: {doctype: "DocType", fieldname: "name", filters: JSON.stringify({name: "Worker"})},
         }).its("status").should("eq", 200);
         cy.intercept("POST", "**/helpdesk.issue_migration.metrics.project_issues*").as("projectIssues");
+        cy.intercept("**/helpdesk.helpdesk.doctype.hd_ticket.api.get_one*").as("customerTicket");
         cy.visit("/app/project/" + key);
         cy.window().its("frappe.boot.dinext_helpdesk_project_metrics").should("eq", true);
         cy.window().its("frappe.boot").should("not.have.property", "dinext_issue_cards");
@@ -22,7 +23,11 @@ describe("Project links during the Helpdesk transition", () => {
             response.body.message?.rows?.some(row => row.url === target))).to.equal(true);
         });
         cy.contains(".modal.show tbody tr", key + " updated").find("a").click();
-        cy.location("pathname", {timeout:90000}).should("eq", "/helpdesk/my-tickets/" + ticket);
+        cy.location("pathname", {timeout:90000}).should("eq", target);
+        cy.wait("@customerTicket", {requestTimeout:60000}).its("response.body.message")
+          .should("include", {subject:key + " updated"});
+        cy.contains(key + " updated", {timeout:90000}).should("be.visible");
+        cy.visit("/app/project/" + key);
         cy.task("reverseCabinet").should("eq", key + " updated");
         cy.task("seedProjectHelpdeskTicket").then(({ticket: nativeTicket, subject}) => {
           cy.task("makeHelpdeskAgent");
@@ -41,6 +46,7 @@ describe("Project links during the Helpdesk transition", () => {
           cy.contains(".modal.show tbody tr", subject, {timeout:60000})
             .find("a").should("have.attr", "href", nativeUrl).click();
           cy.location("pathname", {timeout:90000}).should("eq", nativeUrl);
+          cy.contains(subject, {timeout:90000}).should("be.visible");
         });
       });
     });
