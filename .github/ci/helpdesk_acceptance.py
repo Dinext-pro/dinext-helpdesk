@@ -78,6 +78,7 @@ def main():
     bench.prepare_sources(source, APP, catalog, list(revisions), settings={
         "developer_mode": 1, "host_name": URL, "enable_parallel_workflow_approval": 1,
     })
+    bench.run("bench", "validate-dependencies")
     python = str(bench.path / "env/bin/python")
     bench.run(python, "-m", "pip", "check")
     bench.new_site()
