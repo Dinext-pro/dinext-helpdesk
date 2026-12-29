@@ -77,10 +77,41 @@ describe("Issue portal intake and rollback", () => {
         expect(frame[0].contentDocument.body.innerText).to.include("Portal body " + data.key);
       });
       cy.get("@fileUrl").then(url => cy.request(url).its("body").should("equal", "Portal file " + data.key));
+      const editMethod = "/api/method/helpdesk.issue_migration.portal_edit.save";
+      const readMethod = "/api/method/helpdesk.helpdesk.doctype.hd_ticket.api.get_one";
+      const revision = '[data-testid="issue-revision"]';
+      const corrected = "Corrected " + data.key;
+      const editDescription = () => {
+        cy.get('[data-testid="issue-edit"]').click();
+        cy.get(revision + ' [contenteditable="true"]').first().type("{selectall}" + corrected);
+      };
       cy.intercept("POST", "**/helpdesk.issue_migration.portal_edit.save*").as("edit");
-      cy.get('[data-testid="issue-edit"]').click();
-      cy.get('[data-testid="issue-revision"] [contenteditable="true"]').first()
-        .type("{selectall}Corrected " + data.key);
+      editDescription();
+      cy.request({url:readMethod, qs:{name:target}, log:false}).then(({body}) => {
+        cy.window().then(win => {
+          cy.request({
+            method:"POST", url:editMethod, log:false,
+            headers:{"X-Frappe-CSRF-Token":win.csrf_token},
+            body:{name:target, previous:body.message.portal_edit.previous, changes:{priority:"Низкий"}},
+          }).its("status").should("eq", 200);
+        });
+      });
+      cy.get('[data-testid="issue-save"]').click();
+      cy.wait("@edit").its("response.body.exc_type").should("eq", "TimestampMismatchError");
+      cy.contains(revision + ' [role="alert"]', "Карточка обращения изменилась. Обновите её перед редактированием.")
+        .should("be.visible");
+      cy.get(revision + ' [contenteditable="true"]').should("contain.text", corrected);
+      cy.request({url:readMethod, qs:{name:target}, log:false}).its("body.message.portal_edit")
+        .should(edit => {
+          expect(edit.priority).to.eq("Низкий");
+          expect(edit.description).to.include("Portal body " + data.key).and.not.include(corrected);
+        });
+
+      cy.intercept("**/helpdesk.helpdesk.doctype.hd_ticket.api.get_one*").as("readCurrentRevision");
+      cy.contains(revision + " button", /^Отмена$/).click();
+      cy.wait("@readCurrentRevision", {requestTimeout:60000}).its("response.statusCode").should("eq", 200);
+      editDescription();
+      cy.get(revision + " select").should("have.value", "Низкий").select("Высокий");
       cy.get('[data-testid="issue-save"]').click();
       cy.wait("@edit").its("response.statusCode").should("eq", 200);
       cy.get(".activity iframe", {timeout: 60000}).should("have.length", 2).should(frames => {

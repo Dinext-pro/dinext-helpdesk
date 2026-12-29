@@ -3,7 +3,6 @@
     <template #default>
       <div class="flex flex-col flex-1 gap-3">
         <Link
-          ref="linkRef"
           class="w-full"
           doctype="HD Article Category"
           :placeholder="__('Select Category')"
@@ -22,7 +21,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, nextTick } from "vue";
+import { ref, computed, watch } from "vue";
 import { Dialog } from "frappe-ui";
 import Link from "@/components/frappe-ui/Link.vue";
 import { __ } from "@/translation";
@@ -31,7 +30,6 @@ const emit = defineEmits(["move"]);
 const showDialog = defineModel<boolean>();
 const category = ref("");
 const missingCategory = ref(false);
-const linkRef = ref(null);
 
 const props = defineProps<{
   excludeCategory?: string;
@@ -47,16 +45,11 @@ const defaultFilters = computed(() => {
 watch(category, () => {
   missingCategory.value = false;
 });
-watch(showDialog, async (val) => {
-  if (!val) {
+watch(showDialog, (open) => {
+  if (!open) {
     category.value = "";
     missingCategory.value = false;
-    return;
   }
-  await nextTick();
-  setTimeout(() => {
-    linkRef.value?.$el?.querySelector("button")?.click();
-  }, 300);
 });
 
 const actions = computed(() => [

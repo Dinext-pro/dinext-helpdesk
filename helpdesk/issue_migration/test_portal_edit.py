@@ -39,6 +39,18 @@ def run():
             for invalid in ({"status": "Closed"}, {"priority": "Urgent"}, {"subject": " "}):
                 denied(lambda: save(name, token, invalid))
             denied(lambda: save(name, token, changes, [{"name": key}]))
+            save(name, token, {"priority": "Низкий"})
+            try:
+                save(name, token, changes)
+            except frappe.TimestampMismatchError:
+                pass
+            else:
+                raise AssertionError("An outdated revision did not report a conflict")
+            updated = get_one(name)
+            assert updated["portal_edit"]["priority"] == "Низкий"
+            assert updated["portal_edit"]["description"] == "Original"
+            assert not any("Revision" in c.content for c in updated["communications"])
+            token = updated["portal_edit"]["previous"]
             filename = key + "-upload-" + name + ".txt"
             path = Path(frappe.get_site_path("private", "files", filename))
             with path.open("xb") as stream:

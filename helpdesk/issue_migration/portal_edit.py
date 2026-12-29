@@ -104,7 +104,7 @@ def restore_description(values, state, snapshot=None):
 def save(name: str, previous: str, changes: dict | str, attachments: list | str | None = None):
     doc, storage, options = context(name, lock=True)
     if previous != options["previous"]:
-        frappe.throw(_("The ticket has changed. Reload it before editing."))
+        frappe.throw(_("The ticket has changed. Reload it before editing."), frappe.TimestampMismatchError)
     changes = frappe.parse_json(changes)
     if (not isinstance(changes, dict) or not changes.keys() <= (options.keys() & {"subject", "description", "priority"})
             or not all(isinstance(v, str) for v in changes.values())):

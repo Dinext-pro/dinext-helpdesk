@@ -6,7 +6,7 @@
       </template>
       <template #right-header>
         <Button
-          v-if="ticket.data.portal_edit && !revision"
+          v-if="ticket.data.portal_edit && !revision && !ticket.loading"
           data-testid="issue-edit"
           :label="__('Edit')"
           @click="beginRevision"
@@ -56,8 +56,11 @@
         />
         <textarea v-else v-model="revision.description" class="w-full" />
       </template>
+      <p v-if="saveRevision.error" class="text-sm text-ink-red-4" role="alert">
+        {{ saveRevision.error.messages?.[0] || __("Could not save changes.") }}
+      </p>
       <div class="flex justify-end gap-2">
-        <Button :disabled="saveRevision.loading || isUploading" @click="revision = null">{{ __("Cancel") }}</Button>
+        <Button :disabled="saveRevision.loading || isUploading" @click="cancelRevision">{{ __("Cancel") }}</Button>
         <Button data-testid="issue-save" variant="solid" :loading="saveRevision.loading"
           :disabled="isUploading" @click="submitRevision">{{ __("Save") }}</Button>
       </div>
@@ -250,6 +253,7 @@ function beginRevision() {
 
 function submitRevision() {
   const draft = revision.value;
+  if (!draft || saveRevision.loading) return;
   const changes = {};
   for (const field of ["subject", "priority", "description"]) {
     if (draft[field] !== draft.initial[field]) changes[field] = draft[field];
@@ -259,18 +263,23 @@ function submitRevision() {
     previous: draft.previous,
     changes,
     attachments: revisionFiles.value.map(({ name }) => ({ name })),
-  });
+  }).catch(() => {});
+}
+
+function cancelRevision() {
+  const conflict = saveRevision.error?.exc_type === "TimestampMismatchError";
+  revision.value = null;
+  saveRevision.reset();
+  if (conflict) ticket.reload().catch(() => {});
 }
 
 const saveRevision = createResource({
   url: "helpdesk.issue_migration.portal_edit.save",
   onSuccess() {
     revision.value = null;
-    ticket.reload();
+    ticket.reload().catch(() => {});
   },
-  onError(err) {
-    toast.error(err.messages?.[0] || __("Could not save changes."));
-  },
+  onError: () => {}, // The editor shows the resource error next to the draft.
 });
 const { isUploading, track } = useUploadTracker();
 

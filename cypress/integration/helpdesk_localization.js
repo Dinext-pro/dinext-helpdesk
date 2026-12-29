@@ -647,7 +647,7 @@ describe("Helpdesk interface language", () => {
       cy.contains(dialog + ' [role="alert"]', "Выберите категорию.").should("be.visible");
       cy.get("@articleMove.all").should("have.length", 0);
       cy.contains(dialog + " button", /^Выберите категорию$/).click();
-      cy.focused().should("match", 'input[role="combobox"]').type(destination.title, {delay:0});
+      cy.get('input[role="combobox"]:visible').should("have.length", 1).type(destination.title, {delay:0});
       cy.contains('[role="option"]', destination.title, {timeout:60000}).click();
       cy.contains(dialog + " button", /^Переместить$/).click();
       cy.wait("@articleMove").then(({request, response}) => {
