@@ -4,6 +4,11 @@ describe("Project links during the Helpdesk transition", () => {
     cy.task("seedProjectMetrics", null, {log:false}).then(({key, owner, password}) => {
       cy.task("transferCabinet").then(({ticket}) => {
         cy.request({method:"POST", url:"/api/method/login", log:false, body:{usr:owner, pwd:password}});
+        // Projects P&L checks the Worker schema when opening a Project in Desk.
+        cy.request({
+          url: "/api/method/frappe.client.get_value",
+          qs: {doctype: "DocType", fieldname: "name", filters: JSON.stringify({name: "Worker"})},
+        }).its("status").should("eq", 200);
         cy.intercept("POST", "**/helpdesk.issue_migration.metrics.project_issues*").as("projectIssues");
         cy.visit("/app/project/" + key);
         cy.window().its("frappe.boot.dinext_helpdesk_project_metrics").should("eq", true);

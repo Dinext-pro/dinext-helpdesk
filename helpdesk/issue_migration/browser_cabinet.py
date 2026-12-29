@@ -94,6 +94,14 @@ def seed_chart():
 
 def transfer(key):
     check(key)
+    owner, _ = browser.users(key)
+    if frappe.db.exists("DocPerm", {"parent": "DocType", "role": "Migration " + key, "read": 1}):
+        # The project fixture's permission is committed by a separate Bench command.
+        # Warm the shared metadata from that committed state before opening Desk.
+        frappe.clear_cache(doctype="DocType")
+        frappe.clear_cache(doctype="Worker")
+        if not frappe.has_permission("DocType", "read", user=owner):
+            frappe.throw("The project browser test user cannot read DocType metadata")
     name = runner.apply(key)
     runner.move_links(key)
     runner.activate(key)
@@ -103,7 +111,6 @@ def transfer(key):
         # The report role was committed by the seed command. Rebuild metadata
         # before a browser worker evaluates permissions for the new role.
         browser.invalidate_permissions()
-        owner, _ = browser.users(key)
         assert frappe.has_permission("Issue", "report", user=owner)
     return dict(ticket=name, url=runner.destination(key))
 
