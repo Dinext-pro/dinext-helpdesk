@@ -39,22 +39,24 @@ export default function localizeControls() {
     transform(source, id) {
       const file = id.match(/\/frappe-ui\/src\/components\/DatePicker\/(CalendarPanel|DatePicker|DateRangePicker|DateTimePicker)\.vue$/)?.[1];
       const rating = id.endsWith("/frappe-ui/src/components/Rating/Rating.vue");
-      if (!file && !rating) return;
+      const listBanner = id.endsWith("/frappe-ui/experimental/ListView/ListSelectBanner.vue");
+      if (!file && !rating && !listBanner) return;
 
       const panel = file === "CalendarPanel";
-      const replacements = rating
-        ? ratingLabels
-        : panel ? panelLabels : [attribute("aria-label", "Shortcuts")];
+      const replacements = listBanner
+        ? [["\n              Select all\n", "\n              {{ translateControl('Select all') }}\n"]]
+        : rating ? ratingLabels : panel ? panelLabels : [attribute("aria-label", "Shortcuts")];
       let code = source;
       for (const [original, localized] of replacements) {
         code = code.replaceAll(original, localized);
       }
       if (code === source) return;
-      const translate = rating ? "__ as translateControl" : "__ as translateCalendar";
+      const translate = rating || listBanner ? "__ as translateControl" : "__ as translateCalendar";
       const imports = panel ? translate + ", calendarWeekdays, interfaceLocale" : translate;
+      const script = listBanner ? "<script setup>" : '<script setup lang="ts">';
       return {
-        code: code.replace('<script setup lang="ts">',
-          `<script setup lang="ts">\nimport { ${imports} } from "@/translation";\n${panel ? calendarFormat : ""}`),
+        code: code.replace(script,
+          `${script}\nimport { ${imports} } from "@/translation";\n${panel ? calendarFormat : ""}`),
         map: null,
       };
     },

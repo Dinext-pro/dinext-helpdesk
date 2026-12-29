@@ -91,6 +91,7 @@ export const mergeCategory = createResource({
 export const categories = createResource({
   url: "helpdesk.api.knowledge_base.get_categories",
   cache: ["categories"],
+  onError: () => {}, // CategoryFolderContainer displays the error next to the list.
 });
 
 export const categoryName = createResource({

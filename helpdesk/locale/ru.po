@@ -2253,11 +2253,23 @@ msgstr "Экспорт"
 
 #: desk/src/components/ticket/ExportModal.vue:26
 msgid "Export All {0} Record(s)"
-msgstr "Экспортировать все {0} записи"
+msgstr "Экспортировать все записи ({0})"
 
 #: desk/src/components/ticket/ExportModal.vue:7
 msgid "Export Type"
 msgstr "Тип экспорта"
+
+msgid "1 row selected"
+msgstr "Выбрана 1 строка"
+
+msgid "{0} rows selected"
+msgstr "Выбрано строк — {0}"
+
+msgid "Select all"
+msgstr "Выбрать все"
+
+msgid "Could not load categories."
+msgstr "Не удалось загрузить категории."
 
 #. Option for the 'SLA Status' (Select) field in DocType 'HD Ticket'
 #: desk/src/pages/call-logs/CallLogModal.vue:211

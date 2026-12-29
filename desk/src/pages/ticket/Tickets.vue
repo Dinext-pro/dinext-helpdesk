@@ -232,7 +232,7 @@ const options = computed(() => ({
           { class: "flex items-center gap-1.5 justify-start w-full" },
           [
             h(IndicatorIcon, { class: status?.["parsed_color"] }),
-            h("span", { class: "truncate flex-1 text-base" }, label),
+            h("span", { class: "truncate flex-1 text-base" }, __(label || item || "")),
           ]
         );
       },
@@ -391,7 +391,7 @@ async function exportRows(
   showExportModal.value = false;
 }
 
-/** `export_query` takes POST only, so submit a form and let the browser download. */
+/** Submit filters and the CSRF token in the request body for the browser download. */
 function postDownload(url: string, params: Record<string, string>) {
   const form = document.createElement("form");
   form.method = "POST";

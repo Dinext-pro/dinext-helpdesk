@@ -1,7 +1,10 @@
 <template>
+  <p v-if="categories.error && !categories.loading" class="text-base text-ink-red-4" role="alert">
+    {{ __("Could not load categories.") }}
+  </p>
   <div
     class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5"
-    v-if="!categories.loading && categories.data?.length > 0"
+    v-else-if="!categories.loading && categories.data?.length > 0"
   >
     <CategoryFolder
       v-for="category in categories.data"
@@ -10,7 +13,7 @@
     />
   </div>
   <div
-    v-if="!categories.loading && categories.data?.length < 1"
+    v-else-if="!categories.loading && categories.data?.length < 1"
     class="absolute left-0 top-0 w-full h-screen flex flex-col items-center justify-center"
   >
     <EmptyState
@@ -30,6 +33,6 @@ import LucideBookOpen from "~icons/lucide/book-open";
 const iconVNode = h(LucideBookOpen);
 
 onMounted(() => {
-  categories.fetch();
+  categories.fetch().catch(() => {});
 });
 </script>

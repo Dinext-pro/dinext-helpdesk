@@ -63,6 +63,7 @@
     :options="{
       selectable: options.selectable,
       showTooltip: false,
+      selectionText,
       resizeColumn: true,
       getRowRoute: (row) => ({
         name: options.rowRoute?.name,
@@ -252,6 +253,11 @@ const { $dialog, $socket } = globalStore();
 const { getStatus } = useTicketStatusStore();
 
 const listSelections = ref(new Set());
+
+function selectionText(count: number) {
+  return count === 1 ? __("1 row selected") : __("{0} rows selected", count);
+}
+
 const defaultOptions = reactive({
   doctype: "",
   hideViewControls: false,

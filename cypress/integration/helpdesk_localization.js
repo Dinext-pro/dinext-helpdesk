@@ -52,8 +52,16 @@ describe("Helpdesk interface language", () => {
     cy.contains("Сведения об обращении", {timeout: 60000}).should("be.visible");
     cy.contains(data.key).should("be.visible");
     cy.viewport(480, 800);
+    cy.intercept({url:"**/helpdesk.api.knowledge_base.get_categories*", times:1},
+      {statusCode:403, body:{exc_type:"PermissionError"}}).as("categoryDenied");
     cy.visit("/helpdesk/kb-public");
     cy.get("input[placeholder='Задайте вопрос…']", {timeout: 60000}).should("be.visible");
+    cy.wait("@categoryDenied", {requestTimeout:60000}).its("response.statusCode").should("eq", 403);
+    cy.contains('[role="alert"]', "Не удалось загрузить категории.").should("be.visible");
+    cy.intercept("**/helpdesk.api.knowledge_base.get_categories*").as("categoryList");
+    cy.reload();
+    cy.wait("@categoryList", {requestTimeout:60000}).its("response.statusCode").should("eq", 200);
+    cy.contains('[role="alert"]', "Не удалось загрузить категории.").should("not.exist");
   });
 
   it("uses the customer's English profile language without changing the ticket", () => {
@@ -570,6 +578,54 @@ describe("Helpdesk interface language", () => {
       cy.contains("Объединение категорий прошло успешно.").should("be.visible");
       cy.request({url:"/api/method/helpdesk.api.knowledge_base.get_article", qs:{name:source.article}})
         .its("body.message").should("include", {category_id:destination.category, category_name:renamed});
+    });
+  });
+
+  it("downloads the selected ticket by POST and denies export to a customer", () => {
+    const endpoint = "/api/method/frappe.desk.reportview.export_query";
+    const filters = JSON.stringify([["name", "=", String(data.ticket)]]);
+
+    cy.task("makeHelpdeskAgent", null, {log: false});
+    signIn("ru");
+    cy.viewport(1440, 960);
+    cy.intercept({pathname:endpoint}).as("ticketDownload");
+    cy.visit("/helpdesk/tickets?filters=" + encodeURIComponent(filters));
+    cy.contains("[data-testid='ticket-list-header']", "Тема", {timeout:60000}).should("be.visible");
+    cy.contains("span", data.key, {timeout:60000}).should("be.visible");
+    cy.contains("span", /^Открыт$/).should("be.visible");
+    cy.get('[data-testid="ticket-list-header"] input[type="checkbox"]').click();
+    cy.contains("Выбрана 1 строка").should("be.visible");
+    cy.contains("button", /^Выбрать все$/).should("be.visible");
+    cy.contains("button", /^Назначить$/).parent().find('button[aria-haspopup="menu"]').click();
+    cy.contains('[role="menuitem"]', /^Экспорт$/).click();
+    cy.contains('[role="dialog"]:visible', "Тип экспорта").should("be.visible");
+    cy.contains('[role="dialog"]:visible [role="combobox"]', "Excel").click();
+    cy.contains('[role="option"]', /^CSV$/).click();
+    cy.contains('[role="dialog"]:visible button', /^Скачать$/).click();
+    cy.wait("@ticketDownload", {requestTimeout:60000}).then(({request, response}) => {
+      expect(request.method).to.eq("POST");
+      const values = typeof request.body === "string"
+        ? Object.fromEntries(new URLSearchParams(request.body))
+        : {...request.body};
+      delete values.csrf_token;
+      expect(values.doctype).to.eq("HD Ticket");
+      expect(values.file_format_type).to.eq("CSV");
+      expect(JSON.parse(values.filters)).to.deep.include(["name", "in", [String(data.ticket)]]);
+      expect(response.statusCode).to.eq(200);
+      expect(String(response.body)).to.include(data.key);
+
+      signIn("ru", true);
+      cy.request({url:"/helpdesk/my-tickets", log:false}).then(({body}) => {
+        const token = body.match(/window\["csrf_token"\]\s*=\s*"([^"]+)"/)?.[1];
+        expect(Boolean(token), "CSRF token for the synthetic customer's session").to.eq(true);
+        cy.request({
+          method:"POST", url:endpoint, form:true, log:false, failOnStatusCode:false,
+          body:{...values, csrf_token:token},
+        }).then(result => {
+          expect(result.status).to.eq(403);
+          expect(String(result.body)).not.to.include(data.key);
+        });
+      });
     });
   });
 
