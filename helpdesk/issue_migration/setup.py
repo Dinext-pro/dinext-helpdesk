@@ -1,9 +1,15 @@
-"""Only migrate the exact shipped legacy permission rule."""
+"""Adopt migration records and retire known prototype configuration."""
 
+from hashlib import sha256
 import json
 from pathlib import Path
 
 import frappe
+
+
+PROTOTYPE_NAVIGATION = "Dinext Issue Helpdesk Navigation"
+# The original Projects prototype's issue.js, with normalized line endings.
+PROTOTYPE_NAVIGATION_HASH = "ab227d72ce2b89e3cf6add76233774a25b286ce581b1bf1dd1c245025db7afdd"
 
 
 def adopt_prototype_journals():
@@ -12,6 +18,17 @@ def adopt_prototype_journals():
         if frappe.db.get_value("DocType", kind, "module") == "Dinext Projects":
             frappe.db.set_value("DocType", kind, "module", "Helpdesk", update_modified=False)
             frappe.clear_cache(doctype=kind)
+
+
+def retire_prototype_navigation():
+    conditions = {"name": PROTOTYPE_NAVIGATION, "dt": "Issue", "view": "Form", "enabled": 1}
+    row = frappe.db.get_value("Client Script", conditions, ["name", "script"], as_dict=True, for_update=True)
+    if not row or not row.script:
+        return
+    source = row.script.replace("\r\n", "\n").strip()
+    if sha256(source.encode()).hexdigest() == PROTOTYPE_NAVIGATION_HASH:
+        frappe.db.set_value("Client Script", row.name, "enabled", 0)
+        frappe.clear_cache(doctype="Issue")
 
 
 def team_lead_rule():

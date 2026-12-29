@@ -16,6 +16,7 @@ from .welcome_ticket import create_welcome_ticket
 
 
 def after_install():
+    from helpdesk.issue_migration.setup import retire_prototype_navigation
     from helpdesk.issue_migration.virtual_task import link_fields
 
     create_custom_fields(get_custom_fields())
@@ -40,6 +41,7 @@ def after_install():
     add_property_setters()
     add_website_settings_permission()
     add_default_views()
+    retire_prototype_navigation()
     # Always keep this at last, because sql_ddl makes the db commit
     add_fts_index()
 

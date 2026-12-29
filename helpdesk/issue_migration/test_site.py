@@ -1,5 +1,8 @@
 """Acceptance on the main localhost site in a rollback-only transaction."""
+from hashlib import sha256
+from unittest.mock import patch
 import uuid
+
 import frappe
 
 
@@ -25,6 +28,24 @@ def run():
     baseline = frappe.db.count("HD Ticket")
     try:
         key = seed()
+        from . import setup
+
+        prototype = 'frappe.call("dinext_projects.helpdesk_migration.runner.destination");'
+        signature = sha256(prototype.encode()).hexdigest()
+        frappe.get_doc(doctype="Client Script", name=key, dt="Issue", view="Form",
+                       enabled=1, script=prototype).db_insert()
+        with (patch.object(setup, "PROTOTYPE_NAVIGATION", key),
+              patch.object(setup, "PROTOTYPE_NAVIGATION_HASH", signature),
+              patch.object(frappe, "clear_cache") as clear):
+            setup.retire_prototype_navigation()
+            assert frappe.db.get_value("Client Script", key, "enabled") == 0
+            setup.retire_prototype_navigation()
+            clear.assert_called_once_with(doctype="Issue")
+            edited = prototype + "\n// Locally customized"
+            frappe.db.set_value("Client Script", key, {"enabled": 1, "script": edited})
+            setup.retire_prototype_navigation()
+            assert frappe.db.get_value("Client Script", key, ["enabled", "script"]) == (1, edited)
+            clear.assert_called_once_with(doctype="Issue")
         from .inventory import build_manifest
         before = build_manifest(project=key)
         assert before["issues"] == 1
