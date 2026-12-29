@@ -160,7 +160,7 @@ const showBulkAssignModal = ref(false);
 // Replying, assigning and editing in bulk are agent-side actions only.
 const agentOnly = () => !isCustomerPortal.value;
 
-const selectBannerActions = [
+const selectBannerActions = computed(() => [
   {
     label: __("Reply"),
     icon: "lucide-corner-up-left",
@@ -198,7 +198,7 @@ const selectBannerActions = [
       showBulkEditModal.value = true;
     },
   },
-];
+]);
 
 const options = computed(() => ({
   doctype: "HD Ticket",
@@ -260,7 +260,7 @@ const options = computed(() => ({
   isCustomerPortal: isCustomerPortal.value,
   selectable: !issueRoute.value,
   showSelectBanner: !issueRoute.value,
-  selectBannerActions,
+  selectBannerActions: selectBannerActions.value,
   emptyState: {
     title: __("No tickets found"),
     icon: h(TicketIcon, {

@@ -229,9 +229,12 @@ doc_events.update({
         "after_delete": "helpdesk.issue_migration.assignment.sync",
     },
 })
+_guard_related = "helpdesk.issue_migration.lifecycle.guard_related"
 for _doctype in ("Communication", "File", "ToDo", "Comment", "DocShare"):
+    _events = doc_events.setdefault(_doctype, {})
     for _event in ("before_validate", "on_trash"):
-        doc_events.setdefault(_doctype, {})[_event] = "helpdesk.issue_migration.lifecycle.guard_related"
+        _handler = _events.get(_event)
+        _events[_event] = [_guard_related, _handler] if _handler else _guard_related
 
 override_whitelisted_methods["get_project_metrics"] = "helpdesk.issue_migration.metrics.project_metrics"
 
@@ -260,10 +263,6 @@ doc_events["DocShare"]["on_update"] = [
 ]
 doc_events["DocShare"]["after_insert"] = [
     "helpdesk.integrations.erpnext.doc_share.after_insert", _issue_task + "dispatch_mirror",
-]
-doc_events["DocShare"]["on_trash"] = [
-    "helpdesk.integrations.erpnext.doc_share.on_trash",
-    "helpdesk.issue_migration.lifecycle.guard_related",
 ]
 doc_events["DocShare"]["after_delete"] = _issue_task + "dispatch_mirror"
 doc_events["Tag Link"] = {"after_insert": _issue_task + "dispatch_mirror"}

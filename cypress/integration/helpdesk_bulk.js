@@ -9,12 +9,16 @@ describe("Background status updates", () => {
       cy.task("setHelpdeskLanguage", {language: "ru"});
       cy.request({method: "POST", url: "/api/method/login", log: false,
         body: {usr: data.owner, pwd: data.password}});
+      cy.intercept("GET", "**/helpdesk.api.general.get_translations", request => {
+        request.continue(response => response.setDelay(2500));
+      });
       cy.intercept("POST", "**/helpdesk.api.ticket.bulk_edit").as("bulk");
       cy.intercept("GET", "**/helpdesk.api.ticket.bulk_edit_result?*").as("result");
       const filters = JSON.stringify([["subject", "like", data.key + "%"]]);
       cy.visit("/helpdesk/tickets?filters=" + encodeURIComponent(filters));
       cy.contains("span", data.key + "-19", {timeout: 90000}).should("exist");
       cy.get('[data-testid="ticket-list-header"] input[type="checkbox"]').click();
+      cy.contains("button", /^Ответить$/).should("be.visible");
       cy.contains("button", /^Назначить$/).parent().find('button[aria-haspopup="menu"]').click();
       cy.contains('[role="menuitem"]', /^Редактировать$/).click();
       cy.get('[role="dialog"] input[placeholder="Выберите поле"]').type("Статус");
