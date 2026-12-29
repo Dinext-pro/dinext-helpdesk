@@ -1,7 +1,6 @@
 """Re-use the Projects assignment rule without writing to a frozen Issue."""
 import frappe
 
-from dinext_projects.issue_assignment import _groups_for_users
 from .runner import JOURNAL, encode
 
 
@@ -16,7 +15,8 @@ def initial(issue):
 
 def sync(doc, method=None):
     if (doc.reference_type != "HD Ticket" or not doc.reference_name or
-            frappe.flags.in_install or frappe.flags.in_migrate or not frappe.db.exists("DocType", JOURNAL)):
+            frappe.flags.in_install or frappe.flags.in_migrate or
+            "dinext_projects" not in frappe.get_installed_apps() or not frappe.db.exists("DocType", JOURNAL)):
         return
     pair = frappe.db.get_value(JOURNAL, {"ticket_id": str(doc.reference_name), "active": 1},
                                ["name", "source_id", "assignment_state"], as_dict=True, for_update=True)
@@ -35,6 +35,8 @@ def sync(doc, method=None):
         if not proof.get("split", proof).get("internal"):
             return
         state = proof.setdefault("assignment", {"groups": [], "is_new": 1})
+    from dinext_projects.issue_assignment import _groups_for_users
+
     users = frappe.get_all("ToDo", filters={"reference_type": "HD Ticket",
                            "reference_name": doc.reference_name, "status": "Open"}, pluck="allocated_to")
     groups = _groups_for_users(users)

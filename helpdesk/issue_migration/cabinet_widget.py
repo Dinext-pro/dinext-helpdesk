@@ -4,8 +4,6 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, escape_html, getdate
 
-from dinext_projects.dashboard import CARDS, LISTS
-
 DUE_FIELDS = {"Task": "exp_end_date", "Issue": "sla_resolution_by"}
 
 
@@ -56,6 +54,8 @@ def summarize(rows, today, days, limit):
 
 
 def assigned_work(source, *, read, readable_fields, statuses=None):
+	from dinext_projects.dashboard import LISTS
+
 	selected = {value for value in statuses if isinstance(value, str)} if isinstance(statuses, list) else set()
 	for definition in LISTS:
 		doctype = definition["document_type"]
@@ -101,6 +101,8 @@ def assigned_work(source, *, read, readable_fields, statuses=None):
 
 def deadlines(workspace, options):
 	from dinext_common.dinext_dashboard.providers.access import HubAccess
+	from dinext_projects.dashboard import CARDS
+
 	item_limit, read, readable_fields = portal_access()
 
 	if frappe.session.user == "Guest" or not any(frappe.has_permission(dt, "read") for dt in DUE_FIELDS):

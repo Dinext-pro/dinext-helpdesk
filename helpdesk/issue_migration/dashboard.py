@@ -12,7 +12,7 @@ DEADLINES_ASSET = "/assets/helpdesk/js/issue_migration/cabinet_deadlines.js"
 
 
 def enabled():
-    return migration_enabled() or has_project_tickets()
+    return "dinext_projects" in frappe.get_installed_apps() and (migration_enabled() or has_project_tickets())
 
 
 def update(row, workspace):
