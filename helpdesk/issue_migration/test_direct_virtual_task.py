@@ -73,6 +73,43 @@ def check_status_sync(ticket, task_name, key):
         ticket.reload()
 
 
+def check_project_status_without_task(key):
+    ticket = frappe.get_doc(doctype="HD Ticket", subject=key + " project only",
+                            status="Open", status_category="Open", priority="Medium",
+                            ticket_type="ЗНИ", raised_by="fixture@example.invalid")
+    ticket.generate_key()
+    ticket.db_insert()
+    assert not virtual_task.set_project(str(ticket.name), key)
+    ticket.reload()
+    assert ticket.dinext_project == key and not ticket.dinext_virtual_task
+    for status in ("Resolved", "Closed"):
+        ticket.status = status
+        expect_status_rejected(ticket, "A resolution is required.")
+        assert ticket.status == "Open"
+
+    resolution = planning.context(ticket)["resolution"]
+    assert resolution["editable"]
+    planning.set_resolution(str(ticket.name), "Reviewed the project request", resolution["revision"])
+    ticket.reload()
+    frappe.db.set_value("Project", key, "is_active", "No")
+    for status in ("Resolved", "Closed"):
+        ticket.status = status
+        expect_status_rejected(ticket, "The project is inactive.")
+        assert ticket.status == "Open"
+
+    unrelated = frappe.get_doc(doctype="Task", name=key + "-unrelated", project=key,
+                               subject=key + " unrelated", status="Open")
+    unrelated.db_insert()
+    frappe.db.set_value("Project", key, "is_active", "Yes")
+    ticket.status = "Resolved"
+    ticket.save()
+    ticket.status = "Closed"
+    ticket.save()
+    assert ticket.reload().status == "Closed"
+    assert not ticket.dinext_virtual_task
+    assert unrelated.reload().status == "Open"
+
+
 def run():
     browser.guard()
     was_in_test = frappe.flags.in_test
@@ -83,6 +120,8 @@ def run():
         key = browser.test_site.seed()
         project = frappe.get_doc("Project", key)
         project.append("custom_issue_setting", {"issue_type": "Инцидент", "enable_virtual_task": 1}).db_insert()
+
+        check_project_status_without_task(key)
 
         ticket = frappe.get_doc(doctype="HD Ticket", subject=key, status="Open", status_category="Open",
                                priority="Medium", ticket_type="Incident", raised_by="fixture@example.invalid")

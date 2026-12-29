@@ -127,10 +127,10 @@ def validate_ticket(doc, method=None):
         from .virtual_task import direct_entry
 
         entry = native_task_entry(ticket=doc.name) or direct_entry(ticket=doc.name)
-        if not entry or not entry.virtual_task:
+        if not entry or not entry.project:
             return
         project = entry.project
-        filters = {"parent_task": entry.virtual_task}
+        filters = {"parent_task": entry.virtual_task} if entry.virtual_task else {}
     if not unescape(frappe.utils.strip_html(doc.resolution_details or "")).strip():
         frappe.throw(_("A resolution is required."))
     if project and frappe.db.get_value("Project", project, "is_active") == "No":
@@ -139,7 +139,7 @@ def validate_ticket(doc, method=None):
     if doc.status == "Resolved":
         allowed.add("Pending Review")
     visited = set()
-    while True:
+    while filters:
         tasks = frappe.get_all("Task", or_filters=filters, fields=["name", "status"])
         if any(task.status not in allowed for task in tasks):
             frappe.throw(_("Complete the linked tasks before closing this ticket."))

@@ -438,7 +438,7 @@ def context(ticket):
                         planned = planning(ticket.name)
                         details["overdue"] = native_overdue(ticket, {"planning": planned}, now_datetime())
                         describe_native_plan(details, ticket, native, planned)
-                if native and native.virtual_task:
+                if native:
                     describe_resolution(details, ticket)
                 return details
             project = entry.project

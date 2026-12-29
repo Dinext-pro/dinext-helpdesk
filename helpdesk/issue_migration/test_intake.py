@@ -229,6 +229,7 @@ def check_mail_routes(account, message, original_ticket, other_recipient):
     from copy import deepcopy
     from helpdesk.overrides.email_account import CustomInboundMail
     from .intake import native_task_entry
+    from .test_direct_virtual_task import expect_status_rejected
 
     frappe.db.savepoint("mail_same_subject")
     try:
@@ -237,9 +238,10 @@ def check_mail_routes(account, message, original_ticket, other_recipient):
         same_route = CustomInboundMail(followup.as_bytes(), account, uid=13).process()
         assert str(same_route.reference_name) == str(original_ticket)
         other_project = seed()
-        frappe.get_doc("Project", other_project).append("custom_issue_setting", {
+        other_setting = frappe.get_doc("Project", other_project).append("custom_issue_setting", {
             "issue_type": "ЗНО", "enable_virtual_task": 1,
-        }).db_insert()
+        })
+        other_setting.db_insert()
         frappe.get_doc(doctype="Setting Table", parent="Projects Email Mapping", parenttype="Projects Email Mapping",
                        parentfield="setting_table", enabled=1, st_email=other_recipient,
                        st_project=other_project).db_insert()
@@ -257,6 +259,27 @@ def check_mail_routes(account, message, original_ticket, other_recipient):
         other_reply = CustomInboundMail(followup.as_bytes(), account, uid=15).process()
         assert str(other_reply.reference_name) == str(other.reference_name)
         assert frappe.db.count("Task", {"type": "Issue", "project": other_project}) == 1
+
+        frappe.db.set_value(other_setting.doctype, other_setting.name, "enable_virtual_task", 0)
+        followup.replace_header("Message-ID", "<project-only-" + message["Message-ID"][1:])
+        followup.replace_header("Subject", f"{message['Subject']} project only")
+        project_only = CustomInboundMail(followup.as_bytes(), account, uid=16).process()
+        new_ticket = frappe.get_doc("HD Ticket", project_only.reference_name)
+        entry = native_task_entry(ticket=new_ticket.name)
+        assert entry.project == other_project and not entry.virtual_task
+        assert frappe.db.count("Task", {"type": "Issue", "project": other_project}) == 1
+        new_ticket.status = "Resolved"
+        expect_status_rejected(new_ticket, "A resolution is required.")
+        new_ticket.resolution_details = "Verified the request from email"
+        new_ticket.save()
+        frappe.db.set_value("Project", other_project, "is_active", "No")
+        new_ticket.status = "Closed"
+        expect_status_rejected(new_ticket, "The project is inactive.")
+        assert new_ticket.status == "Open"
+        frappe.db.set_value("Project", other_project, "is_active", "Yes")
+        new_ticket.status = "Closed"
+        new_ticket.save()
+        assert new_ticket.reload().status == "Closed"
     finally:
         frappe.db.rollback(save_point="mail_same_subject")
 
