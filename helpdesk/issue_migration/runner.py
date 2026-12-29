@@ -17,6 +17,7 @@ COPY = (
     "total_hold_time agreement_status service_level_agreement_creation owner creation modified_by modified _liked_by"
 ).split()
 USER_INDEXES = ("_liked_by", "_seen")
+TICKET_SOURCE_LINKS = {"contact": "Contact", "email_account": "Email Account"}
 
 
 def encode(value):
@@ -134,13 +135,28 @@ def snapshot(issue, pair=None):
     return result
 
 
+def omitted_ticket_links(issue, pair):
+    """Preserve the decision to leave obsolete source links in the archive."""
+    retained = ()
+    if pair:
+        old_values = frappe.parse_json(pair.archive)["source"]
+        state = frappe.parse_json(pair.assignment_state or "{}")
+        retained = {field for field in state.get("omitted_links", ())
+                    if issue.get(field) == old_values.get(field)}
+    return [field for field, doctype in TICKET_SOURCE_LINKS.items()
+            if issue.get(field) and (field in retained or not frappe.db.exists(doctype, issue.get(field)))]
+
+
 def dry_run(key):
     operator()
     issue, pair = locked_pair(key)
     data = snapshot(issue, pair)
+    omitted_links = omitted_ticket_links(issue, pair)
     errors = []
     try:
-        projection(issue)
+        projection(issue, omitted_links=omitted_links)
+        from .customers import resolve
+        resolve(issue.customer, pair, dry_run=True)
         if issue.issue_split_from:
             from .split_graph import report, require_parent
             defects = report({key: issue.issue_split_from})["exceptions"]
@@ -151,11 +167,11 @@ def dry_run(key):
         mail_history.require_drained(data)
     except frappe.ValidationError as exc:
         errors.append(str(exc))
-    return {"ready": not errors, "errors": errors, "source_hash": digest(data),
+    return {"ready": not errors, "errors": errors, "source_hash": digest(data), "omitted_links": omitted_links,
             "references": len(data["links"]), "mail_queue": len(data.get("mail_queue", {}))}
 
 
-def projection(issue, *, archive_unknown=False):
+def projection(issue, *, archive_unknown=False, omitted_links=()):
     result, exceptions = project_values({key: issue.get(key) for key in ("issue_type", "priority", "status")})
     from .internal import historical
     if "issue_type" in exceptions and historical(issue):
@@ -178,6 +194,7 @@ def projection(issue, *, archive_unknown=False):
     if exceptions:
         raise frappe.ValidationError("Unmapped: " + ", ".join(sorted(exceptions)))
     result.update({field: issue.get(field) for field in COPY})
+    result.update({field: None for field in TICKET_SOURCE_LINKS if field in omitted_links})
     result.update(resolution_date=issue.get("sla_resolution_date"),
                   resolution_by=issue.get("sla_resolution_by"),
                   status_category=frappe.db.get_value("HD Ticket Status", issue.status, "category"))
@@ -201,7 +218,8 @@ def _apply(key, parent_ticket, *, archive_unknown):
     from .access import require_guards
     require_guards()
     issue, pair = locked_pair(key)
-    fields = projection(issue, archive_unknown=archive_unknown)
+    omitted_links = omitted_ticket_links(issue, pair)
+    fields = projection(issue, archive_unknown=archive_unknown, omitted_links=omitted_links)
     fields["_seen"] = issue.get("_seen")
     fields["ticket_split_from"] = parent_ticket
     data = snapshot(issue, pair)
@@ -215,7 +233,8 @@ def _apply(key, parent_ticket, *, archive_unknown):
         if digest(ticket.as_dict()) != pair.target_hash:
             raise frappe.ValidationError("Concurrent Helpdesk change")
         if (source_hash == pair.source_hash and str(ticket.ticket_split_from or "") == (parent_ticket or "")
-                and all((ticket.get(field) or None) == (fields[field] or None) for field in USER_INDEXES)):
+                and all((ticket.get(field) or None) == (fields[field] or None)
+                        for field in (*USER_INDEXES, *TICKET_SOURCE_LINKS))):
             return pair.ticket_id
         if pair.active:
             raise frappe.ValidationError("Cannot reimport changes into an active ticket")
@@ -232,8 +251,11 @@ def _apply(key, parent_ticket, *, archive_unknown):
     feedback.restore_email_receipts(data.get("email_feedback_receipts", ()), ticket.name)
     saved = frappe.get_doc(TICKET, ticket.name)
     from .assignment import initial
+    state = initial(issue)
+    if omitted_links:
+        state["omitted_links"] = omitted_links
     values = dict(source_id=key, ticket_id=str(ticket.name), source_hash=source_hash,
-                  assignment_state=encode(initial(issue)),
+                  assignment_state=encode(state),
                   hd_customer=fields["customer"], created_customer_hash=customer_hash,
                   overdue=int(bool(issue.get("custom_is_overdue"))),
                   target_hash=digest(saved.as_dict()), archive=encode(data))
@@ -362,9 +384,10 @@ def _reverse_delta(key):
         raise frappe.ValidationError("Concurrent Issue edit")
     ticket = frappe.get_doc(TICKET, pair.ticket_id, for_update=True)
     current = ticket.as_dict()
+    state = frappe.parse_json(pair.assignment_state) if pair.assignment_state else {}
     # The source matches the accepted snapshot. Rebuild its projection with
     # archived values omitted, then verify it against the original ticket hash.
-    prior = projection(issue, archive_unknown=True)
+    prior = projection(issue, archive_unknown=True, omitted_links=state.get("omitted_links", ()))
     updates = {}
     restored = current.copy()
     for field in (*COPY, "resolution_by", "resolution_date", "status", "status_category", "ticket_type", "priority"):
@@ -382,7 +405,6 @@ def _reverse_delta(key):
         else:
             original = {"resolution_by":"sla_resolution_by", "resolution_date":"sla_resolution_date"}.get(field, field)
             updates[original] = current.get(field)
-    state = frappe.parse_json(pair.assignment_state) if pair.assignment_state else {}
     for field, original in state.get("indexes", {}).items():
         if field in restored:
             restored[field] = original

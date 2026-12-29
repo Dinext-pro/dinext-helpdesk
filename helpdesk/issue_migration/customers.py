@@ -6,12 +6,17 @@ from .runner import JOURNAL, digest
 HD = "HD Customer"
 
 
-def resolve(source, pair):
+def resolve(source, pair, *, dry_run=False):
     if pair and source != frappe.parse_json(pair.archive)["source"].get("customer"):
         raise frappe.ValidationError("Customer changed during transfer")
     if not source:
         return None, None
-    erp = frappe.get_doc("Customer", source, for_update=True)
+    fields = ["customer_name", "customer_type"]
+    if frappe.get_meta("Customer").has_field("hd_customer"):
+        fields.append("hd_customer")
+    erp = frappe.db.get_value("Customer", source, fields, as_dict=True, for_update=True)
+    if not erp:
+        raise frappe.ValidationError("Referenced ERP customer does not exist")
     matches = frappe.get_all(HD, filters={"erpnext_customer": source}, pluck="name", limit=2)
     if len(matches) > 1 or (erp.get("hd_customer") and matches != [erp.hd_customer]):
         raise frappe.ValidationError("Conflicting customer links")
@@ -25,6 +30,8 @@ def resolve(source, pair):
         raise frappe.ValidationError("Customer requires explicit linking")
     if frappe.db.get_single_value("ERPNext HD Settings", "enabled"):
         raise frappe.ValidationError("Resolve unsynchronized customer before transfer")
+    if dry_run:
+        return None, None
     # No controller events for history. Only the source-facing HD reference is populated.
     customer = frappe.get_doc(doctype=HD, name=erp.customer_name, customer_name=erp.customer_name,
                               customer_type=erp.customer_type, erpnext_customer=source)

@@ -252,6 +252,11 @@ def refresh_deadlines():
                 save_overdue(table, current, ticket, now)
 
 
+def can_read_project(project):
+    return bool(project and frappe.db.exists("Project", project)
+                and frappe.has_permission("Project", "read", doc=project))
+
+
 def can_create_task(ticket, issue):
     from helpdesk.utils import is_agent
 
@@ -259,7 +264,7 @@ def can_create_task(ticket, issue):
                 and is_agent() and ticket.status != "Closed"
                 and frappe.has_permission("Task", "create")
                 and ticket.has_permission("read") and issue.has_permission("read")
-                and (not issue.project or frappe.has_permission("Project", "read", doc=issue.project)))
+                and (not issue.project or can_read_project(issue.project)))
 
 
 def virtual_workload_task(ticket, issue=None, *, entry=None):
@@ -270,7 +275,7 @@ def virtual_workload_task(ticket, issue=None, *, entry=None):
             or frappe.conf.get("dinext_issue_writer") not in (None, "", "helpdesk")
             or not is_agent() or ticket.status == "Closed" or not ticket.has_permission("write")
             or frappe.get_cached_value("User", frappe.session.user, "user_type") != "System User"
-            or not project or not frappe.has_permission("Project", "read", doc=project)
+            or not can_read_project(project)
             or not frappe.has_permission("Project Workload Assignment", "read")
             or not frappe.has_permission("Task", "read")
             or not frappe.get_meta("Task").has_field("custom_linked_issue")):
@@ -430,7 +435,7 @@ def context(ticket):
                 from .virtual_task import can_link, direct_entry
                 native = direct_entry(ticket=ticket.name)
                 details = {"can_link_project": can_link(ticket)}
-                if native and frappe.has_permission("Project", "read", doc=native.project):
+                if native and can_read_project(native.project):
                     details["project"] = native.project
                     if native.virtual_task and frappe.has_permission("Task", "read", doc=native.virtual_task):
                         task = frappe.get_doc("Task", native.virtual_task)
@@ -444,7 +449,7 @@ def context(ticket):
             project = entry.project
             state = frappe.parse_json(entry.archive or "{}")
             details = {"overdue": native_overdue(ticket, state, now_datetime())}
-            if project and frappe.has_permission("Project", "read", doc=project):
+            if can_read_project(project):
                 details["project"] = project
                 from .intake import native_task_entry
                 if (native := native_task_entry(ticket=ticket.name)) and native.virtual_task:
@@ -486,7 +491,8 @@ def context(ticket):
     data["can_edit_story"] = bool("custom_story_point" in writable and frappe.has_permission("Story Point", "read"))
     if data["can_edit_story"]:
         data["story_options"] = frappe.get_list("Story Point", pluck="name", order_by="name", limit_page_length=0)
-    if issue.project and "dinext_git" in frappe.get_installed_apps():
+    readable_project = can_read_project(issue.project)
+    if readable_project and "dinext_git" in frappe.get_installed_apps():
         from .git import work_item_identity
         try:
             work_item_identity("HD Ticket", ticket.name)
@@ -500,7 +506,7 @@ def context(ticket):
             data["groups"] = state["groups"]
         if issue.get("custom_is_new") is not None:
             data["is_new"] = state["is_new"]
-    if issue.project and frappe.has_permission("Project", "read", doc=issue.project):
+    if readable_project:
         data["project"] = issue.project
         project = frappe.get_doc("Project", issue.project)
         project.apply_fieldlevel_read_permissions()

@@ -68,7 +68,8 @@ def dry_run(run_id, keys):
     order = ordered(selection(keys))
     results = {key: runner.dry_run(key) for key in order}
     return dict(run_id=run_id, total=len(order), ready=all(row["ready"] for row in results.values()),
-                fingerprint=runner.digest(results), rejected=[k for k in order if not results[k]["ready"]])
+                fingerprint=runner.digest(results), rejected=[k for k in order if not results[k]["ready"]],
+                omitted_links={key: row["omitted_links"] for key, row in results.items() if row["omitted_links"]})
 
 
 def load(run_id):

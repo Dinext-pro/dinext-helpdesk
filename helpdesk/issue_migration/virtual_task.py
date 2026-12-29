@@ -167,6 +167,8 @@ def ticket_changed(doc, method=None):
 		if not (entry or direct) or not (entry or direct).project or not doc.ticket_type:
 			return
 		source = frappe._dict(project=(entry or direct).project)
+	if source.project and not frappe.db.exists("Project", source.project):
+		return
 	if direct:
 		source.update({field: doc.get(native) for field, native in NATIVE_PLANNING.items()})
 	else:
