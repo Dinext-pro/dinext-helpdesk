@@ -61,12 +61,25 @@ def run():
     runner.operator()
     if frappe.local.site != "localhost":
         raise frappe.PermissionError
+    previous_writer = frappe.conf.get("dinext_issue_writer")
     try:
         key = seed()
         name = runner.apply(key)
         issue = frappe.get_doc("Issue", key)
         ticket = frappe.get_doc("HD Ticket", name)
+        untracked = seed()
+        frappe.conf.dinext_issue_writer = "issue"
+        for old, new, merge in ((key, key + "-rename", False),
+                                (key, untracked, True), (untracked, key, True)):
+            rejected(lambda: frappe.rename_doc("Issue", old, new, merge=merge, rebuild_search=False))
+        assert runner.reconcile(key)["ok"]
+        frappe.conf.dinext_issue_writer = "freeze"
+        rejected(lambda: frappe.rename_doc("Issue", untracked, untracked + "-rename", rebuild_search=False))
+        assert frappe.db.exists("Issue", untracked)
+        frappe.conf.dinext_issue_writer = previous_writer
         runner.activate(key)
+        rejected(lambda: frappe.rename_doc("Issue", key, key + "-rename", rebuild_search=False))
+        assert runner.destination(key) == "/helpdesk/tickets/" + name
         verify_link_writes(key, name, key)
         from .project import context, refresh_deadlines, set_resolution
         assert context(ticket)["issue"] == key
@@ -123,5 +136,6 @@ def run():
         runner.reverse_delta(key)
         issue.run_method("before_validate")
     finally:
+        frappe.conf.dinext_issue_writer = previous_writer
         frappe.db.rollback()
     return True

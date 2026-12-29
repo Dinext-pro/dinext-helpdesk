@@ -7,13 +7,13 @@ from frappe import _
 from .runner import JOURNAL
 
 
-def pair_for(field, name):
+def pair_for(field, name, *, for_update=False):
     if not name or not frappe.db.exists("DocType", JOURNAL):
         return
-    return frappe.db.get_value(JOURNAL, {field: name}, ["source_id", "active"], as_dict=True)
+    return frappe.db.get_value(JOURNAL, {field: name}, ["source_id", "active"], as_dict=True, for_update=for_update)
 
 
-def guard_source(doc, method=None):
+def guard_source(doc, method=None, *, for_update=False):
     if doc.is_new() and frappe.flags.in_web_form:
         from .portal import enabled
         if enabled():
@@ -22,8 +22,20 @@ def guard_source(doc, method=None):
         frappe.throw(_("Issue writing is suspended during the Helpdesk transition."))
     if doc.is_new():
         return
-    pair = pair_for("source_id", doc.name)
+    pair = pair_for("source_id", doc.name, for_update=for_update)
     if pair and (pair.active or method == "on_trash"):
+        frappe.throw(_("Open the corresponding Helpdesk ticket to change this request."))
+
+
+def guard_source_rename(doc, method, old, new, merge=False):
+    destination = frappe.utils.cstr(new).strip()
+    keys = {old}
+    if merge and destination:
+        keys.add(destination)
+    for key in sorted(keys):
+        frappe.db.get_value("Issue", key, "name", for_update=True)
+    guard_source(doc, "on_trash", for_update=True)
+    if merge and pair_for("source_id", destination, for_update=True):
         frappe.throw(_("Open the corresponding Helpdesk ticket to change this request."))
 
 

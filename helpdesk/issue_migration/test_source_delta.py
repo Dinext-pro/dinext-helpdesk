@@ -71,7 +71,8 @@ def run():
                 for doctype, name, field, value in mutations:
                     frappe.db.set_value(doctype, name, field, value, update_modified=False)
                 renamed = variant + "-renamed"
-                frappe.db.set_value("Issue", variant, "name", renamed, update_modified=False)
+                frappe.conf.dinext_issue_writer = "issue"
+                frappe.rename_doc("Issue", variant, renamed, rebuild_search=False, show_alert=False)
                 frappe.db.delete("Issue", {"name": removed})
                 new = seed()
                 frappe.db.set_value("Issue", new, "project", key)

@@ -216,6 +216,7 @@ doctype_js = {
 doc_events.update({
     "Issue": {
         "before_validate": "helpdesk.issue_migration.lifecycle.guard_source",
+        "before_rename": "helpdesk.issue_migration.lifecycle.guard_source_rename",
         "on_trash": "helpdesk.issue_migration.lifecycle.guard_source",
     },
     "HD Ticket": {
