@@ -68,15 +68,19 @@ describe("Customer feedback in Russian", () => {
         cy.get('[role="img"][aria-label="5 из 5"]').should("be.visible");
         cy.contains(comment).should("be.visible");
       });
+      cy.visit("/helpdesk/my-tickets");
+      cy.location("pathname").should("eq", "/helpdesk/my-tickets");
       cy.task("reimportFeedback").then(({ticket, feedback}) => {
         expect(ticket).not.to.eq(data.ticket);
         expect(feedback).to.deep.eq({feedback: option, feedback_extra: comment, feedback_rating: 1});
         data.ticket = ticket;
         cy.viewport(1440, 960);
-        cy.visit("/helpdesk/my-tickets/" + ticket);
+        cy.visit("/app/issue/" + data.key);
+        cy.location("pathname").should("eq", "/helpdesk/my-tickets/" + ticket);
         cy.get('[role="img"][aria-label="5 из 5"]').should("be.visible");
         cy.contains(comment).should("be.visible");
       });
+      cy.visit("/helpdesk/my-tickets");
       cy.clearCookies();
       login(data.other);
       readTicket(false).its("status").should("eq", 403);
