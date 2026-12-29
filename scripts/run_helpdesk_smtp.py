@@ -101,8 +101,20 @@ def main():
         thread.start()
         env = {**os.environ, "DEV_SERVER": "1", "DINEXT_TEST_SMTP_PORT": str(smtp.server_address[1])}
         env["DINEXT_TEST_HELPDESK_ALL"] = "1" if options.all else "0"
+        env.pop("DINEXT_TEST_HELPDESK_GROUP", None)
         try:
-            subprocess.run(command, cwd=bench, env=env, check=True)
+            if options.all:
+                # Give bulk closure a fresh renderer after the other browser checks.
+                failed = []
+                for group in ("main", "bulk"):
+                    group_env = {**env, "DINEXT_TEST_HELPDESK_GROUP": group}
+                    result = subprocess.run(command, cwd=bench, env=group_env)
+                    if result.returncode:
+                        failed.append(group)
+                if failed:
+                    raise SystemExit("Helpdesk browser checks failed in " + ", ".join(failed))
+            else:
+                subprocess.run(command, cwd=bench, env=env, check=True)
             verify(smtp.messages)
             print("SMTP envelope, Message-ID, In-Reply-To and one delivery verified")
         finally:

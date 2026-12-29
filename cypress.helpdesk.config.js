@@ -2,7 +2,10 @@ const { execFileSync } = require("node:child_process");
 const path = require("node:path");
 
 const smtpPort = Number(process.env.DINEXT_TEST_SMTP_PORT || 0);
-const specs = [
+const bulkSpec = "cypress/integration/helpdesk_bulk.js";
+const browserGroup = process.env.DINEXT_TEST_HELPDESK_GROUP || "all";
+if (!["all", "main", "bulk"].includes(browserGroup)) throw Error("Unknown Helpdesk browser group");
+const allSpecs = [
   "cypress/integration/helpdesk_transition.js", "cypress/integration/helpdesk_timesheet.js",
   "cypress/integration/helpdesk_estimates.js", "cypress/integration/helpdesk_issue_details.js",
   "cypress/integration/helpdesk_git.js", "cypress/integration/helpdesk_workload.js",
@@ -13,10 +16,11 @@ const specs = [
   "cypress/integration/helpdesk_conflicts.js", "cypress/integration/helpdesk_cabinet.js",
   "cypress/integration/helpdesk_cabinet_intake.js", "cypress/integration/helpdesk_owner_access.js",
   "cypress/integration/helpdesk_portal.js", "cypress/integration/helpdesk_project_metrics.js",
-  "cypress/integration/helpdesk_bulk.js", "cypress/integration/helpdesk_localization.js",
+  bulkSpec, "cypress/integration/helpdesk_localization.js",
   "cypress/integration/helpdesk_feedback_localization.js",
   ...(smtpPort ? ["cypress/integration/helpdesk_smtp.js"] : []),
 ];
+const specs = allSpecs.filter(spec => browserGroup === "all" || (spec === bulkSpec) === (browserGroup === "bulk"));
 
 module.exports = {
   video: false,

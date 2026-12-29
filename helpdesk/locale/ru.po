@@ -29,7 +29,7 @@ msgstr "% Выполнение SLA"
 #: helpdesk/api/dashboard.py:187
 #, python-format
 msgid "% of tickets created that were resolved within SLA"
-msgstr "% созданных билетов, которые были решены в рамках SLA"
+msgstr "Процент созданных заявок, решённых в срок по SLA"
 
 #: desk/src/pages/SearchAgent.vue:120
 msgid "({0}s)"
@@ -110,7 +110,7 @@ msgstr "Рабочий день с таким названием уже суще
 
 #: desk/src/components/Settings/Teams/TeamEdit.vue:263
 msgid "Access all team tickets"
-msgstr "Доступ ко всем билетам команды"
+msgstr "Доступ ко всем заявкам команды"
 
 #: helpdesk/api/knowledge_base.py:15
 msgid "Access denied"
@@ -118,7 +118,7 @@ msgstr "Доступ запрещён"
 
 #: desk/src/components/Settings/Teams/TeamEdit.vue:262
 msgid "Access only this team's tickets"
-msgstr "Доступ только к билетам этой команды"
+msgstr "Доступ только к заявкам этой команды"
 
 #: desk/src/components/Settings/SettingsModal.vue:19
 msgid "Account"
@@ -866,7 +866,7 @@ msgstr "Назад"
 
 #: desk/src/pages/InvalidPage.vue:25 desk/src/pages/ticket/TicketAgent.vue:44
 msgid "Back to Tickets"
-msgstr "Вернуться к билетам"
+msgstr "К списку заявок"
 
 #. Label of the base_support_rotation (Link) field in DocType 'HD Settings'
 #: helpdesk/helpdesk/doctype/hd_settings/hd_settings.json
@@ -1124,7 +1124,7 @@ msgstr "Сменить команду"
 
 #: desk/src/components/modals/ShortcutsModal.vue:87
 msgid "Change ticket type"
-msgstr "Изменить тип билета"
+msgstr "Изменить тип заявки"
 
 #: desk/src/components/Settings/Preferences/components/LanguageTimezoneSetting.vue:25
 msgid "Change timezone of the application."
@@ -1173,7 +1173,7 @@ msgstr "Выберите, какие тикеты затрагиваются э�
 
 #: desk/src/components/Settings/Sla/SlaPolicyView.vue:69
 msgid "Choose which tickets are affected by this policy."
-msgstr "Выберите, на какие билеты распространяется эта политика."
+msgstr "Выберите, на какие заявки распространяется эта политика."
 
 #: desk/src/components/Settings/Assignment Rules/AssignmentRuleView.vue:204
 msgid "Choose which tickets are affected by this un-assignment rule."
@@ -1434,11 +1434,11 @@ msgstr "Тип содержимого"
 
 #: desk/src/components/modals/ShortcutsModal.vue:93
 msgid "Copy ticket URL"
-msgstr "Скопировать URL-адрес билета"
+msgstr "Скопировать ссылку на заявку"
 
 #: desk/src/components/modals/ShortcutsModal.vue:92
 msgid "Copy ticket id"
-msgstr "Скопируйте идентификатор билета"
+msgstr "Скопировать номер заявки"
 
 #: helpdesk/helpdesk/doctype/hd_ticket/hd_ticket.py:687
 msgid "Could not an email due to: {0}"
@@ -1883,7 +1883,7 @@ msgstr "Не ограничивать тикеты без команды"
 
 #: desk/src/components/Settings/General/components/TicketSettings.vue:52
 msgid "Do not restrict tickets without a team"
-msgstr "Не ограничивайте билеты без команды"
+msgstr "Не ограничивать доступ к заявкам без команды"
 
 #. Label of the dt (Link) field in DocType 'HD Form Script'
 #. Label of the dt (Link) field in DocType 'HD View'
@@ -2586,7 +2586,7 @@ msgstr "Глобальный"
 
 #: desk/src/components/command-palette/CP.vue:89
 msgid "Go to Ticket #{0}"
-msgstr "Перейти к билету #{0}"
+msgstr "Перейти к заявке № {0}"
 
 #: desk/src/components/customer/ContactCard.vue:220
 msgid "Grant Manager Access"
@@ -3588,7 +3588,7 @@ msgstr "Моя команда"
 #: desk/src/pages/home/Home.vue:293
 #: desk/src/pages/home/components/AgentTicketsCard.vue:4
 msgid "My Tickets"
-msgstr "Мои билеты"
+msgstr "Мои заявки"
 
 #. Label of the category_name (Data) field in DocType 'HD Article Category'
 #. Label of the contact_name (Link) field in DocType 'HD Customer Member'
@@ -3739,7 +3739,7 @@ msgstr "Новые пользователи должны будут регист
 
 #: desk/src/components/modals/ShortcutsModal.vue:107
 msgid "Next ticket"
-msgstr "Следующий билет"
+msgstr "Следующая заявка"
 
 #: desk/src/pages/call-logs/CallLogModal.vue:216
 msgid "No Answer"
@@ -3861,7 +3861,7 @@ msgstr ""
 
 #: desk/src/components/ticket-agent/TicketNavigation.vue:25
 msgid "No next ticket"
-msgstr "Следующий билет отсутствует"
+msgstr "Следующей заявки нет"
 
 #: desk/src/components/ticket-agent/AssignTo.vue:33
 msgid "No one"
@@ -3873,7 +3873,7 @@ msgstr "Нет незавершенных заявок"
 
 #: desk/src/components/ticket-agent/TicketNavigation.vue:10
 msgid "No previous ticket"
-msgstr "Предыдущий билет отсутствует"
+msgstr "Предыдущей заявки нет"
 
 #: desk/src/pages/home/components/PendingTickets.vue:94
 msgid "No reason"
@@ -3904,7 +3904,7 @@ msgstr "Сохранённые ответы не найдены"
 #: desk/src/components/customer/TicketsTab.vue:47
 #: desk/src/pages/ticket/Tickets.vue:192
 msgid "No tickets found"
-msgstr "Билеты не найдены"
+msgstr "Заявки не найдены"
 
 #: desk/src/pages/ticket/Tickets.vue:202
 msgid "No tickets found for the applied filters. Try adjusting or clearing your filters."
@@ -3912,11 +3912,11 @@ msgstr "Для примененных фильтров не найдено ни 
 
 #: desk/src/pages/ticket/Tickets.vue:198
 msgid "No tickets found for this view. Try adjusting your filters or creating a new view."
-msgstr "Для этого вида не найдено ни одного билета. Попробуйте изменить фильтры или создать новый вид."
+msgstr "В этом представлении заявок нет. Попробуйте изменить фильтры или создать новое представление."
 
 #: desk/src/components/Settings/SavedReplies/components/PreviewDialog.vue:99
 msgid "No tickets found to preview."
-msgstr "Билеты на предварительный просмотр не найдены."
+msgstr "Нет заявок для предпросмотра."
 
 #: desk/src/components/ticket-agent/BulkReplyModal.vue:84
 msgid "No tickets selected"
@@ -4156,19 +4156,19 @@ msgstr "Заявки в ожидании"
 
 #: helpdesk/api/dashboard.py:564
 msgid "Percentage of total tickets by channel"
-msgstr "Процент от общего числа билетов по каналам"
+msgstr "Доля заявок по каналам"
 
 #: helpdesk/api/dashboard.py:524
 msgid "Percentage of total tickets by priority"
-msgstr "Процент от общего числа билетов по приоритету"
+msgstr "Доля заявок по приоритетам"
 
 #: helpdesk/api/dashboard.py:458
 msgid "Percentage of total tickets by team"
-msgstr "Процент от общего количества билетов по командам"
+msgstr "Доля заявок по командам"
 
 #: helpdesk/api/dashboard.py:491
 msgid "Percentage of total tickets by type"
-msgstr "Процент от общего числа билетов по типам"
+msgstr "Доля заявок по типам"
 
 #: desk/src/pages/dashboard/Dashboard.vue:46
 msgid "Period"
@@ -4334,7 +4334,7 @@ msgstr "Просмотр"
 
 #: desk/src/components/modals/ShortcutsModal.vue:108
 msgid "Previous ticket"
-msgstr "Предыдущий билет"
+msgstr "Предыдущая заявка"
 
 #: desk/src/components/contact/ContactInputRow.vue:20
 #: desk/src/components/customer/ContactCard.vue:31
@@ -4865,7 +4865,7 @@ msgstr "Ограничить тикеты по командам"
 
 #: desk/src/components/Settings/General/components/TicketSettings.vue:35
 msgid "Restrict tickets by team"
-msgstr "Ограничить билеты по команде"
+msgstr "Ограничивать доступ к заявкам по командам"
 
 #: desk/src/components/Settings/General/components/TicketSettings.vue:38
 msgid "Restrict tickets to be viewed and managed by team members only."
@@ -5137,7 +5137,7 @@ msgstr "Идет поиск..."
 
 #: desk/src/pages/home/components/PendingTickets.vue:147
 msgid "See all {0} tickets"
-msgstr "Посмотреть все {0} билеты"
+msgstr "Все заявки ({0})"
 
 #: desk/src/pages/call-logs/CallLogModal.vue:28
 #: desk/src/pages/call-logs/CallLogModal.vue:57
@@ -5190,7 +5190,7 @@ msgstr "Избранные команды"
 
 #: desk/src/components/Settings/SavedReplies/components/PreviewDialog.vue:17
 msgid "Select ticket to preview"
-msgstr "Выберите билет для предварительного просмотра"
+msgstr "Выберите заявку для предпросмотра"
 
 #: desk/src/components/TimezoneControl.vue:5
 msgid "Select timezone"
@@ -5198,7 +5198,7 @@ msgstr ""
 
 #: desk/src/components/Settings/General/components/TicketSettings.vue:132
 msgid "Select what type all tickets get by default."
-msgstr "Выберите, какой тип билетов будет присвоен по умолчанию."
+msgstr "Выберите тип, который по умолчанию получают все заявки."
 
 #: helpdesk/helpdesk/doctype/hd_service_holiday_list/hd_service_holiday_list.js:41
 msgid "Select your weekly off day"
@@ -6021,7 +6021,7 @@ msgstr "Маршрутизация тикетов"
 
 #: desk/src/components/Settings/General/components/TicketSettings.vue:4
 msgid "Ticket Settings"
-msgstr "Настройки билетов"
+msgstr "Настройки заявок"
 
 #. Label of the ticket_split_from (Link) field in DocType 'HD Ticket'
 #: helpdesk/helpdesk/doctype/hd_ticket/hd_ticket.json
@@ -6097,11 +6097,11 @@ msgstr "Тикет, поднятый в нерабочее время"
 
 #: desk/src/components/ticket/TicketSplitModal.vue:79
 msgid "Ticket split successfully."
-msgstr "Разделение билетов прошло успешно."
+msgstr "Заявка успешно разделена."
 
 #: desk/src/components/Settings/General/components/TicketSettings.vue:155
 msgid "Ticket status"
-msgstr "Статус билета"
+msgstr "Статус заявки"
 
 #: desk/src/components/ticket/TicketMergeModal.vue:189
 msgid "Ticket to merged with is required"
@@ -6160,7 +6160,7 @@ msgstr "Тикеты можно назначать только агентам"
 
 #: desk/src/components/ticket/TicketMergeModal.vue:29
 msgid "Tickets must meet the following conditions:"
-msgstr "Билеты должны соответствовать следующим условиям:"
+msgstr "Заявки должны соответствовать указанным условиям"
 
 #: desk/src/pages/home/components/PendingTickets.vue:244
 msgid "Tickets that are awaiting your response"
@@ -6263,15 +6263,15 @@ msgstr "Общее количество созданных заявок"
 
 #: helpdesk/api/dashboard.py:532
 msgid "Total tickets by priority"
-msgstr "Общее количество билетов по приоритету"
+msgstr "Количество заявок по приоритетам"
 
 #: helpdesk/api/dashboard.py:466
 msgid "Total tickets by team"
-msgstr "Общее количество билетов по командам"
+msgstr "Количество заявок по командам"
 
 #: helpdesk/api/dashboard.py:499
 msgid "Total tickets by type"
-msgstr "Общее количество билетов по типу"
+msgstr "Количество заявок по типам"
 
 #. Option for the 'Workday' (Select) field in DocType 'HD Service Day'
 #. Option for the 'Weekly Off' (Select) field in DocType 'HD Service Holiday
@@ -6636,7 +6636,7 @@ msgstr ""
 
 #: desk/src/pages/ticket/TicketAgent.vue:37
 msgid "You don't have access to this ticket, or it no longer exists."
-msgstr "У вас нет доступа к этому билету, или он больше не существует."
+msgstr "Заявка недоступна или больше не существует."
 
 #: desk/src/pages/InvalidPage.vue:15
 msgid "You don't have permission to view this page, or it no longer exists."
@@ -9291,3 +9291,7 @@ msgstr "Этот приоритет обращения не поддержива
 #: helpdesk/issue_migration/virtual_task.py
 msgid "Virtual tasks need a shipped ticket type, priority and status."
 msgstr "Для виртуальной задачи выберите тип, приоритет и статус из стандартного набора."
+
+#: desk/src/components/Settings/General/components/TicketSettings.vue:177
+msgid "e.g. 30"
+msgstr "Например, 30"

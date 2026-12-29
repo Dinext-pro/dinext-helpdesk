@@ -23,6 +23,10 @@ def run():
         assert translations["Invalid expected resolution date"] == "Проверьте плановый срок решения."
         assert "{0}" in translations["Bulk reply sent successfully to {0} tickets."]
         assert translations["Favicon"] == "Значок сайта"
+        assert translations["e.g. 30"] == "Например, 30"
+        assert translations["Back to Tickets"] == "К списку заявок"
+        assert translations["My Tickets"] == "Мои заявки"
+        assert translations["See all {0} tickets"] == "Все заявки ({0})"
         assert "{0}" in translations["Automatically closed after {0} days in Replied."]
         assert translations["Complete the linked tasks before closing this ticket."] == (
             "Завершите связанные задачи перед закрытием обращения."

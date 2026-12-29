@@ -48,6 +48,8 @@ describe("Helpdesk interface language", () => {
       .its("body.message").should(translations => {
         expect(translations["Bulk reply sent successfully to {0} tickets."]).to.include("{0}");
       });
+    cy.visit("/helpdesk/my-tickets");
+    cy.contains("#app-header header", "Заявки", {timeout: 60000}).should("be.visible");
     cy.visit("/helpdesk/my-tickets/" + data.ticket);
     cy.contains("Сведения об обращении", {timeout: 60000}).should("be.visible");
     cy.contains(data.key).should("be.visible");
@@ -181,9 +183,15 @@ describe("Helpdesk interface language", () => {
       cy.get("input[placeholder]", {timeout: 60000}).should(inputs => {
         expect([...inputs].some(input => input.placeholder === placeholder)).to.be.true;
       });
+      cy.visit("/helpdesk/tickets/new");
+      cy.get('input[placeholder="Краткое описание"]').should("be.visible");
       cy.visit("/helpdesk/locale-check-missing-page");
       expect(translations["Page not found"]).to.match(/[А-Яа-яЁё]/);
       cy.contains(translations["Page not found"]).should("be.visible");
+      cy.contains("У вас нет разрешения на просмотр этой страницы, или она больше не существует.")
+        .should("be.visible");
+      cy.contains('a[href="/helpdesk/tickets"]', "К списку заявок").should("be.visible").click();
+      cy.location("pathname").should("eq", "/helpdesk/tickets");
       cy.visit("/helpdesk/call-logs");
       cy.contains("У вас нет доступа к журналу звонков.").should("be.visible");
       cy.contains("#app-header button", "Новая запись о звонке").should("not.exist");
@@ -683,6 +691,7 @@ describe("Helpdesk interface language", () => {
     openSettings();
     cy.contains('[role="dialog"] nav button', /^Общие$/).click();
     cy.contains('[role="dialog"]', "Значок сайта", {timeout: 60000}).should("be.visible");
+    cy.get('[role="dialog"] input[placeholder="Например, 30"]').scrollIntoView().should("be.visible");
     cy.request("/api/method/helpdesk.api.general.get_translations").its("body.message").then(translations => {
       const heading = translations["Call Logs"];
       const create = translations["New Call Log"];
