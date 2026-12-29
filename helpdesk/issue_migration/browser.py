@@ -23,7 +23,7 @@ def users(key):
 def invalidate_permissions():
     # A Desk worker may repopulate the shared metadata while DocPerm is
     # uncommitted. Invalidate once more after the new rows are visible.
-    for doctype in ("Issue", "Project", "Task", "Story Point", "DocType", "Worker"):
+    for doctype in ("Issue", "Project", "Task", "Story Point", "DocType", "Worker", "Risk Level"):
         frappe.clear_cache(doctype=doctype)
 
 
@@ -382,7 +382,8 @@ def cleanup(key):
         frappe.db.delete(table, {"parent": "Project", "role": "Migration " + key})
         frappe.db.delete(table, {"parent": "Task", "role": "Migration " + key})
         frappe.db.delete(table, {"parent": "Project Workload Assignment", "role": "Migration " + key})
-        frappe.db.delete(table, {"parent": ("in", ["Story Point", "DocType", "Worker"]), "role": "Migration " + key})
+        frappe.db.delete(table, {"parent": ("in", ["Story Point", "DocType", "Worker", "Risk Level"]),
+                                 "role": "Migration " + key})
     frappe.db.after_commit.add(lambda: frappe.clear_cache(doctype="Project Workload Assignment"))
     frappe.clear_cache(doctype="Task")
     frappe.clear_cache(doctype="Project")

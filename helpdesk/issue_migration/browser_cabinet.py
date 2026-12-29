@@ -54,10 +54,12 @@ def seed_project_metrics():
     role = "Migration " + data["key"]
     frappe.get_doc(doctype="DocPerm", parent="DocType", parenttype="DocType", parentfield="permissions",
                    role=role, read=1, permlevel=0).db_insert()
-    if frappe.db.exists("DocType", "Worker"):
-        table = "Custom DocPerm" if frappe.db.exists("Custom DocPerm", {"parent": "Worker"}) else "DocPerm"
-        frappe.get_doc(doctype=table, parent="Worker", parenttype="DocType", parentfield="permissions",
-                       role=role, read=1, if_owner=1, permlevel=0).db_insert()
+    # The Project form also loads participants and risk levels through Desk.
+    for doctype, owner_only in (("Worker", 1), ("Risk Level", 0)):
+        if frappe.db.exists("DocType", doctype):
+            table = "Custom DocPerm" if frappe.db.exists("Custom DocPerm", {"parent": doctype}) else "DocPerm"
+            frappe.get_doc(doctype=table, parent=doctype, parenttype="DocType", parentfield="permissions",
+                           role=role, read=1, if_owner=owner_only, permlevel=0).db_insert()
     frappe.db.set_value("User", data["owner"], "dashboard", 1)
     frappe.clear_cache(user=data["owner"])
     return data
@@ -98,10 +100,11 @@ def transfer(key):
     if frappe.db.exists("DocPerm", {"parent": "DocType", "role": "Migration " + key, "read": 1}):
         # The project fixture's permission is committed by a separate Bench command.
         # Warm the shared metadata from that committed state before opening Desk.
-        frappe.clear_cache(doctype="DocType")
-        frappe.clear_cache(doctype="Worker")
-        if not frappe.has_permission("DocType", "read", user=owner):
-            frappe.throw("The project browser test user cannot read DocType metadata")
+        for doctype in ("DocType", "Worker", "Risk Level"):
+            frappe.clear_cache(doctype=doctype)
+        for doctype in ("DocType", "Risk Level"):
+            if frappe.db.exists("DocType", doctype) and not frappe.has_permission(doctype, "read", user=owner):
+                frappe.throw(f"The project browser test user cannot read {doctype}")
     name = runner.apply(key)
     runner.move_links(key)
     runner.activate(key)
