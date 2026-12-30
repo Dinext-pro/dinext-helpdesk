@@ -1029,3 +1029,5 @@
 "Width can be in number, pixel or rem (eg. 3, 30px, 10rem)","Укажите ширину числом, в пикселях или rem. Например, 3, 30px или 10rem.",""
 "Bulk operations only support up to 500 documents.","За одну операцию можно обработать не более 500 документов.",""
 "Edit Holiday","Изменить праздник",""
+"Rate Your Support Experience","Оцените качество поддержки",""
+"Feedback Rating","Оценка обратной связи",""
