@@ -1,4 +1,6 @@
 const { execFileSync } = require("node:child_process");
+const { randomBytes } = require("node:crypto");
+const { createServer } = require("node:http");
 const path = require("node:path");
 
 const smtpPort = Number(process.env.DINEXT_TEST_SMTP_PORT || 0);
@@ -8,7 +10,8 @@ if (!["all", "main", "bulk"].includes(browserGroup)) throw Error("Unknown Helpde
 const allSpecs = [
   "cypress/integration/helpdesk_transition.js", "cypress/integration/helpdesk_timesheet.js",
   "cypress/integration/helpdesk_estimates.js", "cypress/integration/helpdesk_issue_details.js",
-  "cypress/integration/helpdesk_git.js", "cypress/integration/helpdesk_workload.js",
+  "cypress/integration/helpdesk_git.js", "cypress/integration/helpdesk_git_native.js",
+  "cypress/integration/helpdesk_workload.js",
   "cypress/integration/helpdesk_virtual_navigation.js", "cypress/integration/helpdesk_native_virtual.js",
   "cypress/integration/helpdesk_direct_virtual.js",
   "cypress/integration/helpdesk_deadlines.js", "cypress/integration/helpdesk_task.js",
@@ -21,6 +24,37 @@ const allSpecs = [
   ...(smtpPort ? ["cypress/integration/helpdesk_smtp.js"] : []),
 ];
 const specs = allSpecs.filter(spec => browserGroup === "all" || (spec === bulkSpec) === (browserGroup === "bulk"));
+
+async function startGitFixture(token) {
+  const branches = new Set(["main"]);
+  const root = "/api/v4/projects/99/repository/branches";
+  const server = createServer((request, response) => {
+    const url = new URL(request.url, "http://127.0.0.1");
+    const send = (status, data) => {
+      response.writeHead(status, {"Content-Type": "application/json"});
+      response.end(JSON.stringify(data));
+    };
+    if (request.headers["private-token"] !== token) return send(401, {message: "Missing fixture token"});
+    if (request.method === "GET" && url.pathname === root) {
+      return send(200, [...branches].map(name => ({name})));
+    }
+    if (request.method === "GET" && url.pathname.startsWith(root + "/")) {
+      const name = decodeURIComponent(url.pathname.slice(root.length + 1));
+      return branches.has(name) ? send(200, {name}) : send(404, {message: "Unknown branch"});
+    }
+    if (request.method === "POST" && url.pathname === root) {
+      const name = url.searchParams.get("branch");
+      if (!/^feature\/HD-TICKET-[0-9]+$/.test(name) || url.searchParams.get("ref") !== "main" || branches.has(name)) {
+        return send(400, {message: "Unexpected fixture branch"});
+      }
+      branches.add(name);
+      return send(201, {name, commit: {id: "a".repeat(40)}});
+    }
+    return send(404, {message: "Unknown fixture route"});
+  });
+  await new Promise((resolve, reject) => server.once("error", reject).listen(0, "127.0.0.1", resolve));
+  return server;
+}
 
 module.exports = {
   video: false,
@@ -35,7 +69,7 @@ module.exports = {
     setupNodeEvents(on, config) {
       if (config.baseUrl !== "http://localhost:8000") throw Error("Unexpected site");
       const scopes = ["portal", "deadlines", "split", "internal", "conflicts", "cabinet", "cabinet_intake", "native_virtual",
-        "smtp", "bulk"];
+        "smtp", "bulk", "git"];
       function invoke(method, ...args) {
         const output = execFileSync("bench", ["--site", "localhost", "execute",
           "helpdesk.issue_migration.browser" + (scopes.includes(method.split(".")[0]) ? "_" : ".") + method,
@@ -44,8 +78,32 @@ module.exports = {
         return JSON.parse(output.trim().split("\n").at(-1));
       }
       let current;
+      let gitFixture;
       const cleanupFailures = [];
       on("task", {
+        async seedNativeGit() {
+          const token = randomBytes(20).toString("hex");
+          gitFixture = await startGitFixture(token);
+          current = {...invoke("git.seed", gitFixture.address().port, randomBytes(20).toString("hex"), token), git: true};
+          const {secret, ...fixture} = current;
+          return fixture;
+        },
+        async deliverNativeGitBuild(branch) {
+          if (!current?.git || branch !== "feature/HD-TICKET-" + current.native_ticket) {
+            throw new Error("Unexpected fixture build");
+          }
+          const response = await fetch("http://localhost:8000/api/method/dinext_git.api.gitlab_webhooks.receive", {
+            method: "POST",
+            headers: {"Content-Type": "application/json", "X-Gitlab-Token": current.secret,
+              "X-Gitlab-Event": "Pipeline Hook", "X-Gitlab-Event-UUID": current.key + "-pipeline"},
+            body: JSON.stringify({object_kind: "pipeline", project: {id: 99, path_with_namespace: current.git_project},
+              object_attributes: {id: 42, ref: branch, status: "success", sha: "a".repeat(40),
+                url: "https://gitlab.example.invalid/pipelines/42"}}),
+            signal: AbortSignal.timeout(30000),
+          });
+          if (!response.ok) throw new Error("Git fixture delivery failed with HTTP " + response.status);
+          return (await response.json()).message.event_log;
+        },
         setHelpdeskLanguage({language, peer = false}) {
           return invoke("set_language", current.key, language, Number(peer));
         },
@@ -181,6 +239,7 @@ module.exports = {
             if (scope === "smtp") args.push(smtpPort);
             if (scope === "bulk" && current.job) args.push(current.job);
             if (scope === "native_virtual" && current.direct) args.push(1, current.native_ticket);
+            if (scope === "git") args.push(current.native_ticket);
             try {
               if (current.addressBook) invoke("cleanup_address_book", current.key);
             } finally {
@@ -193,6 +252,10 @@ module.exports = {
             error?.code ?? error?.status ?? error?.name ?? "unknown error");
         } finally {
           current = null;
+          if (gitFixture) {
+            gitFixture.close();
+            gitFixture = null;
+          }
         }
       });
       on("after:run", results => {

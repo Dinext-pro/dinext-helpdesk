@@ -423,6 +423,7 @@ def set_resolution(ticket: str, value: str, revision: str):
 
 def context(ticket):
     from .internal import describe as service_details
+    from .git import show_panel
     if not frappe.db.exists("DocType", JOURNAL):
         return
     pair = frappe.db.get_value(JOURNAL, {"active": 1, "ticket_id": str(ticket.name)},
@@ -437,6 +438,8 @@ def context(ticket):
                 details = {"can_link_project": can_link(ticket)}
                 if native and can_read_project(native.project):
                     details["project"] = native.project
+                    if show_panel(ticket.name):
+                        details["git"] = True
                     if native.virtual_task and frappe.has_permission("Task", "read", doc=native.virtual_task):
                         task = frappe.get_doc("Task", native.virtual_task)
                         details["tasks"] = [{"name": task.name, "subject": task.subject, "status": task.status}]
@@ -451,6 +454,8 @@ def context(ticket):
             details = {"overdue": native_overdue(ticket, state, now_datetime())}
             if can_read_project(project):
                 details["project"] = project
+                if show_panel(ticket.name):
+                    details["git"] = True
                 from .intake import native_task_entry
                 if (native := native_task_entry(ticket=ticket.name)) and native.virtual_task:
                     describe_native_plan(details, ticket, native, state.get("planning", {}))
@@ -492,13 +497,8 @@ def context(ticket):
     if data["can_edit_story"]:
         data["story_options"] = frappe.get_list("Story Point", pluck="name", order_by="name", limit_page_length=0)
     readable_project = can_read_project(issue.project)
-    if readable_project and "dinext_git" in frappe.get_installed_apps():
-        from .git import work_item_identity
-        try:
-            work_item_identity("HD Ticket", ticket.name)
-            data["git"] = True
-        except frappe.PermissionError:
-            pass
+    if readable_project and show_panel(ticket.name):
+        data["git"] = True
     data["story_points"] = issue.get("custom_story_point")
     issue_details.describe(data, issue, ticket, state)
     if pair.assignment_state:

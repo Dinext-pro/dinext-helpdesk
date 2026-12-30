@@ -241,6 +241,7 @@ for _doctype in ("Communication", "File", "ToDo", "Comment", "DocShare"):
 override_whitelisted_methods["get_project_metrics"] = "helpdesk.issue_migration.metrics.project_metrics"
 
 dinext_git_issue_summary_providers = ["helpdesk.issue_migration.git.record_projection"]
+dinext_git_ticket_context = ["helpdesk.issue_migration.git.native_context"]
 
 # These events are scoped by the migration journals. Legacy tasks retain their native handlers.
 _issue_task = "helpdesk.issue_migration.virtual_task."

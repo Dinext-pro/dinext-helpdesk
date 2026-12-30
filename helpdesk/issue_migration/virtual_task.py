@@ -56,6 +56,9 @@ def can_link(ticket):
                 and "dinext_project_tasks_gantt" in frappe.get_installed_apps()
                 and is_agent() and ticket.has_permission("write")
                 and not ticket.get(TASK_FIELD) and not tracked(ticket.name)
+                and not ("dinext_git" in frappe.get_installed_apps() and frappe.db.exists(
+                    "Development Artifact Link", {"target_doctype": "HD Ticket", "target_name": str(ticket.name)}
+                ))
                 and frappe.has_permission("Project", "read"))
 
 

@@ -1,4 +1,4 @@
-"""Bind Git operations to a readable transferred Issue without changing its identity."""
+"""Bind Git operations to migrated Issues and native project tickets."""
 
 import frappe
 
@@ -21,6 +21,36 @@ def branch_writable(doctype, name):
     return True
 
 
+def native_context(name, *, permission=None):
+    """Provide project and type for an independent or newly registered ticket."""
+    from .intake import native_task_entry
+    from .mapping import restore_values
+    from .virtual_task import direct_entry
+
+    if (not frappe.db.exists("DocType", JOURNAL)
+            or frappe.db.exists(JOURNAL, {"ticket_id": str(name)})):
+        return
+    entry = native_task_entry(ticket=name) or direct_entry(ticket=name)
+    if not entry or not entry.project or not frappe.db.exists("Project", entry.project):
+        return
+    ticket = frappe.db.get_value("HD Ticket", name, ["subject", "status", "ticket_type", "modified"], as_dict=True)
+    if not ticket:
+        return
+    if permission:
+        from helpdesk.utils import is_agent
+
+        if (not is_agent() or not frappe.has_permission("HD Ticket", permission, doc=name)
+                or not frappe.has_permission("Project", "read", doc=entry.project)
+                or (permission == "write" and not branch_writable("HD Ticket", name))):
+            raise frappe.PermissionError
+    try:
+        issue_type = restore_values({"ticket_type": ticket.ticket_type})["issue_type"]
+    except KeyError:
+        issue_type = ticket.ticket_type
+    return dict(subject=ticket.subject, status=ticket.status, modified=ticket.modified,
+                project=entry.project, issue_type=issue_type)
+
+
 def work_item_identity(doctype: str, name: str, *, create=False):
     if doctype == "Issue":
         ticket_id = frappe.db.get_value(JOURNAL, {"source_id": name, "active": 1}, "ticket_id")
@@ -39,7 +69,13 @@ def work_item_identity(doctype: str, name: str, *, create=False):
     ticket.check_permission("write" if create else "read")
     key = frappe.db.get_value(JOURNAL, {"ticket_id": str(name), "active": 1}, "source_id")
     if not key:
-        raise frappe.PermissionError
+        provider = getattr(development_panel, "ticket_context", None)
+        details = provider(str(name), permission="write" if create else "read") if provider else None
+        if not details or not development_panel._should_show_gitlab_tab(
+            "HD Ticket", details, development_panel.get_mappings_for_project(details["project"])
+        ):
+            raise frappe.PermissionError
+        return "HD Ticket", str(name)
     issue = frappe.get_doc("Issue", key)
     issue.check_permission("read")
     if not issue.project or not frappe.has_permission("Project", "read", doc=issue.project):
@@ -49,6 +85,16 @@ def work_item_identity(doctype: str, name: str, *, create=False):
     ):
         raise frappe.PermissionError
     return "Issue", key
+
+
+def show_panel(ticket):
+    if "dinext_git" in frappe.get_installed_apps():
+        try:
+            work_item_identity("HD Ticket", ticket)
+        except frappe.PermissionError:
+            return False
+        return True
+    return False
 
 
 @frappe.whitelist()
@@ -91,6 +137,35 @@ def create(doctype: str, name: str, mapping_name: str | None = None,
                    else "Issue writing is suspended during the Helpdesk transition.")
         frappe.throw(frappe._(message))
     return create_branch(*work_item_identity(doctype, name, create=True), mapping_name, branch_template, base_branch)
+
+
+def restore_native_links(ticket, issue):
+    """Keep the branch key and artifact identities after reversing a new ticket."""
+    doctype = "Development Artifact Link"
+    if "dinext_git" not in frappe.get_installed_apps() or not frappe.db.exists("DocType", doctype):
+        return
+    links = frappe.get_all(doctype, filters={"target_doctype": "HD Ticket", "target_name": ticket},
+                           fields=["name", "artifact", "link_source", "extracted_key", "is_primary"])
+    if not links:
+        return
+
+    from dinext_git.services.gitlab.helpdesk import ticket_key
+    from dinext_git.services.gitlab.matcher import resolve_key
+    from dinext_git.services.gitlab.projector import update_work_item_summary
+    from dinext_git.services.gitlab.store import build_artifact_link_payload
+
+    key = ticket_key(ticket)
+    if (target := resolve_key(key)) and (target["doctype"], str(target["name"])) != ("HD Ticket", str(ticket)):
+        frappe.throw(frappe._("Development key {0} is already assigned to another work item.").format(key))
+    frappe.get_doc(doctype="Development Key Alias", alias_value=key, alias_type="Dinext Key",
+                   target_doctype="Issue", target_name=issue, enabled=1).insert(ignore_permissions=True)
+    for link in links:
+        values = build_artifact_link_payload(
+            artifact=link.artifact, target_doctype="Issue", target_name=issue,
+            link_source=link.link_source, extracted_key=link.extracted_key, is_primary=link.is_primary,
+        )
+        frappe.db.set_value(doctype, link.name, values, update_modified=False)
+    update_work_item_summary("Issue", issue)
 
 
 def record_projection(target_doctype, target_name, summary=None):

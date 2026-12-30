@@ -80,6 +80,7 @@ def run():
             runner.rollback(key)
             assert frappe.db.get_value("Issue", key, "custom_git_artifact_count") == summary["artifact_count"]
         branch_round_trip()
+        native_branch_round_trip()
         freeze_projection_round_trip()
     finally:
         frappe.conf.dinext_issue_writer = writer
@@ -185,7 +186,74 @@ def branch_round_trip():
     })
 
 
-def reconcile_pipeline_round_trip(instance, mapping, key, branch):
+def native_branch_round_trip():
+    from . import git as panel, project as project_context
+    from .virtual_task import PROJECT_FIELD, TASK_FIELD
+    from dinext_git.services.gitlab import branch_actions as service
+    from dinext_git.services.gitlab.helpdesk import ticket_key
+    from dinext_git.services.gitlab.normalizer import normalize_pipeline_event
+    from dinext_git.tests.test_utils import make_gitlab_instance, make_key_alias, make_mapping, make_project
+
+    project = make_project()
+    instance = make_gitlab_instance()
+    mapping = make_mapping(project, instance)
+    other_project = make_project()
+    other_mapping = make_mapping(other_project, instance)
+    ticket = frappe.get_doc(doctype="HD Ticket", subject="New Git request", status="Open", status_category="Open",
+                           ticket_type="Incident", priority="Medium", raised_by="fixture@example.invalid",
+                           **{PROJECT_FIELD: project})
+    ticket.generate_key()
+    ticket.db_insert()
+    name = str(ticket.name)
+    key = ticket_key(name)
+    branch = "bugfix/" + key
+    assert not ticket.get(TASK_FIELD)
+    assert project_context.context(ticket)["git"]
+
+    with patch.object(service, "_get_user_gitlab_branch_token", return_value="synthetic"), \
+            patch.object(service, "GitLabClient") as remote:
+        client = remote.return_value
+        client.get_project.return_value = {"id": 99}
+        client.list_branches.return_value = [{"name": "main"}]
+        client.get_branch.side_effect = lambda project_id, ref: {"name": ref} if ref == "main" else None
+        client.create_branch.return_value = {"name": branch, "commit": {"id": "synthetic"}}
+        assert panel.options("HD Ticket", name, mapping)["available_base_branches"] == ["develop", "main"]
+        assert panel.preview("HD Ticket", name, mapping, "bugfix/{key}", "main")["branch_name"] == branch
+        with patch("helpdesk.utils.is_agent", return_value=False):
+            try:
+                panel.get_panel("HD Ticket", name)
+            except frappe.PermissionError:
+                pass
+            else:
+                raise AssertionError("A customer received the Git summary")
+        frappe.db.savepoint("native_git_collision")
+        try:
+            legacy = seed()
+            make_key_alias("Issue", legacy, key, alias_type="Dinext Key", project=project)
+            try:
+                panel.create("HD Ticket", name, mapping, "bugfix/{key}", "main")
+            except frappe.ValidationError as error:
+                assert key in str(error)
+            else:
+                raise AssertionError("A colliding legacy alias was used for a new ticket")
+            client.create_branch.assert_not_called()
+        finally:
+            frappe.db.rollback(save_point="native_git_collision")
+        result = panel.create("HD Ticket", name, mapping, "bugfix/{key}", "main")
+        client.create_branch.assert_called_once()
+    assert frappe.db.exists("Development Artifact Link", {
+        "artifact": result["artifact"], "target_doctype": "HD Ticket", "target_name": name, "extracted_key": key,
+    })
+    pipeline = reconcile_pipeline_round_trip(instance, mapping, key, branch, doctype="HD Ticket", name=name)
+    assert panel.get_panel("HD Ticket", name)["summary"]["last_pipeline_status"] == "success"
+    crossed = normalize_pipeline_event(instance, other_mapping, {
+        "object_attributes": {"id": 43, "ref": branch, "status": "success", "sha": "b" * 40},
+    })["pipeline"]
+    assert pipeline != crossed
+    assert not frappe.db.exists("Development Artifact Link", {"artifact": crossed})
+
+
+def reconcile_pipeline_round_trip(instance, mapping, key, branch, *, doctype="Issue", name=None):
     from dinext_git.api import gitlab_webhooks
     from dinext_git.services.gitlab import reconcile
 
@@ -241,6 +309,6 @@ def reconcile_pipeline_round_trip(instance, mapping, key, branch):
     assert frappe.db.get_value("Development Artifact", pipeline, "artifact_status") == "success"
     assert frappe.db.get_all("Development Artifact Link", filters={"artifact": pipeline},
                              fields=["target_doctype", "target_name", "extracted_key"]) == [
-        {"target_doctype": "Issue", "target_name": key, "extracted_key": key},
+        {"target_doctype": doctype, "target_name": name or key, "extracted_key": key},
     ]
     return pipeline

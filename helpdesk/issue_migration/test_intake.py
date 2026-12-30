@@ -195,8 +195,11 @@ def run():
         receipt = frappe.get_doc(doctype="HD Email Feedback", ticket=ticket.name, key=ticket.key,
                                  feedback_rating=feedback["feedback_rating"], feedback_extra=feedback["feedback_extra"])
         receipt.db_insert()
+        development = prepare_git_rollback(key, str(ticket.name))
         issue = reverse_new(str(ticket.name))
         assert reverse_new(str(ticket.name)) == issue
+        if development:
+            check_git_rollback(issue, development)
         review = frappe.parse_json(frappe.db.get_value("Version", {"ref_doctype": "Issue", "docname": issue}, "data"))
         assert review["dinext_helpdesk"]["feedback"] == feedback
         assert review["dinext_helpdesk"]["email_feedback_receipts"] == [receipt.name]
@@ -282,6 +285,38 @@ def check_mail_routes(account, message, original_ticket, other_recipient):
         assert new_ticket.reload().status == "Closed"
     finally:
         frappe.db.rollback(save_point="mail_same_subject")
+
+
+def prepare_git_rollback(project, ticket):
+    if "dinext_git" not in frappe.get_installed_apps():
+        return
+    from dinext_git.services.gitlab.helpdesk import ticket_key
+    from dinext_git.services.gitlab.normalizer import normalize_pipeline_event
+    from dinext_git.tests.test_utils import make_gitlab_instance, make_mapping
+
+    instance = make_gitlab_instance()
+    mapping = make_mapping(project, instance)
+    key = ticket_key(ticket)
+    attributes = {"id": 12, "ref": "feature/" + key, "status": "success", "sha": "f" * 40}
+    payload = {"object_attributes": attributes}
+    artifact = normalize_pipeline_event(instance, mapping, payload)["pipeline"]
+    link = frappe.db.get_value("Development Artifact Link", {
+        "artifact": artifact, "target_doctype": "HD Ticket", "target_name": ticket, "extracted_key": key,
+    }, "name")
+    assert link
+    return instance, mapping, key, payload, artifact, link
+
+
+def check_git_rollback(issue, development):
+    from dinext_git.services.gitlab.matcher import resolve_key
+    from dinext_git.services.gitlab.normalizer import normalize_pipeline_event
+
+    instance, mapping, key, payload, artifact, link = development
+    assert resolve_key(key)["name"] == issue
+    filters = {"artifact": artifact, "target_doctype": "Issue", "target_name": issue, "extracted_key": key}
+    assert frappe.db.get_value("Development Artifact Link", filters, "name") == link
+    assert normalize_pipeline_event(instance, mapping, payload)["pipeline"] == artifact
+    assert frappe.db.count("Development Artifact Link", filters) == 1
 
 
 def check_native_sync(ticket, task_name, setting):

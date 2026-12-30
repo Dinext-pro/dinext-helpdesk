@@ -264,6 +264,8 @@ def _return_ticket(ticket_id, *, parent_issue=None, plans=None):
         archive["assignment"] = state["assignment"]
     restore_children(plans, issue.name)
     mail_history.reverse(issue.name, entry.ticket_id, {}, dict(archive))
+    from .git import restore_native_links
+    restore_native_links(entry.ticket_id, issue.name)
     move(records, TICKET, entry.ticket_id, "Issue", issue.name)
     refresh_indexes("Issue", issue.name, records)
     if references(TICKET, entry.ticket_id):
