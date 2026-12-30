@@ -31,13 +31,13 @@
       :inert="!count"
     >
       <div class="min-w-0 overflow-hidden">
-        <Tooltip :text="__('Clear all Filter')">
+        <Tooltip :text="__('Clear filters')">
           <!-- flex: a block wrapper puts the button on a text line, half a pixel taller -->
           <div class="flex">
             <Button
               class="rounded-s-none border-s"
               icon="lucide-x"
-              :aria-label="__('Clear all Filter')"
+              :aria-label="__('Clear filters')"
               @click.stop="$emit('clear')"
             />
           </div>

@@ -75,6 +75,9 @@ def run():
         assert "{0}" in translations["Priority {0}: Response time is required."]
         assert frappe._("Rate Your Support Experience", lang="ru") == "Оцените качество поддержки"
         assert frappe._("Feedback Rating", lang="ru") == "Оценка обратной связи"
+        assert translations["Greater Than or Equal To"] == "Больше или равно"
+        assert translations["{0} contains {1}"] == "{0} содержит {1}"
+        assert translations["{0}h {1}m"] == "{0} ч {1} мин"
         agent_status = ("Active: The agent is available and working.<br>\n"
                         "Away: The agent is temporarily unreachable.<br>\n"
                         "Unavailable: The agent is off and unavailable.")

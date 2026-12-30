@@ -258,15 +258,17 @@ const options = computed<Array<{ label: string; value: string }>>(() => {
     ].filter((option) => matches(option.label));
   }
   if (isDate.value)
-    return timespanOptions.filter((option) => matches(option.label));
+    return timespanOptions
+      .map((option) => ({ ...option, label: __(option.label) }))
+      .filter((option) => matches(option.label));
   if (isLink.value) return withSelectedOptions(linkSearch.results.data || []);
   const values =
     props.field.fieldtype === "Check"
       ? ["Yes", "No"]
       : getSelectOptions(props.field.options);
   return values
-    .filter(matches)
-    .map((option) => ({ label: option, value: option }));
+    .map((option) => ({ label: __(option), value: option }))
+    .filter((option) => matches(option.label));
 });
 
 // Selected values outside the search results (pasted, or past the first page)
