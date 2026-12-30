@@ -94,7 +94,13 @@
 
       <div class="mt-auto flex flex-col gap-2">
         <slot name="footer" :is-collapsed="isCollapsed" />
-        <SidebarCollapseToggle v-if="!mobile" />
+        <SidebarItem v-if="!mobile" :label="isCollapsed ? __('Expand') : __('Collapse')"
+          @click="collapsed = !collapsed">
+          <template #prefix>
+            <span class="lucide-panel-right-open size-4 text-ink-gray-6 transition-transform"
+              :class="{ 'rotate-180': isCollapsed }" />
+          </template>
+        </SidebarItem>
       </div>
     </div>
   </Sidebar>
@@ -115,7 +121,8 @@ import {
 import UserMenu from "@/components/UserMenu.vue";
 import ViewModal from "@/components/ViewModal.vue";
 import { useDevice } from "@/composables";
-import { currentView, useView } from "@/composables/useView";
+import { currentView, displayViewLabel, useView } from "@/composables/useView";
+import { useAuthStore } from "@/stores/auth";
 import { useNotificationStore } from "@/stores/notification";
 import { useSidebarStore } from "@/stores/sidebar";
 import { useTelephonyStore } from "@/stores/telephony";
@@ -127,7 +134,6 @@ import {
   Dropdown,
   ScrollArea,
   Sidebar,
-  SidebarCollapseToggle,
   SidebarItem,
   SidebarLabel,
 } from "frappe-ui";
@@ -152,6 +158,7 @@ const router = useRouter();
 const device = useDevice();
 const notificationStore = useNotificationStore();
 const sidebarStore = useSidebarStore();
+const auth = useAuthStore();
 const { isCallingEnabled } = storeToRefs(useTelephonyStore());
 const { pinnedViews, publicViews, viewActions, handleView } = useView();
 
@@ -202,7 +209,7 @@ const navItems = computed(() => {
     ? customerPortalSidebarOptions
     : agentPortalSidebarOptions;
   return options
-    .filter((item) => isCallingEnabled.value || item.label !== __("Call Logs"))
+    .filter((item) => item.to !== "CallLogs" || (isCallingEnabled.value && auth.canReadCallLogs))
     .map((option, index) => ({
       label: option.label,
       icon: option.icon,
@@ -274,7 +281,7 @@ const sections = computed(() => {
 
 function parseViews(views: any[]) {
   return views.map((view) => ({
-    label: view.label,
+    label: displayViewLabel(view),
     icon: getIcon(view.icon),
     isActive: activeItem.value === view.name,
     onClick: () =>
@@ -282,7 +289,7 @@ function parseViews(views: any[]) {
         view.name,
         { name: view.route_name, query: { view: view.name } },
         () => {
-          currentView.value = { label: view.label, icon: view.icon };
+          currentView.value = { label: displayViewLabel(view), icon: view.icon };
         }
       ),
     key: view.name,

@@ -1,7 +1,7 @@
 <template>
   <div class="flex w-fit items-center">
     <Button
-      :label="label"
+      :label="label ?? __('Filter')"
       :class="count ? 'rounded-e-none' : ''"
       @click="$emit('toggle')"
     >
@@ -31,13 +31,13 @@
       :inert="!count"
     >
       <div class="min-w-0 overflow-hidden">
-        <Tooltip :text="__('Clear all Filter')">
+        <Tooltip :text="__('Clear filters')">
           <!-- flex: a block wrapper puts the button on a text line, half a pixel taller -->
           <div class="flex">
             <Button
               class="rounded-s-none border-s"
               icon="lucide-x"
-              :aria-label="__('Clear all Filter')"
+              :aria-label="__('Clear filters')"
               @click.stop="$emit('clear')"
             />
           </div>
@@ -62,7 +62,7 @@ interface E {
   (event: "clear"): void;
 }
 
-withDefaults(defineProps<P>(), { label: "Filter" });
+defineProps<P>();
 
 // A 0fr to 1fr grid column animates the width, which `auto` cannot.
 const REVEAL =

@@ -63,20 +63,21 @@
     :options="{
       selectable: options.selectable,
       showTooltip: false,
+      selectionText,
       resizeColumn: true,
       getRowRoute: (row) => ({
         name: options.rowRoute?.name,
         params: { [options.rowRoute?.prop]: row.name },
-        query: { view: route.query?.view },
+        query: { view: route.query?.view, ...options.rowQuery },
       }),
       emptyState,
     }"
   >
-    <ListHeader class="sm:mx-5 mx-3">
+    <ListHeader class="sm:mx-5 mx-3" data-testid="ticket-list-header">
       <ListHeaderItem
         v-for="column in columns"
         :key="column.key"
-        :item="column"
+        :item="{ ...column, label: __(column.label) }"
         @columnWidthUpdated="handleColumnResize"
       />
     </ListHeader>
@@ -167,6 +168,7 @@ import ListViewSkeleton from "@helpdesk/shared/ListViewSkeleton.vue";
 import { useScreenSize } from "@/composables/screen";
 import {
   currentView as headerView,
+  displayViewLabel,
   useView,
   views,
 } from "@/composables/useView";
@@ -216,6 +218,9 @@ interface P {
   options: {
     doctype: string;
     defaultFilters?: Record<string, any>;
+    listMethod?: string;
+    listParams?: Record<string, string>;
+    rowQuery?: Record<string, string>;
     columnConfig?: Record<string, any>;
     emptyState?: {
       // type of a h componnt
@@ -248,6 +253,11 @@ const { $dialog, $socket } = globalStore();
 const { getStatus } = useTicketStatusStore();
 
 const listSelections = ref(new Set());
+
+function selectionText(count: number) {
+  return count === 1 ? __("1 row selected") : __("{0} rows selected", count);
+}
+
 const defaultOptions = reactive({
   doctype: "",
   hideViewControls: false,
@@ -388,6 +398,7 @@ const pageLengthCount = useStorage(
 );
 
 const defaultParams = reactive({
+  ...options.value.listParams,
   doctype: options.value.doctype,
   filters: {},
   default_filters: options.value.defaultFilters,
@@ -408,7 +419,7 @@ const emptyState = computed(() => {
 const isViewUpdated = ref(false);
 
 const list = createResource({
-  url: "helpdesk.api.doc.get_list_data",
+  url: options.value.listMethod || "helpdesk.api.doc.get_list_data",
   params: defaultParams,
   transform: (data) => {
     data.columns.forEach((column) => {
@@ -810,6 +821,7 @@ function switchToView(view: string): boolean {
     defaultParams.order_by = currentView.order_by || "modified desc";
     defaultParams.columns = currentView.columns;
     defaultParams.rows = currentView.rows;
+    setHeaderView(view ? currentView : null);
     return true;
   }
   if (view) {
@@ -825,9 +837,16 @@ function switchToView(view: string): boolean {
   defaultParams.columns = [];
   defaultParams.rows = [];
   defaultParams.is_default = true;
-  headerView.value.label = __("List");
-  headerView.value.icon = LucideAlignJustify;
+  setHeaderView(null);
   return true;
+}
+
+/** The breadcrumb names the view in the URL; without one it is the plain list, even when a default view supplies its settings. */
+function setHeaderView(view: View | null) {
+  headerView.value = {
+    label: (view && displayViewLabel(view)) || __("List"),
+    icon: view ? getIcon(view.icon) : LucideAlignJustify,
+  };
 }
 
 /** Touches `filters` only, so filtering never resets the user's sort. */
@@ -911,15 +930,6 @@ onMounted(async () => {
   } else {
     await views.list.promise;
     handleViewChanges();
-  }
-  if (route.query.view || defaultView.value) {
-    if (route.query.view) {
-      const currentView = findCurrentView();
-      if (!currentView) return;
-      headerView.value.label = currentView.label || __("List");
-      headerView.value.icon = getIcon(currentView.icon);
-    }
-    return;
   }
 });
 

@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-1.5" v-if="field.display_via_depends_on">
     <span class="block text-sm text-ink-gray-7">
-      {{ field.label }}
+      {{ __(field.label) }}
       <span v-if="field.required" class="place-self-center text-ink-red-6">
         *
       </span>
@@ -25,6 +25,7 @@
 
 <script setup lang="ts">
 import { APIOptions, Field } from "@/types";
+import { __ } from "@/translation";
 import { parseApiOptions } from "@/utils";
 import { Link } from "@framework/ui";
 import {
@@ -102,13 +103,13 @@ const component = computed(() => {
   } else if (props.field.fieldtype === "Select") {
     return optionControl(
       props.field.options
-        ? props.field.options.split("\n").map((o) => ({ label: o, value: o }))
+        ? props.field.options.split("\n").map((o) => ({ label: __(o), value: o }))
         : []
     );
   } else if (props.field.fieldtype === "Check") {
     return select([
-      { label: "Yes", value: 1 },
-      { label: "No", value: 0 },
+      { label: __("Yes"), value: 1 },
+      { label: __("No"), value: 0 },
     ]);
   } else if (props.field.fieldtype === "Datetime") {
     return h(DateTimePicker, {
@@ -144,18 +145,16 @@ const transValue = computed(() => {
 
 const placeholder = computed(() => {
   if (props.field.placeholder) {
-    return props.field.placeholder;
+    return __(props.field.placeholder);
   }
-  if (props.field.fieldtype === "Data" && !props.field.url_method) {
-    return "Type something";
-  } else if (
+  if (
     props.field.fieldtype === "Select" ||
     props.field.fieldtype === "Link" ||
     props.field.fieldtype === "Check"
   ) {
-    return "Select an option";
+    return __("Select an option");
   }
-  return "Type something";
+  return __("Enter a value");
 });
 
 function emitUpdate(fieldname: Field["fieldname"], value: Value) {

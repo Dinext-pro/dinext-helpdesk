@@ -7,7 +7,7 @@
       <div class="flex items-center text-xs uppercase">
         <div
           class="flex size-7.5 items-center justify-center text-center text-ink-gray-5"
-          v-for="(d, i) in ['s', 'm', 't', 'w', 't', 'f', 's']"
+          v-for="(d, i) in weekdays"
           :key="i"
         >
           {{ d }}
@@ -67,7 +67,7 @@
                     {{ getHolidayDescription(date) }}
                   </div>
                   <div class="text-xs mt-1">
-                    {{ date.toLocaleDateString() }}
+                    {{ date.toLocaleDateString(locale) }}
                   </div>
                 </div>
                 <Popover
@@ -115,7 +115,7 @@
                         class="w-full flex !justify-start"
                         icon-left="lucide-edit"
                         variant="ghost"
-                        label="Edit"
+                        :label="__('Edit')"
                         @click="
                           () => {
                             closePopover();
@@ -172,11 +172,15 @@
 
 <script setup lang="ts">
 import { holidayData } from "@/stores/holidayList";
+import { calendarWeekdays, interfaceLocale } from "@/translation";
 import { getFormattedDate, htmlToText } from "@/utils";
 import { dayjs, Popover } from "frappe-ui";
 import { useDatePicker } from "@/composables/useDatePicker";
 import { ref, watch } from "vue";
 import AddHolidayModal from "./Modals/AddHolidayModal.vue";
+
+const locale = interfaceLocale();
+const weekdays = calendarWeekdays(locale);
 
 const dialog = ref({
   show: false,

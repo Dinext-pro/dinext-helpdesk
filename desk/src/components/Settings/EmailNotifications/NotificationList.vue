@@ -29,18 +29,16 @@
             <LucideChevronRight
               class="text-ink-gray-7 size-4 relative z-10 pointer-events-none rtl:rotate-180"
             />
-            <div
+            <button
+              type="button"
+              :aria-label="__('customize {0}', __(notification.label))"
               class="w-full h-full absolute top-0 start-0 hover:bg-surface-sidebar rounded-[inherit]"
               @click="
                 () => {
                   props.onSelect(notification);
                 }
               "
-            >
-              <span class="sr-only">{{
-                __("customize {0}", notification.name)
-              }}</span>
-            </div>
+            />
           </li>
           <hr v-if="index < notifications.length - 1" class="mx-2" />
         </div>

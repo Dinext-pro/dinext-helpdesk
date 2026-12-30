@@ -2,11 +2,12 @@
   <div class="flex flex-col">
     <LayoutHeader>
       <template #left-header>
-        <div class="text-lg-medium text-ink-gray-9">Call Logs</div>
+        <div class="text-lg-medium text-ink-gray-9">{{ __('Call Logs') }}</div>
       </template>
       <template #right-header>
         <Button
-          label="New Call Log"
+          v-if="auth.canCreateCallLog"
+          :label="__('New Call Log')"
           theme="gray"
           variant="solid"
           @click="newCallLog"
@@ -15,10 +16,14 @@
       </template>
     </LayoutHeader>
     <ListViewBuilder
+      v-if="auth.canReadCallLogs"
       ref="listViewRef"
       :options="options"
       @row-click="openCallLog"
     />
+    <p v-else class="p-6 text-ink-gray-7" role="status">
+      {{ __("You do not have access to call logs.") }}
+    </p>
     <CallLogDetailModal
       v-model="showCallLogDetailModal"
       v-model:callLogModal="showCallLogModal"
@@ -40,6 +45,8 @@
 import Icon from "@helpdesk/shared/Icon.vue";
 import LayoutHeader from "@/components/LayoutHeader.vue";
 import ListViewBuilder from "@/components/ListViewBuilder.vue";
+import { useAuthStore } from "@/stores/auth";
+import { __ } from "@/translation";
 import { Avatar, Badge, Button, usePageMeta } from "frappe-ui";
 import { computed, h, ref } from "vue";
 import CallLogDetailModal from "./CallLogDetailModal.vue";
@@ -47,6 +54,7 @@ import CallLogModal from "./CallLogModal.vue";
 import { statusColorMap, statusLabelMap } from "./utils";
 import { PhoneIcon } from "@/components/icons";
 
+const auth = useAuthStore();
 const showCallLogModal = ref(false);
 const showCallLogDetailModal = ref(false);
 const callLogId = ref("");
@@ -59,7 +67,7 @@ const options = computed(() => {
     selectable: true,
     showSelectBanner: true,
     emptyState: {
-      title: "No Call Logs Found",
+      title: __("No Call Logs Found"),
       icon: PhoneIcon,
     },
     columnConfig: {
@@ -67,26 +75,26 @@ const options = computed(() => {
         prefix: ({ row }) => {
           return h(Avatar, {
             shape: "circle",
-            image: row._caller?.image || "Unknown",
-            label: row._caller?.label || "Unknown",
+            image: row._caller?.image,
+            label: row._caller?.label || __("Unknown"),
             size: "sm",
           });
         },
         custom: ({ row }) => {
-          return h("span", row._caller?.label || "Unknown");
+          return h("span", row._caller?.label || __("Unknown"));
         },
       },
       receiver: {
         prefix: ({ row }) => {
           return h(Avatar, {
             shape: "circle",
-            image: row._receiver?.image || "Unknown",
-            label: row._receiver?.label || "Unknown",
+            image: row._receiver?.image,
+            label: row._receiver?.label || __("Unknown"),
             size: "sm",
           });
         },
         custom: ({ row }) => {
-          return h("span", row._receiver?.label || "Unknown");
+          return h("span", row._receiver?.label || __("Unknown"));
         },
       },
       type: {
@@ -104,7 +112,7 @@ const options = computed(() => {
       status: {
         custom: ({ row }) => {
           return h(Badge, {
-            label: statusLabelMap[row.status],
+            label: __(statusLabelMap[row.status] || row.status || "Unknown"),
             variant: "subtle",
             theme: statusColorMap[row.status],
           });
@@ -118,7 +126,7 @@ const options = computed(() => {
           });
         },
         custom: ({ row }) => {
-          return h("span", row.duration ? row.duration + "s" : "0s");
+          return h("span", __("{0} s", [row.duration || 0]));
         },
       },
     },
@@ -137,7 +145,7 @@ function openCallLog(id: string): void {
 
 usePageMeta(() => {
   return {
-    title: "Call Logs",
+    title: __("Call Logs"),
   };
 });
 </script>

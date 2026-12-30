@@ -54,6 +54,13 @@ customer_not_allowed_fields = ["customer"]
 
 
 class HDTicket(Document, CustomerEditController):
+    def load_from_db(self):
+        if self.flags.for_update:
+            from helpdesk.issue_migration.virtual_task import lock_task_before_ticket
+
+            lock_task_before_ticket(self.name)
+        return super().load_from_db()
+
     @property
     def default_open_status(self):
         return frappe.db.get_value(
@@ -86,13 +93,27 @@ class HDTicket(Document, CustomerEditController):
     def validate_higher_perm_levels(self):
         # ahead of the framework's silent reset of fields the user cannot write,
         # so a customer's change is refused out loud instead of vanishing
+        self.apply_internal_policy()
         self.prevent_customer_edits()
         super().validate_higher_perm_levels()
 
+    def apply_internal_policy(self):
+        return any(frappe.get_attr(provider)(self) for provider in frappe.get_hooks("hd_internal_ticket"))
+
     def before_validate(self):
+        from helpdesk.issue_migration.lifecycle import pair_for
+
+        internal = self.apply_internal_policy()
         self.check_update_perms()
-        self.set_ticket_type()
-        self.set_raised_by()
+        if not internal:
+            self.set_ticket_type()
+        preserve_requester = (
+            not self.is_new()
+            and (not self.raised_by or not self.contact)
+            and pair_for("ticket_id", self.name)
+        )
+        if not preserve_requester:
+            self.set_raised_by()
         self.set_priority()
         self.set_first_responded_on()
         self.set_feedback_values()
@@ -101,8 +122,22 @@ class HDTicket(Document, CustomerEditController):
         self.set_sla()
 
         self.validate_portal_contact()
-        self.set_contact()
+        if not preserve_requester:
+            self.set_contact()
         self.set_customer()
+
+    def validate_set_only_once(self):
+        previous = self.get_doc_before_save()
+        if not self.flags.get("from_virtual_task") or not previous:
+            return super().validate_set_only_once()
+        # A linked Task can revise the description. Keep validation on every
+        # other constant field and preserve the old description for the audit.
+        original_description = previous.description
+        try:
+            previous.description = self.description
+            return super().validate_set_only_once()
+        finally:
+            previous.description = original_description
 
     def validate(self):
         self.validate_feedback()
@@ -156,7 +191,7 @@ class HDTicket(Document, CustomerEditController):
         if not send_feedback_email:
             return
 
-        last_communication = self.get_last_communication()
+        in_reply_to = self._last_threadable_communication()
 
         url = f"{frappe.utils.get_url()}/ticket-feedback/new?key={self.key}"
         feedback_email_content = frappe.db.get_single_value(
@@ -166,7 +201,7 @@ class HDTicket(Document, CustomerEditController):
         try:
             frappe.sendmail(
                 recipients=[self.raised_by],
-                subject=f"Re: {self.subject}",
+                subject=self.get_reply_subject(in_reply_to),
                 message=self._get_rendered_template(
                     feedback_email_content,
                     default_feedback_email_content,
@@ -175,7 +210,7 @@ class HDTicket(Document, CustomerEditController):
                 reference_doctype="HD Ticket",
                 reference_name=self.name,
                 now=self.instantly_send_email(),
-                in_reply_to=last_communication.name if last_communication else None,
+                in_reply_to=in_reply_to,
                 email_headers={"X-Auto-Generated": "hd-email-feedback"},
             )
             frappe.msgprint(_("Feedback email has been sent to the customer"))
@@ -235,6 +270,14 @@ class HDTicket(Document, CustomerEditController):
 
         self.add_tag(FIRST_TICKET_TAG, FIRST_TICKET_TAG_COLOR)
 
+    def run_method(self, method, *args, **kwargs):
+        if method == "on_update":
+            from helpdesk.issue_migration.rotation import assignment_scope
+
+            with assignment_scope(self):
+                return super().run_method(method, *args, **kwargs)
+        return super().run_method(method, *args, **kwargs)
+
     def on_update(self):
         # flake8: noqa
         if self.status_category == "Open":
@@ -250,7 +293,8 @@ class HDTicket(Document, CustomerEditController):
                         reopened_by=self.flags.reopened_by,
                     )
 
-        self.remove_assignment_if_not_in_team()
+        if not frappe.flags.get("dinext_internal_queue"):
+            self.remove_assignment_if_not_in_team()
         self.publish_update()
         self.capture_update_telemetry_events()
 
@@ -579,6 +623,11 @@ class HDTicket(Document, CustomerEditController):
             order_by="creation desc",
         )
 
+    def get_reply_subject(self, in_reply_to: str | None) -> str:
+        """`Re:` only with a parent to thread on; spam filters flag a `Re:` without
+        In-Reply-To as a fake reply."""
+        return f"Re: {self.subject}" if in_reply_to else self.subject
+
     def last_communication_email(self):
         if not (communication := self.get_last_communication()):
             return
@@ -680,7 +729,8 @@ class HDTicket(Document, CustomerEditController):
             )
         skip_email_workflow = self.skip_email_workflow()
         medium = "" if skip_email_workflow else "Email"
-        subject = f"Re: {self.subject}"
+        in_reply_to = self._last_threadable_communication()
+        subject = self.get_reply_subject(in_reply_to)
         from_email_id = from_email.get("email_id") if from_email else None
         email_account_name = from_email.get("email_account") if from_email else None
         sender = from_email_id or frappe.session.user
@@ -716,10 +766,9 @@ class HDTicket(Document, CustomerEditController):
                 "sent_or_received": "Sent",
                 "status": "Linked",
                 "subject": subject,
+                "in_reply_to": in_reply_to,
             }
         )
-
-        communication.in_reply_to = self._last_threadable_communication()
 
         # Each reply needs its own id so the next reply can point at it. Saved after
         # the send below, not here.
@@ -743,10 +792,12 @@ class HDTicket(Document, CustomerEditController):
         _attachments = []
 
         for attachment in attachments:
-            file_url = frappe.db.get_value("File", attachment, "file_url")
-            self.attach_file_with_doc("Communication", communication.name, file_url)
-            self.attach_file_with_doc("HD Ticket", self.name, file_url)
-            _attachments.append({"file_url": file_url})
+            file = frappe.db.get_value(
+                "File", attachment, ["file_url", "file_name"], as_dict=True
+            )
+            self.attach_file_with_doc("Communication", communication.name, **file)
+            self.attach_file_with_doc("HD Ticket", self.name, **file)
+            _attachments.append({"fid": attachment})
 
         if not should_send_email:
             return communication.name
@@ -838,9 +889,15 @@ class HDTicket(Document, CustomerEditController):
         c.reference_name = self.name
         c.ignore_permissions = True
         c.ignore_mandatory = True
-        c.save(ignore_permissions=True)
-
         _attachments = self.get("attachments") or attachments or []
+        previous = frappe.flags.get("hd_contact_reply")
+        try:
+            if not new_ticket:
+                frappe.flags.hd_contact_reply = (str(self.name), frappe.session.user, _attachments)
+            c.save(ignore_permissions=True)
+        finally:
+            frappe.flags.hd_contact_reply = previous
+        self.flags.last_contact_communication = c.name
         if not len(_attachments):
             return
         QBFile = frappe.qb.DocType("File")
@@ -894,7 +951,8 @@ class HDTicket(Document, CustomerEditController):
         try:
             frappe.sendmail(
                 recipients=recipients,
-                subject=f"Re: {self.subject} - #{self.name}",
+                # a notice, not a reply to a mail the agents got, so no `Re:`
+                subject=_("New reply on {0} (#{1})").format(self.subject, self.name),
                 message=self._get_rendered_template(
                     email_content,
                     default_email_content,
@@ -976,6 +1034,11 @@ class HDTicket(Document, CustomerEditController):
 
         If no SLA is found, clear the SLA fields. If an SLA is found, set the SLA field
         """
+        if not self.is_new() and any(
+            frappe.get_attr(provider)(self)
+            for provider in frappe.get_hooks("hd_ticket_preserve_deadlines")
+        ):
+            return
         if sla := get_sla(self):
             self.sla = sla.name
         else:
@@ -1114,21 +1177,18 @@ class HDTicket(Document, CustomerEditController):
         # Save the ticket, allowing for hooks to run.
         self.save()
 
-    def attach_file_with_doc(self, doctype, docname, file_url):
-        if frappe.db.exists(
-            "File",
-            {
-                "file_url": file_url,
-                "attached_to_doctype": doctype,
-                "attached_to_name": docname,
-            },
-        ):
+    def attach_file_with_doc(self, doctype, docname, file_url, file_name=None):
+        """Identical files share one URL, so pass `file_name` to keep the file's own name."""
+        values = {
+            "file_url": file_url,
+            "attached_to_doctype": doctype,
+            "attached_to_name": docname,
+        }
+        if file_name:
+            values["file_name"] = file_name
+        if frappe.db.exists("File", values):
             return
-        file_doc = frappe.new_doc("File")
-        file_doc.attached_to_doctype = doctype
-        file_doc.attached_to_name = docname
-        file_doc.file_url = file_url
-        file_doc.save(ignore_permissions=True)
+        frappe.get_doc({"doctype": "File", **values}).save(ignore_permissions=True)
 
     @staticmethod
     def default_list_data(show_customer_portal_fields=False):
@@ -1353,6 +1413,8 @@ def get_site_file_url(src: str | None) -> str | None:
 # permission checks which is not possible with standard permission system. This function
 # is being called from hooks. `doc` is the ticket to check against
 def has_permission(doc, user=None):
+    from helpdesk.issue_migration.access import ticket_read_fact
+
     user = user or frappe.session.user
     if is_admin(user):
         return True
@@ -1360,19 +1422,20 @@ def has_permission(doc, user=None):
         return True
     if _is_customer_manager(doc.customer, user):
         return True
-    if not is_agent(user):
+    if not ticket_read_fact(user, is_agent):
         return False
     return _agent_has_permission(doc, user)
 
 
 def _is_customer_manager(customer: str, user: str) -> bool:
-    return any(
-        c.get("name") == customer and c.get("is_manager")
-        for c in get_customers(user, get_roles=True)
-    )
+    from helpdesk.issue_migration.access import ticket_read_fact
+
+    return bool(customer) and customer in ticket_read_fact(user, _get_managed_customers)
 
 
 def _agent_has_permission(doc, user: str) -> bool:
+    from helpdesk.issue_migration.access import ticket_read_fact
+
     if not frappe.db.get_single_value("HD Settings", "restrict_tickets_by_agent_group"):
         return True
     show_tickets_without_team = frappe.db.get_single_value(
@@ -1388,7 +1451,7 @@ def _agent_has_permission(doc, user: str) -> bool:
         except (ValueError, TypeError):
             return False
 
-    teams = get_agents_team(user)
+    teams = ticket_read_fact(user, get_agents_team)
     if any(team.get("ignore_restrictions") for team in teams):
         return True
 
@@ -1454,9 +1517,14 @@ def _agent_query(user: str) -> str | None:
 def _get_base_visibility(user: str) -> str:
     """WHERE fragment for tickets a user is directly tied to: owner, contact, or raiser."""
 
-    return "(`tabHD Ticket`.owner = {u} OR `tabHD Ticket`.contact = {u} OR `tabHD Ticket`.raised_by = {u})".format(
+    base = "(`tabHD Ticket`.owner = {u} OR `tabHD Ticket`.contact = {u} OR `tabHD Ticket`.raised_by = {u})".format(
         u=frappe.db.escape(user)
     )
+    for provider in frappe.get_hooks("hd_ticket_transferred_shares"):
+        names = frappe.get_attr(provider)(user)
+        if names:
+            base = f"({base} OR {_build_in_clause('name', sorted(names))})"
+    return base
 
 
 def _get_managed_customers(user: str) -> list[str]:
@@ -1493,6 +1561,8 @@ def remove_guest_ticket_creation_permission():
 
 
 def close_tickets_after_n_days():
+    for handler in frappe.get_hooks("hd_daily_close"):
+        frappe.get_attr(handler)()
     if frappe.db.get_single_value("HD Settings", "auto_close_tickets") == 0:
         return
 
@@ -1529,6 +1599,8 @@ def close_tickets_after_n_days():
 
     # cant do set_value because SLA will not be applied as setting directly to db and doc is not running.
     for ticket in tickets_to_close:
+        if any(frappe.get_attr(check)(ticket) for check in frappe.get_hooks("hd_managed_closure")):
+            continue
         doc = frappe.get_doc("HD Ticket", ticket)
         doc.status = "Closed"
         doc.flags.ignore_validate = True

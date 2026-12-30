@@ -301,7 +301,7 @@ def get_filterable_fields(
         {
             "fieldname": field.fieldname,
             "fieldtype": field.fieldtype,
-            "label": field.label,
+            "label": _(field.label) if field.label else field.label,
             "options": field.options,
         }
         for field in fields
@@ -311,7 +311,7 @@ def get_filterable_fields(
             {
                 "fieldname": "_assign",
                 "fieldtype": "Link",
-                "label": "Assigned to",
+                "label": _("Assigned to"),
                 "options": "HD Agent",
             }
         )
@@ -319,7 +319,7 @@ def get_filterable_fields(
             {
                 "fieldname": "_user_tags",
                 "fieldtype": "Link",
-                "label": "Tags",
+                "label": _("Tags"),
                 "options": "Tag",
             }
         )
@@ -332,25 +332,34 @@ def get_filterable_fields(
             res = [r for r in res if r.get("fieldname") != "agent_group"]
 
     standard_fields = [
-        {"fieldname": "name", "fieldtype": "Link", "label": "ID", "options": doctype},
+        {
+            "fieldname": "name",
+            "fieldtype": "Link",
+            "label": _("ID"),
+            "options": doctype,
+        },
         {
             "fieldname": "owner",
             "fieldtype": "Link",
-            "label": "Created By",
+            "label": _("Created By"),
             "options": "User",
         },
         {
             "fieldname": "modified_by",
             "fieldtype": "Link",
-            "label": "Last Updated By",
+            "label": _("Last Updated By"),
             "options": "User",
         },
-        {"fieldname": "creation", "fieldtype": "Datetime", "label": "Created On"},
-        {"fieldname": "modified", "fieldtype": "Datetime", "label": "Last Updated On"},
+        {"fieldname": "creation", "fieldtype": "Datetime", "label": _("Created On")},
+        {
+            "fieldname": "modified",
+            "fieldtype": "Datetime",
+            "label": _("Last Updated On"),
+        },
         {
             "fieldname": "__assigned_on",
             "fieldtype": "Date",
-            "label": "Assigned on",
+            "label": _("Assigned on"),
         },
     ]
     for field in standard_fields:
@@ -365,7 +374,7 @@ def sort_options(doctype: str, show_customer_portal_fields: bool = False):
     fields = [field for field in fields if field.fieldtype not in no_value_fields]
     fields = [
         {
-            "label": field.label,
+            "label": _(field.label) if field.label else field.label,
             "value": field.fieldname,
         }
         for field in fields
@@ -376,11 +385,11 @@ def sort_options(doctype: str, show_customer_portal_fields: bool = False):
         fields = get_customer_portal_fields(doctype, fields)
 
     standard_fields = [
-        {"label": "Name", "value": "name"},
-        {"label": "Created On", "value": "creation"},
-        {"label": "Last Modified", "value": "modified"},
-        {"label": "Modified By", "value": "modified_by"},
-        {"label": "Owner", "value": "owner"},
+        {"label": _("Name"), "value": "name"},
+        {"label": _("Created On"), "value": "creation"},
+        {"label": _("Last Modified"), "value": "modified"},
+        {"label": _("Modified By"), "value": "modified_by"},
+        {"label": _("Owner"), "value": "owner"},
     ]
 
     fields.extend(standard_fields)
@@ -393,7 +402,7 @@ def get_quick_filters(doctype: str, show_customer_portal_fields: bool = False):
     meta = frappe.get_meta(doctype)
     fields = [field for field in meta.fields if field.in_standard_filter]
     quick_filters = []
-    name_filter = {"label": "ID", "name": "name", "type": "Data"}
+    name_filter = {"label": _("ID"), "name": "name", "type": "Data"}
     if doctype == "Contact":
         quick_filters.append(name_filter)
         return quick_filters
@@ -456,6 +465,34 @@ def get_visible_custom_fields() -> list[str]:
         {"parent": "Default", "visible_to": "Everyone"},
         pluck="fieldname",
     )
+
+
+@frappe.whitelist()
+def get_saved_views(filters=None, limit_start: int = 0, limit_page_length: int = 1000):
+    """Saved views are optional for users granted access to individual tickets."""
+    if not frappe.has_permission("HD View", "read"):
+        return []
+    from frappe.client import get_list
+
+    return get_list("HD View", fields=["*"], filters=filters, limit_start=max(0, limit_start),
+                    limit_page_length=min(1000, max(1, limit_page_length)))
+
+
+@frappe.whitelist()
+def get_ticket_status_labels():
+    """Use ordinary status access, or label only tickets already visible to a shared reader."""
+    doctype = "HD Ticket Status"
+    fields = ["name", "label_agent", "label_customer", "order", "different_view", "category", "color", "enabled"]
+    order_by = "`tabHD Ticket Status`.`order` asc"
+    if frappe.has_permission(doctype, "read"):
+        return frappe.get_list(doctype, fields=fields, order_by=order_by, limit_page_length=1000)
+    try:
+        names = frappe.get_list("HD Ticket", pluck="status", distinct=True, limit_page_length=0)
+    except frappe.PermissionError:
+        return []
+    if not names:
+        return []
+    return frappe.get_all(doctype, filters={"name": ["in", names]}, fields=fields, order_by=order_by)
 
 
 def default_view_exists(doctype):

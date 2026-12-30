@@ -1,4 +1,5 @@
 import { createResource } from "frappe-ui";
+import { __ } from "@/translation";
 
 // Title
 export const newArticle = createResource({
@@ -14,8 +15,8 @@ export const newArticle = createResource({
     };
   },
   validate({ doc }) {
-    if (!doc.title) throw "Title is required";
-    if (!doc.content) throw "Content is required";
+    if (!doc.title) return __("Title is required");
+    if (!doc.content) return __("Content is required");
   },
 });
 
@@ -35,7 +36,7 @@ export const deleteArticles = createResource({
     };
   },
   validate({ articles }) {
-    if (!articles) throw "Articles are required";
+    if (!articles?.length) return __("Articles are required");
   },
 });
 
@@ -48,14 +49,14 @@ export const newCategory = createResource({
     };
   },
   validate({ title }) {
-    if (!title) throw "Title is required";
+    if (!title) return __("Title is required");
   },
 });
 
 export const updateCategoryTitle = createResource({
   url: "frappe.client.set_value",
-  validate({ name, value }) {
-    if (!value) throw "Title is required";
+  validate({ value }) {
+    if (!value) return __("Title is required");
   },
 });
 
@@ -68,8 +69,8 @@ export const moveToCategory = createResource({
     };
   },
   validate({ category, articles }) {
-    if (!category) throw { message: "Category is required" };
-    if (!articles) throw { message: "Articles are required" };
+    if (!category) return __("Category is required");
+    if (!articles?.length) return __("Articles are required");
   },
 });
 
@@ -82,14 +83,15 @@ export const mergeCategory = createResource({
     };
   },
   validate({ source, target }) {
-    if (!source) throw { message: "Category is required" };
-    if (!target) throw { message: "Target is required" };
+    if (!source) return __("Category is required");
+    if (!target) return __("Target is required");
   },
 });
 
 export const categories = createResource({
   url: "helpdesk.api.knowledge_base.get_categories",
   cache: ["categories"],
+  onError: () => {}, // CategoryFolderContainer displays the error next to the list.
 });
 
 export const categoryName = createResource({

@@ -151,9 +151,10 @@ const statusDropdown = computed(() => {
     label: __(o.label_agent),
     value: o.label_agent,
     onClick: () => {
-      notifyTicketUpdate("Status", o.label_agent);
       if (ticket.value.doc.status === o.label_agent) return;
-      ticket.value.setValue.submit({ status: o.label_agent });
+      ticket.value.setValue.submit({ status: o.label_agent })
+        .then(() => notifyTicketUpdate("Status", o.label_agent))
+        .catch(() => {});
     },
     icon: () =>
       h(IndicatorIcon, {

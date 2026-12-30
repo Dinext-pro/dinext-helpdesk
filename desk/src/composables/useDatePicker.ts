@@ -1,3 +1,4 @@
+import { interfaceLocale } from "@/translation";
 import { dayjs } from "frappe-ui";
 import { computed, ref } from "vue";
 
@@ -31,8 +32,12 @@ export function useDatePicker() {
     );
   });
 
+  const monthFormat = new Intl.DateTimeFormat(interfaceLocale(), {
+    month: "long",
+    year: "numeric",
+  });
   const formattedMonth = computed(() =>
-    firstOfMonth.value ? firstOfMonth.value.format("MMMM, YYYY") : ""
+    firstOfMonth.value ? monthFormat.format(firstOfMonth.value.toDate()) : ""
   );
 
   return { currentYear, currentMonth, today, datesAsWeeks, formattedMonth };

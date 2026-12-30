@@ -4,50 +4,46 @@
     :title="__('Rate this ticket')"
     :actions="[
       {
-        disabled: !preset,
-        label: __('Submit'),
+        disabled: !preset || options.loading,
+        loading: setValue.loading,
+        label: __('Send feedback'),
         theme: 'gray',
         variant: 'solid',
-        onClick: () =>
-          setValue.submit({
-            fieldname: {
-              status: 'Closed',
-              feedback: preset,
-              feedback_extra: text,
-            },
-          }),
+        onClick: submitFeedback,
       },
     ]"
-    @update:open="() => $emit('update:open', !open)"
+    @update:open="$emit('update:open', $event)"
   >
     <template #default>
       <div class="space-y-4 text-base text-ink-gray-7">
         <div class="flex flex-col gap-2">
-          <div>
-            <span> {{ __("Select a rating") }} </span>
-            <span class="text-ink-red-6"> * </span>
-          </div>
           <Rating
             v-model="rating"
+            :label="__('Select a rating')"
             :max="5"
             size="sm"
+            required
             @update:model-value="onSelectRating"
           />
         </div>
-        <div v-if="options.data?.length" class="space-y-2">
+        <div v-if="rating && !options.loading && options.data?.length" class="space-y-2">
           <span> {{ __("Pick an option") }} </span>
           <span class="text-ink-red-6"> * </span>
           <div class="flex flex-wrap gap-2">
             <Button
               v-for="o in options.data"
               :key="o.name"
-              :label="o.label"
+              :label="__(o.label)"
+              :aria-pressed="preset === o.name"
               :theme="preset === o.name ? 'blue' : 'gray'"
               variant="subtle"
               @click="preset = o.name"
             />
           </div>
         </div>
+        <p v-if="submissionError" class="text-sm text-ink-red-4" role="alert">
+          {{ submissionError }}
+        </p>
         <div class="space-y-2">
           <span> {{ __("Other") }} </span>
           <FormControl
@@ -63,7 +59,7 @@
 
 <script setup lang="ts">
 import { createListResource, createResource, Rating } from "frappe-ui";
-import { inject, ref } from "vue";
+import { inject, ref, watch } from "vue";
 import { ITicket } from "./symbols";
 import { __ } from "@/translation";
 
@@ -75,12 +71,13 @@ interface E {
   (event: "update:open", open: boolean): void;
 }
 
-defineProps<P>();
+const props = defineProps<P>();
 const emit = defineEmits<E>();
 const ticket = inject(ITicket);
 const rating = ref(0);
 const text = ref("");
 const preset = ref(null);
+const submissionError = ref("");
 const options = createListResource({
   doctype: "HD Ticket Feedback Option",
   fields: ["name", "label"],
@@ -88,7 +85,6 @@ const options = createListResource({
 });
 const setValue = createResource({
   url: "frappe.client.set_value",
-  debounce: 300,
   makeParams: (params) => {
     return {
       doctype: "HD Ticket",
@@ -101,16 +97,37 @@ const setValue = createResource({
     emit("update:open", false);
     ticket.reload();
   },
+  onError(error) {
+    const message = error?.messages?.[0];
+    submissionError.value = message && message !== "Internal Server Error"
+      ? __(message)
+      : __("Could not submit feedback.");
+  },
+});
+function submitFeedback() {
+  if (!preset.value || options.loading || setValue.loading) return;
+  submissionError.value = "";
+  setValue.submit({
+    fieldname: { status: "Closed", feedback: preset.value, feedback_extra: text.value },
+  }).catch(() => {});
+}
+watch(() => props.open, (open) => {
+  if (!open) return;
+  rating.value = 0;
+  preset.value = null;
+  text.value = "";
+  submissionError.value = "";
 });
 function onSelectRating(r: number) {
   preset.value = null;
-  text.value = "";
+  submissionError.value = "";
+  if (!r) return;
   options.update({
     filters: {
       rating: r / 5,
       disabled: 0,
     },
   });
-  options.reload();
+  options.reload().catch(() => {});
 }
 </script>

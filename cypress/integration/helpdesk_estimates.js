@@ -1,0 +1,53 @@
+describe("Project estimates in Helpdesk", () => {
+  let data;
+  before(() => cy.task("seedEstimates", null, {log: false}).then(row => { data = row; }));
+  it("limits roles, locks positive rows and allocates approved hours once", () => {
+    const narrowFirst = Cypress.env("narrowFirst") === true;
+    cy.viewport(narrowFirst ? 1000 : 1440, narrowFirst ? 660 : 960);
+    cy.request({method:"POST", url:"/api/method/login", log:false,
+      body:{usr:data.owner, pwd:data.password}});
+    cy.request("/api/resource/Project/" + data.key).its("body.data.name").should("eq", data.key);
+    cy.intercept("**/helpdesk.issue_migration.estimates.change*").as("change");
+    cy.intercept("**/helpdesk.issue_migration.project.set_work_field*").as("work");
+    cy.intercept("**/helpdesk.api.ticket.project_context*").as("context");
+    cy.visit("/app/issue/" + data.key);
+    cy.location("pathname", {timeout:90000}).should("eq", "/helpdesk/tickets/" + data.ticket);
+    const verifyEstimates = ({response}) => {
+      expect(response.statusCode).to.equal(200);
+      expect(response.body.message).to.include({project: data.key, can_edit_estimates: true});
+      expect(response.body.message.estimations).to.have.length(1);
+      expect(response.body.message.estimations[0]).to.include({name: data.key, role: data.role});
+    };
+    cy.wait("@context", {requestTimeout:60000}).then(verifyEstimates);
+    const panel = '[data-testid="ticket-estimates"]';
+    const story = 'select[name="custom_story_point"]';
+    const include = 'input[name="custom_include"]';
+    cy.get(story, {timeout:90000}).find("option").eq(1).invoke("val").as("point");
+    cy.get(story).select(1);
+    cy.wait("@work").then(verifyEstimates);
+    cy.get(include).should("be.enabled").then(box => cy.wrap(!box.is(":checked")).as("included"));
+    cy.get(include).click();
+    cy.wait("@work").then(verifyEstimates);
+    cy.get(panel + " summary", {timeout:90000}).click();
+    cy.contains(panel + " button", "Edit").click();
+    cy.get(panel + " select[name=role] option:enabled").should("have.length", 1).and("have.value", data.role);
+    cy.get(panel + " input[name=grade]").clear().type("20");
+    cy.get(panel + ' button[type="submit"]').click();
+    cy.wait("@change").its("response.statusCode").should("eq", 200);
+    cy.contains(panel + " li", "20").should("be.visible");
+    cy.contains(panel + " button", "Delete").should("not.exist");
+    cy.contains(panel + " button", "Edit").click();
+    cy.get(panel + " select[name=status]").select("Согласовано");
+    cy.get(panel + ' button[type="submit"]').click();
+    cy.wait("@change").its("response.statusCode").should("eq", 200);
+    cy.contains(panel + " li", "Согласовано").should("be.visible");
+    cy.get(panel + " li button").should("not.exist");
+    cy.viewport(narrowFirst ? 1440 : 1000, narrowFirst ? 960 : 660);
+    cy.reload();
+    cy.get("@point").then(point => cy.get(story, {timeout:90000}).should("have.value", point));
+    cy.get("@included").then(checked => cy.get(include).should(checked ? "be.checked" : "not.be.checked"));
+    cy.get(panel + " summary", {timeout:90000}).click();
+    cy.contains(panel + " li", "Согласовано").should("be.visible");
+    cy.task("estimatePlan").should("deep.eq", [[[1,12,12],[2,8,8]]]);
+  });
+});

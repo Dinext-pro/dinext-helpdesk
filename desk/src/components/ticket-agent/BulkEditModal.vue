@@ -33,18 +33,11 @@
 </template>
 
 <script setup lang="ts">
-import { globalStore } from "@/stores/globalStore";
 import { getMeta } from "@/stores/meta";
 import { __ } from "@/translation";
 import { getFieldComponent } from "@framework/ui/fields";
 import { Button, call, Combobox, Dialog, toast } from "frappe-ui";
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
-
-const BULK_UPDATE_METHOD =
-  "frappe.desk.doctype.bulk_update.bulk_update.submit_cancel_or_update_docs";
-
-// frappe runs the update inline below this count, enqueues above.
-const BACKGROUND_THRESHOLD = 20;
+import { computed, onUnmounted, ref, watch } from "vue";
 
 // Fieldtypes that hold no value, so there is nothing to bulk set.
 const NO_VALUE_TYPES = new Set([
@@ -70,18 +63,14 @@ const emit = defineEmits<{
   (e: "success"): void;
 }>();
 
-const { $socket } = globalStore();
 const { getFields } = getMeta("HD Ticket");
 
 const fieldname = ref<string | null>(null);
 const value = ref<any>(null);
 const loading = ref(false);
 
-let pending: {
-  taskId: string;
-  toastId: string | number;
-  total: number;
-} | null = null;
+const pendingToasts = new Set<string | number>();
+let mounted = true;
 
 const editableFields = computed(() =>
   getFields().filter(
@@ -112,7 +101,7 @@ const field = computed(
     selectedField.value && {
       ...selectedField.value,
       label: __("Value"),
-      placeholder: __("Select {0}", selectedField.value.label),
+      placeholder: __("Select {0}", __(selectedField.value.label)),
     }
 );
 
@@ -123,55 +112,63 @@ async function submit() {
   }
   // Blanking a mandatory field fails `doc.save()` on every ticket.
   if (selectedField.value.reqd && (value.value ?? "") === "") {
-    toast.error(__("{0} is required", selectedField.value.label));
+    toast.error(__("{0} is required", __(selectedField.value.label)));
     return;
   }
 
-  const docnames = Array.from(props.selections);
-  const total = docnames.length;
-  const inBackground = total >= BACKGROUND_THRESHOLD;
-  const taskId = `bulk-edit-${Math.random().toString(36).slice(2, 10)}`;
+  const tickets = Array.from(props.selections);
   loading.value = true;
   try {
-    if (inBackground) $socket.emit("task_subscribe", taskId);
-    const failed = await call(BULK_UPDATE_METHOD, {
-      doctype: "HD Ticket",
-      docnames,
-      action: "update",
+    const result = await call("helpdesk.api.ticket.bulk_edit", {
+      ticket_ids: tickets,
       data: { [fieldname.value]: value.value ?? null },
-      task_id: taskId,
     });
+    if (!mounted) return;
     open.value = false;
-
-    if (inBackground) {
-      if (pending) toast.dismiss(pending.toastId);
-      const toastId = toast.loading(__("Updating {0} tickets…", total));
-      pending = { taskId, toastId, total };
-      return;
-    }
-    // The inline path returns the docnames it could not update.
-    if (failed?.length) {
-      toast.warning(
-        __("Updated {0} of {1} tickets", total - failed.length, total)
-      );
+    if (result.job_id) {
+      void reportBackgroundResult(result.job_id, tickets.length);
     } else {
-      toast.success(__("Updated {0} tickets", total));
+      showResult(result.failed, tickets.length);
+      emit("success");
     }
-    emit("success");
+  } catch {
+    if (mounted) toast.error(__("Could not confirm the result of the bulk update."));
   } finally {
     loading.value = false;
   }
 }
 
-// Unrelated jobs publish `progress` on the user room too, so match the id.
-function onProgress(data: { percent: number; task_id?: string }) {
-  if (!pending || data.task_id !== pending.taskId || data.percent < 100) return;
-  // Same id replaces the pending toast.
-  toast.success(__("Updated {0} tickets", pending.total), {
-    id: pending.toastId,
-  });
-  pending = null;
-  emit("success");
+function showResult(failed: string[], total: number) {
+  if (failed.length) {
+    toast.warning(__("Updated {0} of {1} tickets", total - failed.length, total));
+  } else {
+    toast.success(__("Updated {0} tickets", total));
+  }
+}
+
+async function reportBackgroundResult(jobId: string, total: number) {
+  const toastId = toast.loading(__("Updating {0} tickets…", total));
+  pendingToasts.add(toastId);
+  try {
+    while (mounted) {
+      const query = new URLSearchParams({ job_id: jobId });
+      const response = await fetch(`/api/method/helpdesk.api.ticket.bulk_edit_result?${query}`);
+      if (!response.ok) throw new Error("Bulk update result unavailable");
+      const { message: result } = await response.json();
+      if (!mounted) return;
+      if (result.state === "finished") {
+        showResult(result.failed, total);
+        return;
+      }
+      if (result.state !== "pending") throw new Error("Bulk update failed");
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+    }
+  } catch {
+    if (mounted) toast.error(__("Could not confirm the result of the bulk update."));
+  } finally {
+    if (pendingToasts.delete(toastId)) toast.dismiss(toastId);
+    if (mounted) emit("success");
+  }
 }
 
 watch(open, (isOpen) => {
@@ -182,6 +179,9 @@ watch(fieldname, () => {
   value.value = null;
 });
 
-onMounted(() => $socket.on("progress", onProgress));
-onUnmounted(() => $socket.off("progress", onProgress));
+onUnmounted(() => {
+  mounted = false;
+  pendingToasts.forEach((id) => toast.dismiss(id));
+  pendingToasts.clear();
+});
 </script>

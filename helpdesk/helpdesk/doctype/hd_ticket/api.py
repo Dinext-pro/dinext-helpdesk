@@ -35,11 +35,16 @@ def get_one(name: str):
     fields = TicketFields()
 
     doc = frappe.get_doc("HD Ticket", name)
+    can_close = doc.status != "Closed" and not doc.feedback and doc.has_permission("write")
     # strips permlevel fields the caller cannot read; no-op for agents
     doc.apply_fieldlevel_read_permissions()
     ticket = fields.strip_hidden_fields(doc.as_dict())
     # core caches comment and email snippets here; nothing in the SPA reads it
     ticket.pop("_comments", None)
+    for provider in frappe.get_hooks("hd_portal_edit"):
+        ticket["portal_edit"] = frappe.get_attr(provider)(name)
+    for provider in frappe.get_hooks("hd_internal_details"):
+        ticket["internal_service"] = frappe.get_attr(provider)(doc)
 
     QBContact = frappe.qb.DocType("Contact")
     contact = (
@@ -52,6 +57,7 @@ def get_one(name: str):
 
     return {
         **ticket,
+        "can_close": can_close,
         "communications": get_communications(name),
         "contact": contact,
         "template": {"fields": fields.get_form()},
@@ -105,7 +111,10 @@ def get_communications(ticket: str):
         .orderby(QBCommunication.creation, order=Order.asc)
         .run(as_dict=True)
     )
+    show_bcc = is_agent()
     for c in communications:
+        if not show_bcc:
+            c.pop("bcc", None)
         c.attachments = get_attachments("Communication", c.name)
         user_id = c.user if c.sent_or_received == "Sent" and c.user else c.sender
         c.user = get_user_info_for_avatar(user_id)
@@ -271,7 +280,11 @@ def duplicate_list_retain_timestamp(doctype, activities: list, target: str, cont
         )
         for attachment in attachments:
             controller.attach_file_with_doc(
-                duplicate_doc, doctype, duplicate_doc.name, attachment["file_url"]
+                duplicate_doc,
+                doctype,
+                duplicate_doc.name,
+                attachment["file_url"],
+                attachment["file_name"],
             )
 
         frappe.db.set_value(
@@ -303,6 +316,11 @@ def split_ticket(subject: str, communication_id: str):
     if reference_doctype != "HD Ticket" or not ticket_id:
         frappe.throw(_("Email is not part of a ticket"), frappe.DoesNotExistError)
     frappe.has_permission("HD Ticket", "write", doc=ticket_id, throw=True)
+
+    for handler in frappe.get_hooks("hd_split_ticket"):
+        result = frappe.get_attr(handler)(ticket_id, subject, communication_id)
+        if result is not None:
+            return result
 
     ticket_doc = frappe.get_doc("HD Ticket", ticket_id)
     new_ticket = duplicate_ticket(ticket_doc, subject)
@@ -606,6 +624,7 @@ def show_banner_next_day(ticket):
 
 @frappe.whitelist()
 def show_outside_hours_banner(ticket_name: str):
+    frappe.has_permission("HD Ticket", "read", ticket_name, throw=True)
     show_banner_settings = frappe.db.get_single_value(
         "HD Settings", "enable_outside_hours_banner"
     )

@@ -75,13 +75,16 @@ export function useFilter(): Filter {
     normalizeFilters(list?.params?.filters || list?.data?.params?.filters)
   );
 
+  const fields = computed<FilterField[]>(() =>
+    (filterableFields.data || []).map((field: FilterField) => ({
+      ...field,
+      label: __(field.label),
+    }))
+  );
   const activeFilters = computed<ActiveFilter[]>(() => {
-    if (!filterableFields.data) return [];
     const filters: ActiveFilter[] = [];
     conditions.value.forEach((condition, index) => {
-      const field = filterableFields.data.find(
-        (f: FilterField) => f.fieldname === condition[0]
-      );
+      const field = fields.value.find((field) => field.fieldname === condition[0]);
       if (!field) return;
       filters.push({
         field,
@@ -126,7 +129,7 @@ export function useFilter(): Filter {
   }
 
   return {
-    fields: computed<FilterField[]>(() => filterableFields.data || []),
+    fields,
     activeFilters,
     addFilter,
     updateFilter,
@@ -217,23 +220,23 @@ function toUiValue(field: FilterField, value: any): any {
 
 function getOperators(fieldtype: string, fieldname?: string) {
   const equality = [
-    { label: "Equals", value: "equals" },
-    { label: "Not Equals", value: "not equals" },
+    { label: __("Equals"), value: "equals" },
+    { label: __("Not Equals"), value: "not equals" },
   ];
   const like = [
-    { label: "Like", value: "like" },
-    { label: "Not Like", value: "not like" },
+    { label: __("Like"), value: "like" },
+    { label: __("Not Like"), value: "not like" },
   ];
   const inclusion = [
-    { label: "In", value: "in" },
-    { label: "Not In", value: "not in" },
+    { label: __("In"), value: "in" },
+    { label: __("Not In"), value: "not in" },
   ];
-  const is = [{ label: "Is", value: "is" }];
+  const is = [{ label: __("Is"), value: "is" }];
   const comparison = [
-    { label: "Less Than", value: "<" },
-    { label: "Greater Than", value: ">" },
-    { label: "Less Than or Equal To", value: "<=" },
-    { label: "Greater Than or Equal To", value: ">=" },
+    { label: __("Less Than"), value: "<" },
+    { label: __("Greater Than"), value: ">" },
+    { label: __("Less Than or Equal To"), value: "<=" },
+    { label: __("Greater Than or Equal To"), value: ">=" },
   ];
 
   if (fieldname && multiValueFields.includes(fieldname))
@@ -252,8 +255,8 @@ function getOperators(fieldtype: string, fieldname?: string) {
       ...equality,
       ...is,
       ...comparison,
-      { label: "Between", value: "between" },
-      { label: "Timespan", value: "timespan" },
+      { label: __("Between"), value: "between" },
+      { label: __("Timespan"), value: "timespan" },
     ];
   }
   if (typeRating.includes(fieldtype))
@@ -303,28 +306,37 @@ export function fieldIcon(field: FilterField): Component {
 }
 
 export function filterSummary(filter: ActiveFilter): string {
-  const operatorLabels: Record<string, string> = {
-    equals: "is",
-    "not equals": "is not",
-    like: "contains",
-    "not like": "doesn't contain",
-    in: "in",
-    "not in": "not in",
-    is: "is",
-    between: "between",
-    timespan: "in",
-    ">": "greater than",
-    "<": "less than",
-    ">=": "greater than or equal to",
-    "<=": "less than or equal to",
+  const labels: Record<string, string> = {
+    equals: "{0} is {1}",
+    "not equals": "{0} is not {1}",
+    like: "{0} contains {1}",
+    "not like": "{0} doesn't contain {1}",
+    in: "{0} in {1}",
+    "not in": "{0} not in {1}",
+    is: "{0} is {1}",
+    between: "{0} between {1}",
+    timespan: "{0} in {1}",
+    ">": "{0} greater than {1}",
+    "<": "{0} less than {1}",
+    ">=": "{0} greater than or equal to {1}",
+    "<=": "{0} less than or equal to {1}",
   };
-  return `${filter.field.label} ${
-    operatorLabels[filter.operator] || filter.operator
-  } ${displayValue(filter)}`;
+  if (filter.operator === "is") {
+    if (filter.value === "set") return __("{0} is set", filter.field.label);
+    if (filter.value === "not set") return __("{0} is not set", filter.field.label);
+  }
+  const label = labels[filter.operator] || `{0} ${filter.operator} {1}`;
+  return __(label, filter.field.label, displayValue(filter));
 }
 
 function displayValue(filter: ActiveFilter): string {
   const value = filter.value;
+  if (filter.operator === "timespan") {
+    return __(timespanOptions.find((option) => option.value === value)?.label || value);
+  }
+  if (typeCheck.includes(filter.field.fieldtype) || typeSelect.includes(filter.field.fieldtype)) {
+    return Array.isArray(value) ? shortList(value.map((entry) => __(entry))) : __(String(value ?? ""));
+  }
   // ratings are stored as a 0..1 fraction; show numeric ones as star counts
   // (×5). "is" uses set / not set, so leave those (and any non-numeric) alone.
   if (filter.field.fieldtype === "Rating" && filter.operator !== "is") {

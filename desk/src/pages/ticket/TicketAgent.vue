@@ -55,7 +55,7 @@ import { useActivityTimeline } from "@framework/ui/ActivityTimeline";
 import TicketHeader from "@/components/ticket-agent/TicketHeader.vue";
 import TicketSidebar from "@/components/ticket-agent/TicketSidebar.vue";
 import SetContactPhoneModal from "@/components/ticket/SetContactPhoneModal.vue";
-import { useActiveViewers } from "@/composables/realtime";
+import { useActiveViewers, useTicketReconnect } from "@/composables/realtime";
 import {
   reloadTicket,
   revalidateTicket,
@@ -66,7 +66,9 @@ import {
   useTicketNavigation,
 } from "@/composables/useTicketNavigation";
 import { globalStore } from "@/stores/globalStore";
+import { useNotificationStore } from "@/stores/notification";
 import { useTelephonyStore } from "@/stores/telephony";
+import { __ } from "@/translation";
 import {
   AssigneeSymbol,
   Customizations,
@@ -89,6 +91,12 @@ import { showCommentBox, showEmailBox } from "./modalStates";
 const telephonyStore = useTelephonyStore();
 
 const { $socket } = globalStore();
+const notifications = useNotificationStore();
+
+useTicketReconnect(() => {
+  reloadTicket(props.ticketId);
+  notifications.controller.reload();
+});
 
 const props = defineProps({
   ticketId: {
@@ -231,7 +239,9 @@ onBeforeUnmount(() => {
 
 function onTicketUpdate(data: TicketUpdateData) {
   if (data.ticket_id === ticket.value?.name) {
-    toast.info(`User ${data.user} updated ${data.field} to ${data.value}`);
+    toast.info(
+      __("{0} updated the {1} field to {2}.", data.user, __(data.field), data.value)
+    );
   }
 }
 

@@ -391,6 +391,7 @@ export interface View {
   icon?: string;
   label?: string;
   is_default?: boolean;
+  is_standard?: boolean;
   pinned?: boolean;
   public?: boolean;
   group_by_field?: string;
@@ -701,6 +702,7 @@ declare global {
     default_country: string;
     apps: string[];
     cloud_settings?: { enabled: boolean };
+    hd_config?: Record<string, any>;
   }
 }
 

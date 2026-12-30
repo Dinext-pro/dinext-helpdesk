@@ -29,7 +29,7 @@ msgstr "% Выполнение SLA"
 #: helpdesk/api/dashboard.py:187
 #, python-format
 msgid "% of tickets created that were resolved within SLA"
-msgstr "% созданных билетов, которые были решены в рамках SLA"
+msgstr "Процент созданных заявок, решённых в срок по SLA"
 
 #: desk/src/pages/SearchAgent.vue:120
 msgid "({0}s)"
@@ -110,7 +110,7 @@ msgstr "Рабочий день с таким названием уже суще
 
 #: desk/src/components/Settings/Teams/TeamEdit.vue:263
 msgid "Access all team tickets"
-msgstr "Доступ ко всем билетам команды"
+msgstr "Доступ ко всем заявкам команды"
 
 #: helpdesk/api/knowledge_base.py:15
 msgid "Access denied"
@@ -118,7 +118,7 @@ msgstr "Доступ запрещён"
 
 #: desk/src/components/Settings/Teams/TeamEdit.vue:262
 msgid "Access only this team's tickets"
-msgstr "Доступ только к билетам этой команды"
+msgstr "Доступ только к заявкам этой команды"
 
 #: desk/src/components/Settings/SettingsModal.vue:19
 msgid "Account"
@@ -571,6 +571,9 @@ msgstr "Статья успешно создана."
 msgid "Article deleted successfully."
 msgstr "Статья успешно удалена."
 
+msgid "Article moved successfully."
+msgstr "Статья перемещена."
+
 #: desk/src/pages/knowledge-base/Article.vue:654
 msgid "Article link copied to clipboard"
 msgstr "Ссылка на статью скопирована в буфер обмена"
@@ -863,7 +866,7 @@ msgstr "Назад"
 
 #: desk/src/pages/InvalidPage.vue:25 desk/src/pages/ticket/TicketAgent.vue:44
 msgid "Back to Tickets"
-msgstr "Вернуться к билетам"
+msgstr "К списку заявок"
 
 #. Label of the base_support_rotation (Link) field in DocType 'HD Settings'
 #: helpdesk/helpdesk/doctype/hd_settings/hd_settings.json
@@ -1063,7 +1066,7 @@ msgstr "Категория успешно удалена."
 
 #: desk/src/components/ticket/TicketMergeModal.vue:188
 msgid "Category is required"
-msgstr ""
+msgstr "Выберите категорию."
 
 #: desk/src/pages/knowledge-base/KnowledgeBaseAgent.vue:374
 msgid "Category merged successfully."
@@ -1121,7 +1124,7 @@ msgstr "Сменить команду"
 
 #: desk/src/components/modals/ShortcutsModal.vue:87
 msgid "Change ticket type"
-msgstr "Изменить тип билета"
+msgstr "Изменить тип заявки"
 
 #: desk/src/components/Settings/Preferences/components/LanguageTimezoneSetting.vue:25
 msgid "Change timezone of the application."
@@ -1170,7 +1173,7 @@ msgstr "Выберите, какие тикеты затрагиваются э�
 
 #: desk/src/components/Settings/Sla/SlaPolicyView.vue:69
 msgid "Choose which tickets are affected by this policy."
-msgstr "Выберите, на какие билеты распространяется эта политика."
+msgstr "Выберите, на какие заявки распространяется эта политика."
 
 #: desk/src/components/Settings/Assignment Rules/AssignmentRuleView.vue:204
 msgid "Choose which tickets are affected by this un-assignment rule."
@@ -1311,7 +1314,7 @@ msgstr "Организация"
 
 #: desk/src/pages/call-logs/CallLogModal.vue:209
 msgid "Completed"
-msgstr "Завершенно"
+msgstr "Завершено"
 
 #. Label of the condition (Code) field in DocType 'HD Service Level Agreement'
 #. Label of the condition_json (Code) field in DocType 'HD Service Level
@@ -1431,11 +1434,11 @@ msgstr "Тип содержимого"
 
 #: desk/src/components/modals/ShortcutsModal.vue:93
 msgid "Copy ticket URL"
-msgstr "Скопировать URL-адрес билета"
+msgstr "Скопировать ссылку на заявку"
 
 #: desk/src/components/modals/ShortcutsModal.vue:92
 msgid "Copy ticket id"
-msgstr "Скопируйте идентификатор билета"
+msgstr "Скопировать номер заявки"
 
 #: helpdesk/helpdesk/doctype/hd_ticket/hd_ticket.py:687
 msgid "Could not an email due to: {0}"
@@ -1880,7 +1883,7 @@ msgstr "Не ограничивать тикеты без команды"
 
 #: desk/src/components/Settings/General/components/TicketSettings.vue:52
 msgid "Do not restrict tickets without a team"
-msgstr "Не ограничивайте билеты без команды"
+msgstr "Не ограничивать доступ к заявкам без команды"
 
 #. Label of the dt (Link) field in DocType 'HD Form Script'
 #. Label of the dt (Link) field in DocType 'HD View'
@@ -2039,7 +2042,7 @@ msgstr "Редактировать свой адрес электронной п
 #: desk/src/components/customer/NewCustomerDialog.vue:85
 #: desk/src/pages/SearchAgent.vue:184
 msgid "Email"
-msgstr "Email"
+msgstr "Электронная почта"
 
 #. Label of the email_account (Link) field in DocType 'HD Ticket'
 #. Label of a Link in the Helpdesk Workspace
@@ -2068,7 +2071,7 @@ msgstr "Содержимое письма"
 #. Label of the email_id (Data) field in DocType 'HD Customer'
 #: helpdesk/helpdesk/doctype/hd_customer/hd_customer.json
 msgid "Email ID"
-msgstr "Email ID"
+msgstr "Адрес электронной почты"
 
 #. Label of the email_customisations_tab (Tab Break) field in DocType 'HD
 #. Settings'
@@ -2258,11 +2261,23 @@ msgstr "Экспорт"
 
 #: desk/src/components/ticket/ExportModal.vue:26
 msgid "Export All {0} Record(s)"
-msgstr "Экспортировать все {0} записи"
+msgstr "Экспортировать все записи ({0})"
 
 #: desk/src/components/ticket/ExportModal.vue:7
 msgid "Export Type"
 msgstr "Тип экспорта"
+
+msgid "1 row selected"
+msgstr "Выбрана 1 строка"
+
+msgid "{0} rows selected"
+msgstr "Выбрано строк — {0}"
+
+msgid "Select all"
+msgstr "Выбрать все"
+
+msgid "Could not load categories."
+msgstr "Не удалось загрузить категории."
 
 #. Option for the 'SLA Status' (Select) field in DocType 'HD Ticket'
 #: desk/src/pages/call-logs/CallLogModal.vue:211
@@ -2337,7 +2352,7 @@ msgstr ""
 #: desk/src/components/Settings/General/components/Branding.vue:27
 #: helpdesk/helpdesk/doctype/hd_settings/hd_settings.json
 msgid "Favicon"
-msgstr "Favicon"
+msgstr "Значок сайта"
 
 #. Label of the feedback (Select) field in DocType 'HD Article Feedback'
 #. Label of the feedback_section (Section Break) field in DocType 'HD Settings'
@@ -2576,7 +2591,7 @@ msgstr "Глобальный"
 
 #: desk/src/components/command-palette/CP.vue:89
 msgid "Go to Ticket #{0}"
-msgstr "Перейти к билету #{0}"
+msgstr "Перейти к заявке № {0}"
 
 #: desk/src/components/customer/ContactCard.vue:220
 msgid "Grant Manager Access"
@@ -2821,8 +2836,20 @@ msgid "Headings Weight"
 msgstr "Вес заголовков"
 
 #: desk/src/components/Settings/SavedReplies/SavedReplyView.vue:100
-msgid "Hello {{ contact }}, \\n\\nWe are sorry for the inconvenience, we will get back to you soon. \\n\\nRegards, \\n{{ full_name }}"
-msgstr "Здравствуйте, {{ contact }}, \\n\\nПриносим извинения за неудобства, мы свяжемся с вами в ближайшее время. \\n\\nС уважением, \\n{{ full_name }}"
+msgid ""
+"Hello {{ contact }}, \n"
+"\n"
+"We are sorry for the inconvenience, we will get back to you soon. \n"
+"\n"
+"Regards, \n"
+"{{ full_name }}"
+msgstr ""
+"Здравствуйте, {{ contact }},\n"
+"\n"
+"Приносим извинения за неудобства. Мы свяжемся с вами в ближайшее время.\n"
+"\n"
+"С уважением,\n"
+"{{ full_name }}"
 
 #: desk/src/components/layouts/Sidebar.vue:125
 msgid "Help"
@@ -3017,7 +3044,7 @@ msgstr "Частное лицо"
 
 #: desk/src/pages/call-logs/CallLogModal.vue:212
 msgid "Initiated"
-msgstr "По инициативе"
+msgstr "Начато"
 
 #: desk/src/components/erpnext-integration/ERPNextIntegrationSettings.vue:59
 msgid "Install the"
@@ -3484,7 +3511,7 @@ msgstr "Упоминание"
 
 #: desk/src/pages/knowledge-base/KnowledgeBaseAgent.vue:158
 msgid "Merge"
-msgstr "Объеденить"
+msgstr "Объединить"
 
 #: desk/src/components/ticket-agent/TicketHeader.vue:255
 #: desk/src/components/ticket/TicketAgentSidebar.vue:18
@@ -3543,6 +3570,9 @@ msgstr "Ежемесячно"
 msgid "Move To"
 msgstr "Переместить в"
 
+msgid "Move"
+msgstr "Переместить"
+
 #: desk/src/pages/dashboard/Dashboard.vue:249
 msgid "My Dashboard"
 msgstr "Моя панель управления"
@@ -3563,7 +3593,7 @@ msgstr "Моя команда"
 #: desk/src/pages/home/Home.vue:293
 #: desk/src/pages/home/components/AgentTicketsCard.vue:4
 msgid "My Tickets"
-msgstr "Мои билеты"
+msgstr "Мои заявки"
 
 #. Label of the category_name (Data) field in DocType 'HD Article Category'
 #. Label of the contact_name (Link) field in DocType 'HD Customer Member'
@@ -3649,7 +3679,7 @@ msgstr "Новый деловой праздник"
 
 #: desk/src/pages/call-logs/CallLogModal.vue:221
 msgid "New Call Log"
-msgstr "Открыть журнал вызовов"
+msgstr "Новая запись о звонке"
 
 #: desk/src/components/Settings/FieldDependency/FieldDependency.vue:104
 msgid "New Field Dependency"
@@ -3714,7 +3744,7 @@ msgstr "Новые пользователи должны будут регист
 
 #: desk/src/components/modals/ShortcutsModal.vue:107
 msgid "Next ticket"
-msgstr "Следующий билет"
+msgstr "Следующая заявка"
 
 #: desk/src/pages/call-logs/CallLogModal.vue:216
 msgid "No Answer"
@@ -3836,7 +3866,7 @@ msgstr ""
 
 #: desk/src/components/ticket-agent/TicketNavigation.vue:25
 msgid "No next ticket"
-msgstr "Следующий билет отсутствует"
+msgstr "Следующей заявки нет"
 
 #: desk/src/components/ticket-agent/AssignTo.vue:33
 msgid "No one"
@@ -3848,7 +3878,7 @@ msgstr "Нет незавершенных заявок"
 
 #: desk/src/components/ticket-agent/TicketNavigation.vue:10
 msgid "No previous ticket"
-msgstr "Предыдущий билет отсутствует"
+msgstr "Предыдущей заявки нет"
 
 #: desk/src/pages/home/components/PendingTickets.vue:94
 msgid "No reason"
@@ -3879,7 +3909,7 @@ msgstr "Сохранённые ответы не найдены"
 #: desk/src/components/customer/TicketsTab.vue:47
 #: desk/src/pages/ticket/Tickets.vue:192
 msgid "No tickets found"
-msgstr "Билеты не найдены"
+msgstr "Заявки не найдены"
 
 #: desk/src/pages/ticket/Tickets.vue:202
 msgid "No tickets found for the applied filters. Try adjusting or clearing your filters."
@@ -3887,11 +3917,11 @@ msgstr "Для примененных фильтров не найдено ни 
 
 #: desk/src/pages/ticket/Tickets.vue:198
 msgid "No tickets found for this view. Try adjusting your filters or creating a new view."
-msgstr "Для этого вида не найдено ни одного билета. Попробуйте изменить фильтры или создать новый вид."
+msgstr "В этом представлении заявок нет. Попробуйте изменить фильтры или создать новое представление."
 
 #: desk/src/components/Settings/SavedReplies/components/PreviewDialog.vue:99
 msgid "No tickets found to preview."
-msgstr "Билеты на предварительный просмотр не найдены."
+msgstr "Нет заявок для предпросмотра."
 
 #: desk/src/components/ticket-agent/BulkReplyModal.vue:84
 msgid "No tickets selected"
@@ -4127,23 +4157,23 @@ msgstr "Ожидающие приглашения"
 #: desk/src/pages/home/components/PendingTickets.vue:234
 #: desk/src/pages/home/components/PendingTickets.vue:238
 msgid "Pending Tickets"
-msgstr "Ожидающие билеты"
+msgstr "Заявки в ожидании"
 
 #: helpdesk/api/dashboard.py:564
 msgid "Percentage of total tickets by channel"
-msgstr "Процент от общего числа билетов по каналам"
+msgstr "Доля заявок по каналам"
 
 #: helpdesk/api/dashboard.py:524
 msgid "Percentage of total tickets by priority"
-msgstr "Процент от общего числа билетов по приоритету"
+msgstr "Доля заявок по приоритетам"
 
 #: helpdesk/api/dashboard.py:458
 msgid "Percentage of total tickets by team"
-msgstr "Процент от общего количества билетов по командам"
+msgstr "Доля заявок по командам"
 
 #: helpdesk/api/dashboard.py:491
 msgid "Percentage of total tickets by type"
-msgstr "Процент от общего числа билетов по типам"
+msgstr "Доля заявок по типам"
 
 #: desk/src/pages/dashboard/Dashboard.vue:46
 msgid "Period"
@@ -4267,7 +4297,7 @@ msgstr "Пожалуйста, выберите в неделю выходной"
 
 #: desk/src/components/Settings/Sla/SlaPolicyList.vue:32
 msgid "Policy name"
-msgstr "Название полиса"
+msgstr "Название правила SLA"
 
 #: desk/src/components/contact/FeedbackList.vue:123
 msgid "Positive"
@@ -4309,7 +4339,7 @@ msgstr "Просмотр"
 
 #: desk/src/components/modals/ShortcutsModal.vue:108
 msgid "Previous ticket"
-msgstr "Предыдущий билет"
+msgstr "Предыдущая заявка"
 
 #: desk/src/components/contact/ContactInputRow.vue:20
 #: desk/src/components/customer/ContactCard.vue:31
@@ -4445,9 +4475,72 @@ msgstr "Диапазон"
 msgid "Rate Your Support Experience"
 msgstr "Оцените качество поддержки"
 
+#: helpdesk/helpdesk/web_form/email_feedback/email_feedback.py
+msgid "Let us know if we solved your issue well. It’ll help us serve you better next time."
+msgstr "Расскажите, помогли ли мы решить ваш вопрос. Ваш отзыв поможет нам улучшить работу поддержки."
+
 #: desk/src/pages/ticket/TicketFeedback.vue:4
 msgid "Rate this ticket"
-msgstr "Оцените этот билет"
+msgstr "Оцените заявку"
+
+#: desk/src/pages/ticket/TicketFeedback.vue
+msgid "Send feedback"
+msgstr "Отправить оценку"
+
+#: desk/src/pages/ticket/TicketFeedback.vue
+msgid "Could not submit feedback."
+msgstr "Не удалось отправить оценку."
+
+msgid "Could not close ticket."
+msgstr "Не удалось закрыть заявку."
+
+#: desk/src/pages/ticket/TicketFeedback.vue
+msgid "{0} out of {1}"
+msgstr "{0} из {1}"
+
+#: desk/src/pages/ticket/TicketFeedback.vue
+msgid "No rating"
+msgstr "Без оценки"
+
+#: helpdesk/setup/ticket_feedback.py
+msgid "Response did not help"
+msgstr "Ответ не помог"
+
+#: helpdesk/setup/ticket_feedback.py
+msgid "No resolution provided"
+msgstr "Решение не предложили"
+
+#: helpdesk/setup/ticket_feedback.py
+msgid "Delayed response time"
+msgstr "Долго ждал ответа"
+
+#: helpdesk/setup/ticket_feedback.py
+msgid "Adequate help, bit slow"
+msgstr "Помогли, но с задержкой"
+
+#: helpdesk/setup/ticket_feedback.py
+msgid "Clear guidance given"
+msgstr "Дали понятные инструкции"
+
+#: helpdesk/setup/ticket_feedback.py
+msgid "Helpful answers, reasonable wait"
+msgstr "Ответы помогли, время ожидания устроило"
+
+#: helpdesk/setup/ticket_feedback.py
+msgid "Quick and precise solutions"
+msgstr "Решили быстро и точно"
+
+#: helpdesk/setup/ticket_feedback.py
+msgid "Prompt, informative support"
+msgstr "Ответили быстро и по делу"
+
+#: helpdesk/setup/ticket_feedback.py
+msgid "Exceptional support experience"
+msgstr "Отличная поддержка"
+
+#: helpdesk/setup/ticket_feedback.py
+msgid "Instant, top-notch help"
+msgstr "Помогли сразу и отлично"
 
 #: helpdesk/api/dashboard.py:383
 msgid "Rated Tickets"
@@ -4696,6 +4789,21 @@ msgstr "Дата решения"
 msgid "Resolution Details"
 msgstr "Детали решения"
 
+msgid "Select tickets and a field to update."
+msgstr "Выберите тикеты и поле для обновления."
+
+msgid "Could not confirm the result of the bulk update."
+msgstr "Не удалось подтвердить результат массового обновления."
+
+msgid "Updating {0} tickets…"
+msgstr "Обновление тикетов ({0})…"
+
+msgid "Updated {0} of {1} tickets"
+msgstr "Обновлено {0} из {1} тикетов"
+
+msgid "Updated {0} tickets"
+msgstr "Обновлено тикетов ({0})"
+
 #. Option for the 'SLA Status' (Select) field in DocType 'HD Ticket'
 #: helpdesk/helpdesk/doctype/hd_ticket/hd_ticket.json
 msgid "Resolution Due"
@@ -4762,7 +4870,7 @@ msgstr "Ограничить тикеты по командам"
 
 #: desk/src/components/Settings/General/components/TicketSettings.vue:35
 msgid "Restrict tickets by team"
-msgstr "Ограничить билеты по команде"
+msgstr "Ограничивать доступ к заявкам по командам"
 
 #: desk/src/components/Settings/General/components/TicketSettings.vue:38
 msgid "Restrict tickets to be viewed and managed by team members only."
@@ -5034,7 +5142,7 @@ msgstr "Идет поиск..."
 
 #: desk/src/pages/home/components/PendingTickets.vue:147
 msgid "See all {0} tickets"
-msgstr "Посмотреть все {0} билеты"
+msgstr "Все заявки ({0})"
 
 #: desk/src/pages/call-logs/CallLogModal.vue:28
 #: desk/src/pages/call-logs/CallLogModal.vue:57
@@ -5087,7 +5195,7 @@ msgstr "Избранные команды"
 
 #: desk/src/components/Settings/SavedReplies/components/PreviewDialog.vue:17
 msgid "Select ticket to preview"
-msgstr "Выберите билет для предварительного просмотра"
+msgstr "Выберите заявку для предпросмотра"
 
 #: desk/src/components/TimezoneControl.vue:5
 msgid "Select timezone"
@@ -5095,7 +5203,7 @@ msgstr ""
 
 #: desk/src/components/Settings/General/components/TicketSettings.vue:132
 msgid "Select what type all tickets get by default."
-msgstr "Выберите, какой тип билетов будет присвоен по умолчанию."
+msgstr "Выберите тип, который по умолчанию получают все заявки."
 
 #: helpdesk/helpdesk/doctype/hd_service_holiday_list/hd_service_holiday_list.js:41
 msgid "Select your weekly off day"
@@ -5918,7 +6026,7 @@ msgstr "Маршрутизация тикетов"
 
 #: desk/src/components/Settings/General/components/TicketSettings.vue:4
 msgid "Ticket Settings"
-msgstr "Настройки билетов"
+msgstr "Настройки заявок"
 
 #. Label of the ticket_split_from (Link) field in DocType 'HD Ticket'
 #: helpdesk/helpdesk/doctype/hd_ticket/hd_ticket.json
@@ -5994,11 +6102,11 @@ msgstr "Тикет, поднятый в нерабочее время"
 
 #: desk/src/components/ticket/TicketSplitModal.vue:79
 msgid "Ticket split successfully."
-msgstr "Разделение билетов прошло успешно."
+msgstr "Заявка успешно разделена."
 
 #: desk/src/components/Settings/General/components/TicketSettings.vue:155
 msgid "Ticket status"
-msgstr "Статус билета"
+msgstr "Статус заявки"
 
 #: desk/src/components/ticket/TicketMergeModal.vue:189
 msgid "Ticket to merged with is required"
@@ -6057,7 +6165,7 @@ msgstr "Тикеты можно назначать только агентам"
 
 #: desk/src/components/ticket/TicketMergeModal.vue:29
 msgid "Tickets must meet the following conditions:"
-msgstr "Билеты должны соответствовать следующим условиям:"
+msgstr "Заявки должны соответствовать указанным условиям"
 
 #: desk/src/pages/home/components/PendingTickets.vue:244
 msgid "Tickets that are awaiting your response"
@@ -6160,15 +6268,15 @@ msgstr "Общее количество созданных заявок"
 
 #: helpdesk/api/dashboard.py:532
 msgid "Total tickets by priority"
-msgstr "Общее количество билетов по приоритету"
+msgstr "Количество заявок по приоритетам"
 
 #: helpdesk/api/dashboard.py:466
 msgid "Total tickets by team"
-msgstr "Общее количество билетов по командам"
+msgstr "Количество заявок по командам"
 
 #: helpdesk/api/dashboard.py:499
 msgid "Total tickets by type"
-msgstr "Общее количество билетов по типу"
+msgstr "Количество заявок по типам"
 
 #. Option for the 'Workday' (Select) field in DocType 'HD Service Day'
 #. Option for the 'Weekly Off' (Select) field in DocType 'HD Service Holiday
@@ -6533,7 +6641,7 @@ msgstr ""
 
 #: desk/src/pages/ticket/TicketAgent.vue:37
 msgid "You don't have access to this ticket, or it no longer exists."
-msgstr "У вас нет доступа к этому билету, или он больше не существует."
+msgstr "Заявка недоступна или больше не существует."
 
 #: desk/src/pages/InvalidPage.vue:15
 msgid "You don't have permission to view this page, or it no longer exists."
@@ -6772,3 +6880,2423 @@ msgstr ""
 msgid "{} people reacted to your comment"
 msgstr ""
 
+#: desk/vite-onboarding-localization.js
+msgid "{0}/{1} steps"
+msgstr "Шаги: {0} из {1}"
+
+#: desk/vite-onboarding-localization.js
+msgid "You are all set"
+msgstr "Всё готово"
+
+#: desk/vite-onboarding-localization.js
+msgid "All steps are completed successfully"
+msgstr "Все шаги выполнены"
+
+#: desk/vite-onboarding-localization.js
+msgid "Start now"
+msgstr "Начать"
+
+#: desk/vite-onboarding-localization.js
+msgid "Continue"
+msgstr "Продолжить"
+
+#: desk/vite-onboarding-localization.js
+msgid "More options"
+msgstr "Другие действия"
+
+#: desk/vite-onboarding-localization.js
+msgid "Maximize"
+msgstr "Развернуть"
+
+#: desk/vite-onboarding-localization.js
+msgid "Minimize"
+msgstr "Свернуть"
+
+#: desk/vite-onboarding-localization.js
+msgid "Help center"
+msgstr "Справочный центр"
+
+#: desk/vite-onboarding-localization.js
+msgid "Reset onboarding steps"
+msgstr "Сбросить первые шаги"
+
+#: desk/vite-onboarding-localization.js
+msgid "Welcome to {0}"
+msgstr "Добро пожаловать в {0}"
+
+#: desk/vite-onboarding-localization.js
+msgid "{0}/{1} steps completed"
+msgstr "Выполнено шагов: {0} из {1}"
+
+#: desk/vite-onboarding-localization.js
+msgid "{0}% completed"
+msgstr "Выполнено {0}%"
+
+#: desk/vite-onboarding-localization.js
+msgid "Reset all"
+msgstr "Сбросить всё"
+
+#: desk/vite-onboarding-localization.js
+msgid "Skip all"
+msgstr "Пропустить всё"
+
+#: desk/vite-onboarding-localization.js
+msgid "Skip"
+msgstr "Пропустить"
+
+#: desk/vite-onboarding-localization.js
+msgid "Complete {0} first."
+msgstr "Сначала выполните шаг «{0}»."
+
+#: desk/vite-onboarding-localization.js
+msgid "Search articles..."
+msgstr "Поиск по статьям…"
+
+#: desk/vite-onboarding-localization.js
+msgid "All articles"
+msgstr "Все статьи"
+
+#: desk/vite-onboarding-localization.js
+msgid "Open docs"
+msgstr "Открыть документацию"
+
+#: helpdesk/setup/default_views.py
+msgid "My Feedback"
+msgstr "Мои отзывы"
+
+#: helpdesk/setup/default_views.py
+msgid "Recently Assigned Tickets"
+msgstr "Недавно назначенные заявки"
+
+#: desk/src/pages/call-logs/CallLogs.vue
+msgid "No Call Logs Found"
+msgstr "Записей о звонках пока нет"
+
+#: desk/src/pages/call-logs/CallLogs.vue
+msgid "You do not have access to call logs."
+msgstr "У вас нет доступа к журналу звонков."
+
+#: desk/src/pages/call-logs/CallLogs.vue
+msgid "Unknown"
+msgstr "Неизвестно"
+
+#: desk/src/pages/call-logs/CallLogs.vue
+msgid "Missed Call"
+msgstr "Пропущенный звонок"
+
+#: desk/src/pages/call-logs/CallLogs.vue
+msgid "Declined"
+msgstr "Отклонён"
+
+#: desk/src/pages/call-logs/CallLogs.vue
+msgid "{0} s"
+msgstr "{0} с"
+
+#: desk/src/components/notifications/NotificationFilters.vue
+msgid "All categories"
+msgstr "Все категории"
+
+#: desk/src/pages/home/components/RecentActivity.vue
+msgid "Tickets you've recently worked on or viewed"
+msgstr "Обращения, которые вы недавно открывали или обрабатывали"
+
+#: desk/src/pages/home/components/RecentFeedback.vue
+msgid "You haven't received any feedback yet"
+msgstr "Вы пока не получили отзывов"
+
+#: desk/src/components/Settings/Agents.vue
+msgid "Change your search terms or filters"
+msgstr "Измените запрос или фильтры"
+
+#: desk/src/components/Settings/Agents.vue
+msgid "Disable Agent"
+msgstr "Отключить агента"
+
+#: desk/src/components/Settings/Agents.vue
+msgid "Enable Agent"
+msgstr "Включить агента"
+
+#: desk/src/components/Settings/Agents.vue
+msgid "Role updated to {0} successfully."
+msgstr "Новая роль — {0}."
+
+#: desk/src/components/Settings/Assignment Rules/AssigneeRules.vue
+msgid "Auto-rotate"
+msgstr "Назначать по очереди"
+
+#: desk/src/components/Settings/Assignment Rules/AssigneeRules.vue
+msgid "Assign by workload"
+msgstr "Назначать по загрузке"
+
+#: desk/src/components/Settings/emailConfig.ts
+msgid "To set up {0}, enable two-factor authentication and use an app password."
+msgstr "Для настройки {0} включите двухфакторную аутентификацию и используйте пароль приложения."
+
+#: desk/src/components/Settings/emailConfig.ts
+msgid "To set up {0}, use the API key and secret from your email account."
+msgstr "Для настройки {0} используйте ключ и секрет API из своей почтовой учётной записи."
+
+#: desk/src/components/Settings/emailConfig.ts
+msgid "Use your own IMAP and SMTP settings."
+msgstr "Укажите настройки IMAP и SMTP вашего почтового сервера."
+
+#: desk/src/components/Settings/EmailAdd.vue
+msgid "Other provider"
+msgstr "Другой почтовый сервис"
+
+#: desk/src/components/Settings/EmailAdd.vue
+msgid "Read more"
+msgstr "Подробнее"
+
+#: desk/src/pages/ticket/TicketTextEditor.vue
+msgid "Attach file"
+msgstr "Прикрепить файл"
+
+#: desk/src/pages/ticket/TicketTextEditor.vue
+msgid "Could not upload the file."
+msgstr "Не удалось загрузить файл."
+
+#: desk/src/pages/ticket/TicketNew.vue
+msgid "Please provide a description for the attachments."
+msgstr "Добавьте описание к вложениям."
+
+#: desk/src/pages/ticket/TicketNew.vue
+msgid "Fill in the {0} field."
+msgstr "Заполните поле «{0}»."
+
+#: desk/src/components/UniInput.vue
+msgid "Enter a value"
+msgstr "Введите значение"
+
+#: desk/src/components/UniInput.vue
+msgid "Select an option"
+msgstr "Выберите значение"
+
+#: desk/src/pages/ticket/TicketAgent.vue
+msgid "{0} updated the {1} field to {2}."
+msgstr "{0} изменил значение поля «{1}» на «{2}»."
+
+#: desk/src/pages/dashboard/Dashboard.vue
+msgid "No ticket activity"
+msgstr "За этот период заявок нет"
+
+#: desk/src/pages/dashboard/Dashboard.vue
+msgid "Ticket trends will appear here once tickets are created."
+msgstr "График появится после создания заявок."
+
+#: desk/src/pages/dashboard/Dashboard.vue
+msgid "No feedback data"
+msgstr "Пока нет отзывов"
+
+#: desk/src/pages/dashboard/Dashboard.vue
+msgid "Feedback insights will appear once responses are collected."
+msgstr "График появится, когда клиенты оставят отзывы."
+
+#: desk/src/pages/dashboard/Dashboard.vue
+msgid "No team data"
+msgstr "Нет данных по командам"
+
+#: desk/src/pages/dashboard/Dashboard.vue
+msgid "Tickets will be grouped by team once available."
+msgstr "Здесь появится разбивка по командам, когда им назначат заявки."
+
+#: desk/src/pages/dashboard/Dashboard.vue
+msgid "No ticket type data"
+msgstr "Нет данных по типам заявок"
+
+#: desk/src/pages/dashboard/Dashboard.vue
+msgid "Tickets will be categorized by type once created."
+msgstr "Здесь появится разбивка по типам после создания заявок."
+
+#: desk/src/pages/dashboard/Dashboard.vue
+msgid "No priority data"
+msgstr "Нет данных по приоритетам"
+
+#: desk/src/pages/dashboard/Dashboard.vue
+msgid "Ticket priorities will be reflected here once assigned."
+msgstr "Здесь появится разбивка по приоритетам, когда их укажут в заявках."
+
+#: desk/src/pages/dashboard/Dashboard.vue
+msgid "No channel data"
+msgstr "Нет данных по каналам"
+
+#: desk/src/pages/dashboard/Dashboard.vue
+msgid "Tickets will be grouped by channel once received."
+msgstr "Здесь появится разбивка по каналам после поступления заявок."
+
+#: desk/src/pages/dashboard/Dashboard.vue
+msgid "No tags used yet"
+msgstr "В заявках пока нет тегов"
+
+#: desk/src/pages/dashboard/Dashboard.vue
+msgid "The most used tags will be ranked here once tickets are tagged."
+msgstr "Здесь появятся самые частые теги заявок."
+
+#: desk/src/pages/dashboard/Dashboard.vue
+msgid "No tag activity"
+msgstr "За этот период теги не добавляли"
+
+#: desk/src/pages/dashboard/Dashboard.vue
+msgid "Daily tag volume will appear here once tickets are tagged."
+msgstr "Здесь появится число тегов по дням."
+
+#: desk/src/components/SkeletonLoader.vue
+msgid "Dashboard charts will appear here once you start receiving or creating tickets."
+msgstr "Графики появятся, когда поступят или будут созданы заявки."
+
+#: desk/src/components/SkeletonLoader.vue
+msgid "Based on the selected filters no tickets found. Try adjusting the date range or filters applied."
+msgstr "По выбранным фильтрам заявок нет. Измените период или фильтры."
+
+#: desk/src/stores/knowledgeBase.ts
+msgid "Articles are required"
+msgstr "Выберите статьи."
+
+#: desk/src/stores/knowledgeBase.ts
+msgid "Target is required"
+msgstr "Выберите категорию, в которую нужно объединить статьи."
+
+#: desk/src/composables/fc.ts
+msgid "The Frappe Cloud dashboard will open in a new tab."
+msgstr "Панель Frappe Cloud откроется в новой вкладке."
+
+#: desk/src/stores/knowledgeBase.ts
+msgid "Content is required"
+msgstr "Введите текст статьи."
+
+#: desk/vite-calendar-localization.js
+msgid "Previous month"
+msgstr "Предыдущий месяц"
+
+#: desk/vite-calendar-localization.js
+msgid "Next month"
+msgstr "Следующий месяц"
+
+#: desk/vite-calendar-localization.js
+msgid "Select month and year"
+msgstr "Выберите месяц и год"
+
+#: desk/vite-calendar-localization.js
+msgid "Select year"
+msgstr "Выберите год"
+
+#: desk/vite-calendar-localization.js
+msgid "Select month"
+msgstr "Выберите месяц"
+
+#: desk/vite-calendar-localization.js
+msgid "Calendar dates"
+msgstr "Даты календаря"
+
+#: desk/vite-calendar-localization.js
+msgid "Now"
+msgstr "Сейчас"
+
+#: desk/src/components/Settings/CloudSettings/CloudPanel.vue
+msgid "Could not load Cloud Settings"
+msgstr "Не удалось загрузить облачные настройки"
+
+#: desk/src/components/Settings/CloudSettings/CloudPanel.vue
+msgid "Could not open Cloud Settings"
+msgstr "Не удалось открыть облачные настройки"
+
+#: desk/src/components/Settings/CloudSettings/CloudPanel.vue
+msgid "Please contact support."
+msgstr "Обратитесь в службу поддержки."
+
+#: desk/src/components/Settings/CloudSettings/CloudPanel.vue
+msgid "Contact support"
+msgstr "Связаться с поддержкой"
+
+#: shared/src/ViewIconField.vue
+msgid "Replace with an icon..."
+msgstr "Заменить значок…"
+
+#: shared/src/ViewIconField.vue
+msgid "Select an icon..."
+msgstr "Выберите значок…"
+
+#: shared/src/ViewIconField.vue
+msgid "Current icon"
+msgstr "Текущий значок"
+
+#: helpdesk/issue_migration/lifecycle.py
+msgid "Writing to this Helpdesk ticket is suspended."
+msgstr "Это обращение временно доступно только для чтения."
+
+#: shared/src/utils.ts
+msgid "Just now"
+msgstr "Только что"
+
+#: shared/src/utils.ts
+msgid "In 1 minute"
+msgstr "Через минуту"
+
+#: shared/src/utils.ts
+msgid "In {0} minutes"
+msgstr "Через {0} мин"
+
+#: shared/src/utils.ts
+msgid "In 1 hour"
+msgstr "Через час"
+
+#: shared/src/utils.ts
+msgid "In {0} hours"
+msgstr "Через {0} ч"
+
+#: shared/src/utils.ts
+msgid "In {0} days"
+msgstr "Через {0} дн."
+
+#: shared/src/utils.ts
+msgid "In {0} weeks"
+msgstr "Через {0} нед."
+
+#: shared/src/utils.ts
+msgid "In {0} months"
+msgstr "Через {0} мес."
+
+#: shared/src/utils.ts
+msgid "In 1 year"
+msgstr "Через год"
+
+#: shared/src/utils.ts
+msgid "In {0} years"
+msgstr "Через {0} г."
+
+#: shared/src/utils.ts
+msgid "1 day"
+msgstr "1 день"
+
+#: shared/src/utils.ts
+msgid "1 month"
+msgstr "1 месяц"
+
+#: shared/src/utils.ts
+msgid "{0} months"
+msgstr "{0} мес."
+
+#: shared/src/utils.ts
+msgid "1 year"
+msgstr "1 год"
+
+#: shared/src/utils.ts
+msgid "{0} years"
+msgstr "{0} г."
+
+#: shared/src/utils.ts
+msgid "{0}y {1}mo"
+msgstr "{0} г. {1} мес."
+
+#: shared/src/utils.ts
+msgid "{0}mo {1}d"
+msgstr "{0} мес. {1} дн."
+
+#: shared/src/utils.ts
+msgid "{0} already invited"
+msgstr "Приглашение для {0} уже отправлено"
+
+#: shared/src/utils.ts
+msgid "{0} invited successfully"
+msgstr "Приглашение для {0} отправлено"
+
+#: shared/src/utils.ts
+msgid "{0} already present"
+msgstr "{0} уже добавлен"
+
+#: shared/src/utils.ts
+msgid "{0} already present and disabled"
+msgstr "{0} уже добавлен и отключён"
+
+#: shared/src/themeMenu.ts
+msgid "System Default"
+msgstr "Как в системе"
+
+#: shared/src/themeMenu.ts
+msgid "Dark Mode"
+msgstr "Тёмная тема"
+
+#: shared/src/themeMenu.ts
+msgid "Light Mode"
+msgstr "Светлая тема"
+
+#: shared/src/filter/filter.ts
+msgid "{0} and 1 other"
+msgstr "{0} и ещё 1"
+
+#: shared/src/filter/filter.ts
+msgid "{0} and {1} others"
+msgstr "{0} и ещё {1}"
+
+
+#: desk/src/components/AvailabilityPanel.vue
+msgid "Back to {0} {1}."
+msgstr "Возврат к статусу {0} {1}."
+
+#: desk/src/components/AvailabilityPanel.vue
+msgid "Clear after"
+msgstr "Сбросить через"
+
+#: desk/src/components/CommentTextEditor.vue
+msgid "Could not add the comment"
+msgstr "Не удалось добавить комментарий"
+
+#: desk/src/components/CommentTextEditor.vue
+msgid "Please wait, media is uploading"
+msgstr "Загружаются медиафайлы. Подождите"
+
+#: desk/src/components/CommunicationArea.vue
+msgid "@John could you please look into this?"
+msgstr "@Иван, посмотрите, пожалуйста, это обращение."
+
+#: desk/src/components/CommunicationArea.vue
+msgid "Comment (Ctrl + ⏎)"
+msgstr "Отправить комментарий (Ctrl + ⏎)"
+
+#: desk/src/components/CommunicationArea.vue
+msgid "Comment (⌘ + ⏎)"
+msgstr "Отправить комментарий (⌘ + ⏎)"
+
+#: desk/src/components/CommunicationArea.vue
+msgid "Hi John, we are looking into this issue."
+msgstr "Здравствуйте, Иван. Мы разбираемся с вашим обращением."
+
+#: desk/src/components/EmailEditor.vue
+msgid "Applying \"{0}\" discards the reply you have now, along with its {1} action(s)."
+msgstr "При применении шаблона «{0}» текущий ответ и его действия ({1}) будут удалены."
+
+#: desk/src/components/EmailEditor.vue
+msgid "Could not send the reply"
+msgstr "Не удалось отправить ответ"
+
+#: desk/src/components/EmailEditor.vue
+msgid "Replace saved reply"
+msgstr "Заменить шаблон ответа"
+
+#: desk/src/components/EmailEditor.vue
+msgid "Saved replies"
+msgstr "Шаблоны ответов"
+
+#: desk/src/components/EmptyState.vue
+msgid "Create a new one using the Create button."
+msgstr "Создайте новую запись кнопкой «Создать»."
+
+#: desk/src/components/ListViewBuilder.vue
+msgid "Are you sure you want to delete {0} item(s)?"
+msgstr "Удалить выбранные записи ({0})?"
+
+#: desk/src/components/SavedRepliesSelectorModal.vue
+msgid "1 action"
+msgstr "1 действие"
+
+#: desk/src/components/SavedRepliesSelectorModal.vue
+msgid "Applies 1 action when sent"
+msgstr "При отправке выполнится 1 действие"
+
+#: desk/src/components/SavedRepliesSelectorModal.vue
+msgid "Applies {0} actions when sent"
+msgstr "При отправке выполнится действий: {0}"
+
+#: desk/src/components/SavedRepliesSelectorModal.vue
+msgid "My Team(s)"
+msgstr "Мои команды"
+
+#: desk/src/components/SavedRepliesSelectorModal.vue
+msgid "{0} actions"
+msgstr "Действий: {0}"
+
+#: desk/src/components/SavedReplyActions/SavedReplyActionChip.vue
+msgid "Remove {0}"
+msgstr "Удалить {0}"
+
+#: desk/src/components/SavedReplyActions/SavedReplyActionComment.vue
+msgid "Remove comment"
+msgstr "Удалить комментарий"
+
+#: desk/src/components/SavedReplyActions/SavedReplyActionComment.vue
+msgid "Visible to your team only, never sent to the customer."
+msgstr "Видно только вашей команде. Клиенту не отправляется."
+
+#: desk/src/components/SavedReplyActions/SavedReplyActions.vue
+msgid "+{0} more"
+msgstr "Ещё {0}"
+
+#: desk/src/components/SavedReplyActions/SavedReplyActions.vue
+msgid "1 action will be applied after sending the email"
+msgstr "После отправки письма выполнится 1 действие"
+
+#: desk/src/components/SavedReplyActions/SavedReplyActions.vue
+msgid "Applied {0} saved reply action(s)"
+msgstr "Выполнено действий из шаблона ответа: {0}"
+
+#: desk/src/components/SavedReplyActions/SavedReplyActions.vue
+msgid "Clear all actions"
+msgstr "Очистить все действия"
+
+#: desk/src/components/SavedReplyActions/SavedReplyActions.vue
+msgid "Could not apply actions from the saved reply."
+msgstr "Не удалось выполнить действия из шаблона ответа."
+
+#: desk/src/components/SavedReplyActions/SavedReplyActions.vue
+msgid "Hide actions"
+msgstr "Скрыть действия"
+
+#: desk/src/components/SavedReplyActions/SavedReplyActions.vue
+msgid "Please apply the actions manually"
+msgstr "Выполните действия вручную"
+
+#: desk/src/components/SavedReplyActions/SavedReplyActions.vue
+msgid "Show actions"
+msgstr "Показать действия"
+
+#: desk/src/components/SavedReplyActions/SavedReplyActions.vue
+msgid "Skipped {0} saved reply action(s) that are no longer valid"
+msgstr "Пропущено недействующих действий из шаблона ответа: {0}"
+
+#: desk/src/components/SavedReplyActions/SavedReplyActions.vue
+msgid "{0} actions after sending"
+msgstr "Действий после отправки: {0}"
+
+#: desk/src/components/SavedReplyActions/SavedReplyActions.vue
+msgid "{0} actions will be applied after sending the email"
+msgstr "После отправки письма выполнится действий: {0}"
+
+#: desk/src/components/SearchArticles.vue
+msgid "No answers found"
+msgstr "Ответы не найдены"
+
+#: desk/src/components/SearchArticles.vue
+msgid "Please wait while we search for the answers"
+msgstr "Подождите, пока мы ищем ответы"
+
+#: desk/src/components/SearchArticles.vue
+msgid "Rephrase the question and try again with some keywords"
+msgstr "Переформулируйте вопрос и попробуйте поиск по ключевым словам"
+
+#: desk/src/components/SearchArticles.vue
+msgid "These articles may already cover what you are looking for"
+msgstr "Возможно, в этих статьях уже есть ответ на ваш вопрос"
+
+#: desk/src/components/SearchArticles.vue
+msgid "View all articles"
+msgstr "Все статьи"
+
+#: desk/src/components/SearchMultiSelect.vue
+msgid "No options found"
+msgstr "Нет доступных вариантов"
+
+#: desk/src/components/Settings/Agents.vue
+msgid "No agent found"
+msgstr "Сотрудники поддержки не найдены"
+
+#: desk/src/components/Settings/Assignment Rules/AssignmentRuleView.vue
+msgid "Conditions for this rule were created in"
+msgstr "Условия для этого правила созданы в"
+
+#: desk/src/components/Settings/Assignment Rules/AssignmentRuleView.vue
+msgid "These conditions are incompatible with Helpdesk. Recreate them here."
+msgstr "Helpdesk не поддерживает эти условия. Создайте их заново в этом интерфейсе."
+
+#: desk/src/components/Settings/FieldDependency/FieldDependencyCriteria.vue
+msgid "Require {0} when {1} is set to"
+msgstr "Требовать заполнения поля «{0}», если значение поля «{1}» равно"
+
+#: desk/src/components/Settings/FieldDependency/FieldDependencyCriteria.vue
+msgid "Select Child Field values"
+msgstr "Выберите значения зависимого поля"
+
+#: desk/src/components/Settings/FieldDependency/FieldDependencyCriteria.vue
+msgid "Set when to show or require the {0} field."
+msgstr "Задайте условия отображения и обязательного заполнения поля «{0}»."
+
+#: desk/src/components/Settings/FieldDependency/FieldDependencyCriteria.vue
+msgid "Show {0} when {1} is set to"
+msgstr "Показывать поле «{0}», если значение поля «{1}» равно"
+
+#: desk/src/components/Settings/FieldDependency/FieldDependencyList.vue
+msgid "No field dependency found"
+msgstr "Зависимости полей не найдены"
+
+#: desk/src/components/Settings/FieldDependency/FieldDependencyValueSelection.vue
+msgid "Please select a child field first"
+msgstr "Сначала выберите дочернее поле"
+
+#: desk/src/components/Settings/FieldDependency/FieldDependencyValueSelection.vue
+msgid "Please select a parent field first"
+msgstr "Сначала выберите родительское поле"
+
+#: desk/src/components/Settings/FieldDependency/FieldDependencyValueSelection.vue
+msgid "Please select a parent value first"
+msgstr "Сначала выберите родительское значение"
+
+#: desk/src/components/Settings/FieldDependency/FieldDependencyValueSelection.vue
+msgid "Select child field value"
+msgstr "Выберите значение дочернего поля"
+
+#: desk/src/components/Settings/FieldDependency/FieldDependencyValueSelection.vue
+msgid "Select parent field value"
+msgstr "Выберите значение родительского поля"
+
+#: desk/src/components/Settings/General/components/TicketSettings.vue
+msgid "Enter Notification Message"
+msgstr "Введите текст уведомления"
+
+#: desk/src/components/Settings/Holiday/HolidayView.vue
+msgid "Holidays in this list: {0}"
+msgstr "Выходных в списке: {0}"
+
+#: desk/src/components/Settings/Holiday/HolidaysTableView.vue
+msgid "No items in the list"
+msgstr "Список пуст"
+
+#: desk/src/components/Settings/Holiday/Modals/AddHolidayModal.vue
+msgid "National holiday, etc."
+msgstr "Например, государственный праздник"
+
+#: desk/src/components/Settings/Holiday/RecurringHolidaysList.vue
+msgid "Add Recurring Holiday"
+msgstr "Добавить повторяющийся выходной"
+
+#: desk/src/components/Settings/Holiday/RecurringHolidaysList.vue
+msgid "Every fifth week"
+msgstr "Каждую пятую неделю"
+
+#: desk/src/components/Settings/Holiday/RecurringHolidaysList.vue
+msgid "Every first week"
+msgstr "Каждую первую неделю"
+
+#: desk/src/components/Settings/Holiday/RecurringHolidaysList.vue
+msgid "Every fourth week"
+msgstr "Каждую четвёртую неделю"
+
+#: desk/src/components/Settings/Holiday/RecurringHolidaysList.vue
+msgid "Every second week"
+msgstr "Каждую вторую неделю"
+
+#: desk/src/components/Settings/Holiday/RecurringHolidaysList.vue
+msgid "Every third week"
+msgstr "Каждую третью неделю"
+
+#: desk/src/components/Settings/Holiday/RecurringHolidaysList.vue
+msgid "Every week"
+msgstr "Каждую неделю"
+
+#: desk/src/components/Settings/Holiday/RecurringHolidaysList.vue
+msgid "Please select start and end date first"
+msgstr "Сначала выберите даты начала и окончания"
+
+#: desk/src/components/Settings/Holiday/RecurringHolidaysList.vue
+msgid "Repetition"
+msgstr "Повторение"
+
+#: desk/src/components/Settings/Preferences/Preferences.vue
+msgid "Could not save personal preferences."
+msgstr "Не удалось сохранить личные настройки."
+
+#: desk/src/components/Settings/Preferences/components/LanguageTimezoneSetting.vue
+msgid "Select language"
+msgstr "Выберите язык"
+
+#: desk/src/components/Settings/SavedReplies/SavedReplyView.vue
+msgid "Values can't be empty"
+msgstr "Заполните значения"
+
+#: desk/src/components/Settings/SavedReplies/components/ActionValue.vue
+msgid "Internal note. Type / for commands"
+msgstr "Внутренняя заметка. Введите / для списка команд"
+
+#: desk/src/components/Settings/SavedReplies/components/ActionValue.vue
+msgid "Select tags"
+msgstr "Выберите теги"
+
+#: desk/src/components/Settings/SavedReplies/components/ActionValue.vue
+msgid "a value"
+msgstr "значение"
+
+#: desk/src/components/Settings/SavedReplies/components/ActionsEditor.vue
+msgid "Add action"
+msgstr "Добавить действие"
+
+#: desk/src/components/Settings/SavedReplies/components/ActionsEditor.vue
+msgid "Applied to the ticket when this reply is sent"
+msgstr "Применяется к обращению после отправки ответа"
+
+#: desk/src/components/Settings/SavedReplies/components/ActionsEditor.vue
+msgid "No actions yet. Add one to update the ticket when this reply is sent"
+msgstr "Действий пока нет. Добавьте действие, чтобы обновлять обращение при отправке ответа"
+
+#: desk/src/components/Settings/SavedReplies/components/ActionsEditor.vue
+msgid "Row actions"
+msgstr "Действия со строкой"
+
+#: desk/src/components/Settings/SavedReplies/components/ActionsEditor.vue
+msgid "Select action"
+msgstr "Выберите действие"
+
+#: desk/src/components/Settings/SavedReplies/components/actionTypes.ts
+msgid "Assign agent"
+msgstr "Назначить сотрудника"
+
+#: desk/src/components/Settings/SavedReplies/components/actionTypes.ts
+msgid "Remove tag"
+msgstr "Удалить тег"
+
+#: desk/src/components/Settings/SavedReplies/components/actionTypes.ts
+msgid "Remove tags"
+msgstr "Удалить теги"
+
+#: desk/src/components/Settings/SavedReplies/components/actionTypes.ts
+msgid "Set priority"
+msgstr "Установить приоритет"
+
+#: desk/src/components/Settings/SavedReplies/components/actionTypes.ts
+msgid "Set team"
+msgstr "Назначить команду"
+
+#: desk/src/components/Settings/SavedReplies/components/actionTypes.ts
+msgid "Set ticket type"
+msgstr "Указать тип обращения"
+
+#: desk/src/components/Settings/SavedReplies/components/actionTypes.ts
+msgid "The agent who sends the reply"
+msgstr "Сотрудник, который отправит ответ"
+
+#: desk/src/components/Settings/Sla/Modals/EditResponseResolutionModal.vue
+msgid "Edit response and resolution"
+msgstr "Изменить сроки ответа и решения"
+
+#: desk/src/components/Settings/Sla/Modals/EditResponseResolutionModal.vue
+msgid "Resolution time"
+msgstr "Срок решения"
+
+#: desk/src/components/Settings/Sla/Modals/EditResponseResolutionModal.vue
+msgid "Response time"
+msgstr "Срок ответа"
+
+#: desk/src/components/Settings/Sla/Modals/EditResponseResolutionModal.vue
+msgid "Select Priority"
+msgstr "Выберите приоритет"
+
+#: desk/src/components/Settings/Sla/Modals/EditResponseResolutionModal.vue
+msgid "Select time"
+msgstr "Выберите время"
+
+#: desk/src/components/Settings/Sla/Modals/EditResponseResolutionModal.vue
+msgid "Set default priority"
+msgstr "Установить приоритет по умолчанию"
+
+#: desk/src/components/Settings/Sla/Modals/WorkDayModal.vue
+msgid "Add workday"
+msgstr "Добавить рабочий день"
+
+#: desk/src/components/Settings/Sla/Modals/WorkDayModal.vue
+msgid "Apply break to all workdays"
+msgstr "Добавить перерыв во все рабочие дни"
+
+#: desk/src/components/Settings/Sla/Modals/WorkDayModal.vue
+msgid "Break applied to 1 workday."
+msgstr "Перерыв добавлен в один рабочий день."
+
+#: desk/src/components/Settings/Sla/Modals/WorkDayModal.vue
+msgid "Break applied to {0} workdays."
+msgstr "Перерыв добавлен в рабочие дни ({0})."
+
+#: desk/src/components/Settings/Sla/Modals/WorkDayModal.vue
+msgid "Break end"
+msgstr "Конец перерыва"
+
+#: desk/src/components/Settings/Sla/Modals/WorkDayModal.vue
+msgid "Break start"
+msgstr "Начало перерыва"
+
+#: desk/src/components/Settings/Sla/Modals/WorkDayModal.vue
+msgid "Edit workday"
+msgstr "Изменить рабочий день"
+
+#: desk/src/components/Settings/Sla/Modals/WorkDayModal.vue
+msgid "End time"
+msgstr "Время окончания"
+
+#: desk/src/components/Settings/Sla/Modals/WorkDayModal.vue
+msgid "End time is required"
+msgstr "Укажите время окончания"
+
+#: desk/src/components/Settings/Sla/Modals/WorkDayModal.vue
+msgid "End time must be after start time"
+msgstr "Время окончания должно быть позже времени начала"
+
+#: desk/src/components/Settings/Sla/Modals/WorkDayModal.vue
+msgid "Failed to save workday: {0}"
+msgstr "Не удалось сохранить рабочий день: {0}"
+
+#: desk/src/components/Settings/Sla/Modals/WorkDayModal.vue
+msgid "Remove break"
+msgstr "Удалить перерыв"
+
+#: desk/src/components/Settings/Sla/Modals/WorkDayModal.vue
+msgid "Select workday"
+msgstr "Выберите рабочий день"
+
+#: desk/src/components/Settings/Sla/Modals/WorkDayModal.vue
+msgid "Skipped {0}: outside working hours."
+msgstr "Пропущено: {0}. Время вне рабочего графика."
+
+#: desk/src/components/Settings/Sla/Modals/WorkDayModal.vue
+msgid "Start time"
+msgstr "Время начала"
+
+#: desk/src/components/Settings/Sla/Modals/WorkDayModal.vue
+msgid "Start time is required"
+msgstr "Укажите время начала"
+
+#: desk/src/components/Settings/Sla/Modals/WorkDayModal.vue
+msgid "This field is required"
+msgstr "Заполните это поле"
+
+#: desk/src/components/Settings/Sla/Modals/WorkDayModal.vue
+msgid "This workday already exists"
+msgstr "Этот рабочий день уже есть"
+
+#: desk/src/components/Settings/Sla/SlaPolicyView.vue
+msgid "Apply SLA for response time"
+msgstr "Применять SLA к сроку ответа"
+
+#: desk/src/components/Settings/Sla/SlaPolicyView.vue
+msgid "Apply SLA for response time and resolution time"
+msgstr "Применять SLA к срокам ответа и решения"
+
+#: desk/src/components/Settings/Sla/SlaPolicyView.vue
+msgid "Conditions for this SLA were created in"
+msgstr "Условия для этого SLA созданы в"
+
+#: desk/src/components/Settings/Sla/SlaPolicyView.vue
+msgid "When more than one policy matches, the lower rank is applied first. 0 means unranked, and is applied last."
+msgstr "Если подходят несколько правил, первым действует правило с меньшим приоритетным номером. Номер 0 означает, что правило применяется последним."
+
+#: desk/src/components/Settings/Sla/SlaPriorityList.vue
+msgid "No priorities in the list"
+msgstr "В списке нет приоритетов"
+
+#: desk/src/components/Settings/Sla/SlaStatusList.vue
+msgid "Ticket reopen status"
+msgstr "Статус повторно открытого обращения"
+
+#: desk/src/components/Settings/Sla/SlaWorkDaysList.vue
+msgid "Break"
+msgstr "Перерыв"
+
+#: desk/src/components/Settings/Sla/SlaWorkDaysList.vue
+msgid "No workdays in the list"
+msgstr "В списке нет рабочих дней"
+
+#: desk/src/components/Settings/Teams/TeamEdit.vue
+msgid "Add Member"
+msgstr "Добавить участника"
+
+#: desk/src/components/Settings/Teams/TeamsList.vue
+msgid "No team found"
+msgstr "Команды не найдены"
+
+#: desk/src/components/Settings/Teams/components/AgentSelector.vue
+msgid "Agent not found"
+msgstr "Сотрудник поддержки не найден"
+
+#: desk/src/components/Settings/Teams/components/AgentSelector.vue
+msgid "Type agent name or email"
+msgstr "Введите имя или почту сотрудника"
+
+#: desk/src/components/Settings/Telephony/ExotelSettings.vue
+msgid "Exotel number"
+msgstr "Номер Exotel"
+
+#: desk/src/components/Settings/Telephony/ExotelSettings.vue
+msgid "Webhook Verify Token"
+msgstr "Токен проверки вебхука"
+
+#: desk/src/components/Settings/Telephony/Telephony.vue
+msgid "Could not load personal telephony settings."
+msgstr "Не удалось загрузить личные настройки телефонии."
+
+#: desk/src/components/Settings/Telephony/TwilioSettings.vue
+msgid "TwiML App Name"
+msgstr "Название приложения TwiML"
+
+#: desk/src/components/Settings/Telephony/TwilioSettings.vue
+msgid "TwiML App SID"
+msgstr "Идентификатор приложения TwiML"
+
+#: desk/src/components/Settings/Telephony/TwilioSettings.vue
+msgid "Twilio number"
+msgstr "Номер Twilio"
+
+#: desk/src/components/Settings/Telephony/utils.ts
+msgid "API Token is required"
+msgstr "Укажите токен API."
+
+#: desk/src/components/Settings/Telephony/utils.ts
+msgid "Account SID is required"
+msgstr "Укажите идентификатор аккаунта."
+
+#: desk/src/components/Settings/Telephony/utils.ts
+msgid "Auth Token is required"
+msgstr "Укажите токен авторизации."
+
+#: desk/src/components/Settings/Telephony/utils.ts
+msgid "Enable Exotel to set it as default medium"
+msgstr "Включите Exotel, чтобы выбрать его для звонков по умолчанию."
+
+#: desk/src/components/Settings/Telephony/utils.ts
+msgid "Enable Twilio to set it as default medium"
+msgstr "Включите Twilio, чтобы выбрать его для звонков по умолчанию."
+
+#: desk/src/components/Settings/Telephony/utils.ts
+msgid "Number is required"
+msgstr "Укажите номер телефона."
+
+#: desk/src/components/Settings/Telephony/utils.ts
+msgid "Personal number is required"
+msgstr "Укажите личный номер телефона."
+
+#: desk/src/components/Settings/Telephony/utils.ts
+msgid "Subdomain is required"
+msgstr "Укажите поддомен."
+
+#: desk/src/components/Settings/Telephony/utils.ts
+msgid "Webhook Verify Token is required"
+msgstr "Укажите токен проверки вебхука."
+
+#: desk/src/components/Settings/emailConfig.ts
+msgid "API Key is required"
+msgstr "Укажите ключ API"
+
+#: desk/src/components/Settings/emailConfig.ts
+msgid "API Secret is required"
+msgstr "Укажите секрет API"
+
+#: desk/src/components/Settings/emailConfig.ts
+msgid "Account name"
+msgstr "Имя учётной записи"
+
+#: desk/src/components/Settings/emailConfig.ts
+msgid "Account name is required"
+msgstr "Укажите имя учётной записи"
+
+#: desk/src/components/Settings/emailConfig.ts
+msgid "Email Domain or manual server settings are required"
+msgstr "Укажите почтовый домен или настройте сервер вручную"
+
+#: desk/src/components/Settings/emailConfig.ts
+msgid "Email ID is required"
+msgstr "Укажите идентификатор электронной почты"
+
+#: desk/src/components/Settings/emailConfig.ts
+msgid "Frappe Mail site"
+msgstr "Сайт Frappe Mail"
+
+#: desk/src/components/Settings/emailConfig.ts
+msgid "If enabled, all outgoing emails will be sent from this account. Note: Only one account can be default outgoing."
+msgstr "Если включено, все исходящие письма будут отправляться с этого адреса. Основной может быть только одна исходящая учётная запись."
+
+#: desk/src/components/Settings/emailConfig.ts
+msgid "If enabled, all replies to your company (eg: replies@yourcompany.com) will come to this account. Note: Only one account can be default incoming."
+msgstr "Если включено, все ответы вашей компании (например, replies@yourcompany.com) будут приходить в эту учётную запись. Основной может быть только одна входящая учётная запись."
+
+#: desk/src/components/Settings/emailConfig.ts
+msgid "If enabled, outgoing emails can be sent from this account."
+msgstr "Если включено, с этого адреса можно отправлять письма."
+
+#: desk/src/components/Settings/emailConfig.ts
+msgid "If enabled, tickets can be created from the incoming emails on this account."
+msgstr "Если включено, из входящих писем этого ящика можно создавать обращения."
+
+#: desk/src/components/Settings/emailConfig.ts
+msgid "Incoming Port"
+msgstr "Порт входящей почты"
+
+#: desk/src/components/Settings/emailConfig.ts
+msgid "Incoming Server (IMAP/POP)"
+msgstr "Сервер входящей почты (IMAP/POP)"
+
+#: desk/src/components/Settings/emailConfig.ts
+msgid "Invalid email ID"
+msgstr "Некорректный идентификатор электронной почты"
+
+#: desk/src/components/Settings/emailConfig.ts
+msgid "Outgoing Port"
+msgstr "Порт исходящей почты"
+
+#: desk/src/components/Settings/emailConfig.ts
+msgid "Outgoing Server (SMTP)"
+msgstr "Сервер исходящей почты (SMTP)"
+
+#: desk/src/components/Settings/emailConfig.ts
+msgid "Password is required"
+msgstr "Укажите пароль"
+
+#: desk/src/components/Settings/emailConfig.ts
+msgid "Support / Sales"
+msgstr "Поддержка / Продажи"
+
+#: desk/src/components/Settings/emailConfig.ts
+msgid "Use SSL for Incoming"
+msgstr "Использовать SSL для входящей почты"
+
+#: desk/src/components/Settings/emailConfig.ts
+msgid "Use TLS for Incoming"
+msgstr "Использовать TLS для входящей почты"
+
+#: desk/src/components/Settings/emailConfig.ts
+msgid "Use TLS for Outgoing"
+msgstr "Использовать TLS для исходящей почты"
+
+#: desk/src/components/Settings/settingsModal.ts
+msgid "App Settings"
+msgstr "Настройки приложения"
+
+#: desk/src/components/Settings/settingsModal.ts
+msgid "My settings"
+msgstr "Мои настройки"
+
+#: desk/src/components/Settings/settingsModal.ts
+msgid "SLA Policies"
+msgstr "Правила SLA"
+
+#: desk/src/components/ViewModal.vue
+msgid "Make it public"
+msgstr "Сделать общедоступным"
+
+#: desk/src/components/ViewModal.vue
+msgid "My Open Tickets"
+msgstr "Мои открытые обращения"
+
+#: desk/src/components/ViewModal.vue
+msgid "Pin to sidebar"
+msgstr "Закрепить на боковой панели"
+
+#: desk/src/components/banners/CustomerPortalPermissionBanner.vue
+msgid "Customer portal permissions have changed"
+msgstr "Изменились права доступа на клиентском портале"
+
+#: desk/src/components/banners/CustomerPortalPermissionBanner.vue
+msgid "Customer portal update"
+msgstr "Обновление клиентского портала"
+
+#: desk/src/components/banners/CustomerPortalPermissionBanner.vue
+msgid "Earlier, every contact could see all the tickets of their company. Now, contacts only see the tickets they raised themselves."
+msgstr "Раньше каждый контакт видел все обращения своей компании. Теперь контакты видят только те обращения, которые создали сами."
+
+#: desk/src/components/banners/CustomerPortalPermissionBanner.vue
+msgid "Existing contacts are being made customer managers in the background"
+msgstr "Существующие контакты получают права менеджера клиента в фоновом режиме"
+
+#: desk/src/components/banners/CustomerPortalPermissionBanner.vue
+msgid "Learn more in the"
+msgstr "Подробнее в"
+
+#: desk/src/components/banners/CustomerPortalPermissionBanner.vue
+msgid "Make all existing contacts customer managers"
+msgstr "Сделать менеджерами клиента все существующие контакты"
+
+#: desk/src/components/banners/CustomerPortalPermissionBanner.vue
+msgid "Only users with the role of "
+msgstr "Только пользователи с ролью"
+
+#: desk/src/components/banners/CustomerPortalPermissionBanner.vue
+msgid "We have changed how customer portal permissions work"
+msgstr "Права на клиентском портале изменились"
+
+#: desk/src/components/banners/CustomerPortalPermissionBanner.vue
+msgid "can see every ticket of their company and manage its contacts."
+msgstr "могут смотреть все обращения своей компании и управлять её контактами."
+
+#: desk/src/components/banners/CustomerPortalPermissionBanner.vue
+msgid "documentation"
+msgstr "документации"
+
+#: desk/src/components/banners/SidebarBanner.vue
+msgid "Got it"
+msgstr "Понятно"
+
+#: desk/src/components/banners/SidebarBanner.vue
+msgid "You won't see this notice again."
+msgstr "Это уведомление больше не появится."
+
+#: desk/src/components/banners/TicketFieldPermissionBanner.vue
+msgid "Check this:"
+msgstr "Проверьте:"
+
+#: desk/src/components/banners/TicketFieldPermissionBanner.vue
+msgid "Customers now see only the ticket fields meant for them. All other fields are visible to agents only."
+msgstr "Клиенты теперь видят только доступные им поля обращения. Остальные поля видны сотрудникам поддержки."
+
+#: desk/src/components/banners/TicketFieldPermissionBanner.vue
+msgid "If you created custom agent roles, raise their permission level to 8 in Role Permission Manager so they can see agent-only fields."
+msgstr "Чтобы собственным ролям поддержки были видны служебные поля, установите уровень доступа 8 в настройках прав ролей."
+
+#: desk/src/components/banners/TicketFieldPermissionBanner.vue
+msgid "Once a ticket is raised, customers can only close it, rate it, or edit fields marked 'Editable after creation' in HD Ticket Template."
+msgstr "После создания обращения клиент может закрыть его, поставить оценку и изменить поля с отметкой «Можно редактировать после создания» в шаблоне обращения."
+
+#: desk/src/components/banners/TicketFieldPermissionBanner.vue
+msgid "See how"
+msgstr "Как это сделать"
+
+#: desk/src/components/banners/TicketFieldPermissionBanner.vue
+msgid "Some fields are now hidden from customers"
+msgstr "Часть полей теперь скрыта от клиентов"
+
+#: desk/src/components/banners/TicketFieldPermissionBanner.vue
+msgid "Ticket fields have changed"
+msgstr "Поля обращения изменились"
+
+#: desk/src/components/banners/TicketFieldPermissionBanner.vue
+msgid "Ticket fields update"
+msgstr "Обновление полей обращения"
+
+#: desk/src/components/banners/TicketFieldPermissionBanner.vue
+msgid "What changed:"
+msgstr "Что изменилось:"
+
+#: desk/src/components/command-palette/CommandPalette.vue
+msgid "Command Palette"
+msgstr "Палитра команд"
+
+#: desk/src/components/command-palette/CommandPalette.vue
+msgid "Navigate"
+msgstr "Перейти"
+
+#: desk/src/components/command-palette/CommandPalette.vue
+msgid "No commands found"
+msgstr "Команды не найдены"
+
+#: desk/src/components/command-palette/CommandPalette.vue
+msgid "No results for \"{0}\""
+msgstr "По запросу «{0}» ничего не найдено"
+
+#: desk/src/components/command-palette/CommandPalette.vue
+msgid "Nothing left in {0}"
+msgstr "Пусто: {0}"
+
+#: desk/src/components/command-palette/CommandPalette.vue
+msgid "Remove context"
+msgstr "Удалить контекст"
+
+#: desk/src/components/command-palette/CommandPalette.vue
+msgid "Search commands"
+msgstr "Поиск команд"
+
+#: desk/src/components/command-palette/CommandPalette.vue
+msgid "Search commands for {0}"
+msgstr "Найти команды для {0}"
+
+#: desk/src/components/command-palette/CommandPalette.vue
+msgid "Search tickets or type a command…"
+msgstr "Найдите обращение или введите команду…"
+
+#: desk/src/components/command-palette/CommandPalette.vue
+msgid "Searching…"
+msgstr "Идёт поиск…"
+
+#: desk/src/components/command-palette/CommandPalette.vue
+msgid "Search…"
+msgstr "Поиск…"
+
+#: desk/src/components/command-palette/CommandPalette.vue
+msgid "{0} results"
+msgstr "Результатов: {0}"
+
+#: desk/src/components/command-palette/availabilityCommands.ts
+msgid "Clear now"
+msgstr "Сбросить сейчас"
+
+#: desk/src/components/command-palette/availabilityCommands.ts
+msgid "Clear status after"
+msgstr "Сбросить статус через"
+
+#: desk/src/components/command-palette/availabilityCommands.ts
+msgid "Set availability"
+msgstr "Указать доступность"
+
+#: desk/src/components/command-palette/commands.ts
+msgid "(advanced search)"
+msgstr "(расширенный поиск)"
+
+#: desk/src/components/command-palette/commands.ts
+msgid "Create ticket \"{0}\""
+msgstr "Создать обращение «{0}»"
+
+#: desk/src/components/command-palette/commands.ts
+msgid "Go to ticket #{0}"
+msgstr "Перейти к обращению №{0}"
+
+#: desk/src/components/command-palette/commands.ts
+msgid "New article"
+msgstr "Новая статья"
+
+#: desk/src/components/command-palette/commands.ts
+msgid "New ticket"
+msgstr "Новое обращение"
+
+#: desk/src/components/command-palette/savedReplyCommands.ts
+msgid "Could not load {0}"
+msgstr "Не удалось загрузить {0}"
+
+#: desk/src/components/command-palette/savedReplyCommands.ts
+msgid "Could not open the reply box"
+msgstr "Не удалось открыть редактор ответа"
+
+#: desk/src/components/command-palette/tagCommands.ts
+msgid "Failed to update tags"
+msgstr "Не удалось обновить теги"
+
+#: desk/src/components/command-palette/ticketCommands.ts
+msgid "Add comment"
+msgstr "Добавить комментарий"
+
+#: desk/src/components/command-palette/ticketCommands.ts
+msgid "Already assigned to {0}"
+msgstr "Уже назначено на {0}"
+
+#: desk/src/components/command-palette/ticketCommands.ts
+msgid "Assign to"
+msgstr "Назначить на"
+
+#: desk/src/components/command-palette/ticketCommands.ts
+msgid "Change type"
+msgstr "Изменить тип"
+
+#: desk/src/components/command-palette/ticketCommands.ts
+msgid "Copy ticket ID"
+msgstr "Скопировать номер обращения"
+
+#: desk/src/components/command-palette/ticketCommands.ts
+msgid "Copy ticket link"
+msgstr "Скопировать ссылку на обращение"
+
+#: desk/src/components/command-palette/ticketCommands.ts
+msgid "Merge ticket"
+msgstr "Объединить обращения"
+
+#: desk/src/components/command-palette/ticketCommands.ts
+msgid "Reply to ticket"
+msgstr "Ответить на обращение"
+
+#: desk/src/components/command-palette/ticketCommands.ts
+msgid "Ticket #{0} copied"
+msgstr "Номер обращения {0} скопирован"
+
+#: desk/src/components/command-palette/ticketCommands.ts
+msgid "Ticket URL copied"
+msgstr "Ссылка на обращение скопирована"
+
+#: desk/src/components/command-palette/ticketListCommands.ts
+msgid "Filter by priority"
+msgstr "Фильтр по приоритету"
+
+#: desk/src/components/command-palette/ticketListCommands.ts
+msgid "Filter by status"
+msgstr "Фильтр по статусу"
+
+#: desk/src/components/command-palette/ticketListCommands.ts
+msgid "Show tickets assigned to me"
+msgstr "Показать назначенные мне обращения"
+
+#: desk/src/components/command-palette/ticketListCommands.ts
+msgid "Switch view"
+msgstr "Переключить представление"
+
+#: desk/src/components/conditions-filter/CFCondition.vue
+msgid "Nested conditions"
+msgstr "Вложенные условия"
+
+#: desk/src/components/conditions-filter/CFCondition.vue
+msgid "Open nested conditions"
+msgstr "Открыть вложенные условия"
+
+#: desk/src/components/conditions-filter/CFCondition.vue
+msgid "Where"
+msgstr "Условие"
+
+#: desk/src/components/customer/NewCustomerDialog.vue
+msgid "Customer created · invitation sent to {0}"
+msgstr "Клиент создан. Приглашение отправлено на {0}."
+
+#: desk/src/components/erpnext-integration/ERPNextCustomerSyncButton.vue
+msgid "Sync Customers with ERPNext"
+msgstr "Синхронизировать клиентов с ERPNext"
+
+#: desk/src/components/frappe-ui/DurationPicker.vue
+msgid "Sec"
+msgstr "с"
+
+#: desk/src/components/knowledge-base/CategoryModal.vue
+msgid "Create Category"
+msgstr "Создать категорию"
+
+#: desk/src/components/knowledge-base/CategoryModal.vue
+msgid "Edit Category"
+msgstr "Изменить категорию"
+
+#: desk/src/components/knowledge-base/CategoryModal.vue
+msgid "Support Issues"
+msgstr "Обращения в поддержку"
+
+#: desk/src/components/knowledge-base/MergeCategoryModal.vue
+msgid "All articles in {0} will move to the selected category. This change cannot be undone."
+msgstr "Все статьи из категории «{0}» будут перенесены в выбранную категорию. Отменить это изменение нельзя."
+
+#: desk/src/components/knowledge-base/MergeCategoryModal.vue
+msgid "Merge with another category"
+msgstr "Объединить с другой категорией"
+
+#: desk/src/components/layouts/Sidebar.vue
+msgid "Manage billing"
+msgstr "Управлять оплатой"
+
+#: desk/src/components/layouts/TrialCard.vue
+msgid "Choose a plan"
+msgstr "Выберите тариф"
+
+#: desk/src/components/layouts/TrialCard.vue
+msgid "Choose a plan to keep using your site."
+msgstr "Выберите тариф, чтобы продолжить пользоваться сайтом."
+
+#: desk/src/components/layouts/TrialCard.vue
+msgid "Choose a plan to keep your site after the trial."
+msgstr "Выберите тариф, чтобы сохранить сайт после пробного периода."
+
+#: desk/src/components/layouts/TrialCard.vue
+msgid "Raise the limit or choose a smaller plan to end your trial."
+msgstr "Увеличьте лимит расходов или выберите более дешёвый тариф, чтобы завершить пробный период."
+
+#: desk/src/components/layouts/TrialCard.vue
+msgid "Your plan is over your spending limit"
+msgstr "Стоимость тарифа превышает ваш лимит расходов"
+
+#: desk/src/components/layouts/TrialCard.vue
+msgid "Your site will be deleted on {0}. Choose a plan to keep it."
+msgstr "Сайт будет удалён {0}. Выберите тариф, чтобы его сохранить."
+
+#: desk/src/components/layouts/TrialCard.vue
+msgid "Your trial ends in {0} days"
+msgstr "Пробный период закончится через {0} дн."
+
+#: desk/src/components/layouts/TrialCard.vue
+msgid "Your trial ends today"
+msgstr "Пробный период заканчивается сегодня"
+
+#: desk/src/components/layouts/TrialCard.vue
+msgid "Your trial ends tomorrow"
+msgstr "Пробный период заканчивается завтра"
+
+#: desk/src/components/layouts/TrialCard.vue
+msgid "Your trial has ended"
+msgstr "Пробный период закончился"
+
+#: desk/src/components/modals/ShortcutsModal.vue
+msgid "Add tags"
+msgstr "Добавить теги"
+
+#: desk/src/components/notifications/NotificationFilters.vue
+msgid "Reopened tickets"
+msgstr "Повторно открытые обращения"
+
+#: desk/src/components/tag/Tags.vue
+msgid "No tags yet, type to create one"
+msgstr "Тегов пока нет. Введите имя, чтобы создать тег"
+
+#: desk/src/components/tag/Tags.vue
+msgid "Search or create tags"
+msgstr "Найти или создать теги"
+
+#: desk/src/components/tag/Tags.vue
+msgid "Tag cannot contain commas"
+msgstr "В теге не может быть запятой"
+
+#: desk/src/components/telephony/CallUI.vue
+msgid "Make call"
+msgstr "Позвонить"
+
+#: desk/src/components/ticket-agent/AssignTo.vue
+msgid "Select agents"
+msgstr "Выберите сотрудников поддержки"
+
+#: desk/src/components/ticket-agent/AssignTo.vue
+msgid "Set Assignee"
+msgstr "Назначить исполнителя"
+
+#: desk/src/components/ticket-agent/BulkAssignModal.vue
+msgid "Assign {0} tickets"
+msgstr "Назначить обращения ({0})"
+
+#: desk/src/components/ticket-agent/BulkAssignModal.vue
+msgid "Assigned {0} ticket(s)"
+msgstr "Назначено обращений: {0}"
+
+#: desk/src/components/ticket-agent/BulkEditModal.vue
+msgid "Select a field"
+msgstr "Выберите поле"
+
+#: desk/src/components/ticket-agent/BulkEditModal.vue
+msgid "Update {0} tickets"
+msgstr "Обновить обращения ({0})"
+
+#: desk/src/components/ticket-agent/TicketContact.vue
+msgid "Call contact"
+msgstr "Позвонить контакту"
+
+#: desk/src/components/ticket-agent/TicketContact.vue
+msgid "via Email"
+msgstr "по электронной почте"
+
+#: desk/src/components/ticket-agent/TicketContact.vue
+msgid "via Portal"
+msgstr "через портал"
+
+#: desk/src/components/ticket-agent/TicketDetailsTab.vue
+msgid "Set {0}..."
+msgstr "Указать {0}…"
+
+#: desk/src/components/ticket-agent/TicketDetailsTab.vue
+msgid "Similar Tickets"
+msgstr "Похожие обращения"
+
+#: desk/src/components/ticket-agent/TicketDetailsTab.vue
+msgid "Tickets recently raised by this contact/customer"
+msgstr "Недавние обращения этого контакта или клиента"
+
+#: desk/src/components/ticket-agent/TicketDetailsTab.vue
+msgid "Tickets with similar queries"
+msgstr "Обращения с похожими вопросами"
+
+#: desk/src/components/ticket-agent/TicketEstimates.vue
+msgid "Add Estimate"
+msgstr "Добавить оценку"
+
+#: desk/src/components/ticket-agent/TicketEstimates.vue
+msgid "Delete this estimate?"
+msgstr "Удалить эту оценку?"
+
+#: desk/src/components/ticket-agent/TicketEstimates.vue
+msgid "Estimates"
+msgstr "Оценки"
+
+#: desk/src/components/ticket-agent/TicketEstimates.vue
+msgid "Linked task"
+msgstr "Связанная задача"
+
+#: desk/src/components/ticket-agent/TicketEstimates.vue
+msgid "Select a role"
+msgstr "Выберите роль"
+
+#: desk/src/components/ticket-agent/TicketFeedback.vue
+msgid "Show less"
+msgstr "Свернуть"
+
+#: desk/src/components/ticket-agent/TicketFeedback.vue
+msgid "Show more"
+msgstr "Показать ещё"
+
+#: desk/src/components/ticket-agent/TicketGitBranch.vue
+msgid "Could not create the branch."
+msgstr "Не удалось создать ветку."
+
+#: desk/src/components/ticket-agent/TicketIssueDetails.vue
+msgid "Delete this row?"
+msgstr "Удалить эту строку?"
+
+#: desk/src/components/ticket-agent/TicketProject.vue
+msgid "Could not load development activity"
+msgstr "Не удалось загрузить историю разработки"
+
+#: desk/src/components/ticket-agent/TicketProject.vue
+msgid "Could not save changes."
+msgstr "Не удалось сохранить изменения."
+
+#: desk/src/components/ticket-agent/TicketProject.vue
+msgid "Create Task"
+msgstr "Создать задачу"
+
+#: desk/src/components/ticket-agent/TicketProject.vue
+msgid "Deployment"
+msgstr "Развёртывание"
+
+#: desk/src/components/ticket-agent/TicketProject.vue
+msgid "Discrepancy"
+msgstr "Расхождение"
+
+#: desk/src/components/ticket-agent/TicketProject.vue
+msgid "Expected Resolution Date"
+msgstr "Плановая дата решения"
+
+#: desk/src/components/ticket-agent/TicketProject.vue
+msgid "Include in Timesheets"
+msgstr "Учитывать в табелях"
+
+#: desk/src/components/ticket-agent/TicketProject.vue
+msgid "Pipeline"
+msgstr "Конвейер"
+
+#: desk/src/components/ticket-agent/TicketProject.vue
+msgid "Select Project"
+msgstr "Выберите проект"
+
+#: desk/src/components/ticket-agent/TicketProject.vue
+msgid "User Groups"
+msgstr "Группы пользователей"
+
+#: desk/src/components/ticket-agent/TicketProject.vue
+msgid "{0} seconds"
+msgstr "{0} сек."
+
+#: desk/src/components/ticket-agent/TicketSubjectModal.vue
+msgid "Rename Subject"
+msgstr "Изменить тему"
+
+#: desk/src/components/ticket-agent/TicketSubjectModal.vue
+msgid "The subject changed while you were editing."
+msgstr "Тема изменилась, пока вы её редактировали."
+
+#: desk/src/components/ticket-agent/TicketSubjectModal.vue
+msgid "Use current subject"
+msgstr "Оставить текущую тему"
+
+#: desk/src/components/ticket-agent/analytics/AnalyticsMetricCards.vue
+msgid "Average time the customer took to reply to an agent"
+msgstr "Среднее время ответа клиента на сообщение поддержки"
+
+#: desk/src/components/ticket-agent/analytics/AnalyticsMetricCards.vue
+msgid "Average time to reply after a customer message"
+msgstr "Среднее время ответа поддержки на сообщение клиента"
+
+#: desk/src/components/ticket-agent/analytics/AnalyticsMetricCards.vue
+msgid "Avg. agent response gap"
+msgstr "Среднее время ответа поддержки"
+
+#: desk/src/components/ticket-agent/analytics/AnalyticsMetricCards.vue
+msgid "Avg. customer response gap"
+msgstr "Среднее время ответа клиента"
+
+#: desk/src/components/ticket-agent/analytics/AnalyticsMetricCards.vue
+msgid "Time on hold with the SLA clock paused"
+msgstr "Время ожидания при приостановленном SLA"
+
+#: desk/src/components/ticket-agent/analytics/AnalyticsMetricCards.vue
+msgid "Total hold time"
+msgstr "Общее время ожидания"
+
+#: desk/src/components/ticket-agent/analytics/ConversationSummary.vue
+msgid "1 time"
+msgstr "1 раз"
+
+#: desk/src/components/ticket-agent/analytics/ConversationSummary.vue
+msgid "Agent replies"
+msgstr "Ответы поддержки"
+
+#: desk/src/components/ticket-agent/analytics/ConversationSummary.vue
+msgid "Agents involved"
+msgstr "Участники со стороны поддержки"
+
+#: desk/src/components/ticket-agent/analytics/ConversationSummary.vue
+msgid "Conversation Summary"
+msgstr "Сводка переписки"
+
+#: desk/src/components/ticket-agent/analytics/ConversationSummary.vue
+msgid "Customer messages"
+msgstr "Сообщения клиента"
+
+#: desk/src/components/ticket-agent/analytics/ConversationSummary.vue
+msgid "Internal comments"
+msgstr "Внутренние комментарии"
+
+#: desk/src/components/ticket-agent/analytics/ConversationSummary.vue
+msgid "SLA changed"
+msgstr "SLA изменён"
+
+#: desk/src/components/ticket-agent/analytics/ConversationSummary.vue
+msgid "Team changed"
+msgstr "Команда изменена"
+
+#: desk/src/components/ticket-agent/analytics/ConversationSummary.vue
+msgid "{0} times"
+msgstr "Количество повторов: {0}"
+
+#: desk/src/components/ticket-agent/analytics/TicketAnalyticsTab.vue
+msgid "Failed to load analytics"
+msgstr "Не удалось загрузить аналитику"
+
+#: desk/src/components/ticket-agent/analytics/TicketTimeline.vue
+msgid "Agent reply"
+msgstr "Ответ поддержки"
+
+#: desk/src/components/ticket-agent/analytics/TicketTimeline.vue
+msgid "Customer message"
+msgstr "Сообщение клиента"
+
+#: desk/src/components/ticket-agent/analytics/TicketTimeline.vue
+msgid "First response"
+msgstr "Первый ответ"
+
+#: desk/src/components/ticket-agent/analytics/TicketTimeline.vue
+msgid "First response due"
+msgstr "Срок первого ответа"
+
+#: desk/src/components/ticket-agent/analytics/TicketTimeline.vue
+msgid "First response overdue"
+msgstr "Первый ответ просрочен"
+
+#: desk/src/components/ticket-agent/analytics/TicketTimeline.vue
+msgid "Follow-up"
+msgstr "Повторное обращение"
+
+#: desk/src/components/ticket-agent/analytics/TicketTimeline.vue
+msgid "Longest wait"
+msgstr "Самое долгое ожидание"
+
+#: desk/src/components/ticket-agent/analytics/TicketTimeline.vue
+msgid "Paused {0} so far"
+msgstr "Длительность паузы: {0}"
+
+#: desk/src/components/ticket-agent/analytics/TicketTimeline.vue
+msgid "Resolution due"
+msgstr "Срок решения"
+
+#: desk/src/components/ticket-agent/analytics/TicketTimeline.vue
+msgid "Resolution overdue"
+msgstr "Решение просрочено"
+
+#: desk/src/components/ticket-agent/analytics/TicketTimeline.vue
+msgid "Resolved late"
+msgstr "Решено с опозданием"
+
+#: desk/src/components/ticket-agent/analytics/TicketTimeline.vue
+msgid "Responded late"
+msgstr "Ответ дан с опозданием"
+
+#: desk/src/components/ticket-agent/analytics/TicketTimeline.vue
+msgid "SLA met"
+msgstr "SLA соблюдён"
+
+#: desk/src/components/ticket-agent/analytics/TicketTimeline.vue
+msgid "SLA missed"
+msgstr "SLA нарушен"
+
+#: desk/src/components/ticket-agent/analytics/TicketTimeline.vue
+msgid "SLA missed / longest wait"
+msgstr "Нарушения SLA и самое долгое ожидание"
+
+#: desk/src/components/ticket-agent/analytics/TicketTimeline.vue
+msgid "SLA paused"
+msgstr "SLA на паузе"
+
+#: desk/src/components/ticket-agent/analytics/TicketTimeline.vue
+msgid "Ticket Timeline"
+msgstr "История обращения"
+
+#: desk/src/components/ticket-agent/analytics/TicketTimeline.vue
+msgid "clock resumes when the ticket reopens"
+msgstr "отсчёт возобновится при повторном открытии обращения"
+
+#: desk/src/components/ticket-agent/analytics/TicketTimeline.vue
+msgid "clock stopped"
+msgstr "отсчёт остановлен"
+
+#: desk/src/components/ticket-agent/analytics/TicketTimeline.vue
+msgid "due {0}"
+msgstr "срок {0}"
+
+#: desk/src/components/ticket-agent/analytics/TicketTimeline.vue
+msgid "next day"
+msgstr "на следующий день"
+
+#: desk/src/components/ticket-agent/analytics/TicketTimeline.vue
+msgid "pending"
+msgstr "в ожидании"
+
+#: desk/src/components/ticket-agent/analytics/TicketTimeline.vue
+msgid "since {0}"
+msgstr "с {0}"
+
+#: desk/src/components/ticket-agent/analytics/TicketTimeline.vue
+msgid "{0} days"
+msgstr "{0} дн."
+
+#: desk/src/components/ticket-agent/analytics/TicketTimeline.vue
+msgid "{0} replied"
+msgstr "Ответ от {0}"
+
+#: desk/src/components/ticket-agent/analytics/TicketTimeline.vue
+msgid "{0} wait"
+msgstr "Ожидание: {0}"
+
+#: desk/src/components/ticket-agent/analytics/TicketTimeline.vue
+msgid "{0} · longest wait"
+msgstr "{0} · самое долгое ожидание"
+
+#: desk/src/components/ticket-agent/timeline/PinnedCommentsBar.vue
+msgid "Go to pinned comment {0}"
+msgstr "Перейти к закреплённому комментарию {0}"
+
+#: desk/src/components/ticket-agent/timeline/TicketTimeline.vue
+msgid "Copy link"
+msgstr "Скопировать ссылку"
+
+#: desk/src/components/ticket-agent/timeline/TicketTimeline.vue
+msgid "No {0} yet"
+msgstr "Пока нет: {0}"
+
+#: desk/src/components/ticket-agent/timeline/TicketTimeline.vue
+msgid "Split Ticket"
+msgstr "Разделить обращение"
+
+#: desk/src/components/ticket-agent/timeline/TimelineCommentRow.vue
+msgid "Comment deleted"
+msgstr "Комментарий удалён"
+
+#: desk/src/components/ticket-agent/timeline/TimelineCommentRow.vue
+msgid "Could not delete the comment"
+msgstr "Не удалось удалить комментарий"
+
+#: desk/src/components/ticket-agent/timeline/TimelineCommentRow.vue
+msgid "Could not pin the comment"
+msgstr "Не удалось закрепить комментарий"
+
+#: desk/src/components/ticket-agent/timeline/TimelineCommentRow.vue
+msgid "Deleting comment"
+msgstr "Удаление комментария"
+
+#: desk/src/components/ticket-agent/timeline/TimelineCommentRow.vue
+msgid "Pin"
+msgstr "Закрепить"
+
+#: desk/src/components/ticket-agent/timeline/TimelineCommentRow.vue
+msgid "{0} pinned already. Unpin one to pin this."
+msgstr "Уже закреплено: {0}. Открепите одну запись, чтобы закрепить эту."
+
+#: desk/src/components/ticket/SetContactPhoneModal.vue
+msgid "{0} does not have a phone number, set one to call them."
+msgstr "У контакта {0} нет номера телефона. Добавьте номер, чтобы позвонить."
+
+#: desk/src/components/ticket/TicketCustomerSidebar.vue
+msgid "Ticket details"
+msgstr "Сведения об обращении"
+
+#: desk/src/components/ticket/TicketMergeModal.vue
+msgid "#{0} will be closed, and the customer will get an email saying so. You can't undo this."
+msgstr "Обращение №{0} закроется, и клиент получит уведомление. Отменить это нельзя."
+
+#: desk/src/components/ticket/TicketMergeModal.vue
+msgid "Could not confirm the merge. Reloading the ticket."
+msgstr "Не удалось подтвердить объединение. Обновляем обращение."
+
+#: desk/src/components/ticket/TicketMergeModal.vue
+msgid "Everything in #{0} (messages, comments and files) will move into #{1}."
+msgstr "Всё содержимое обращения №{0} (сообщения, комментарии и файлы) будет перенесено в обращение №{1}."
+
+#: desk/src/components/ticket/TicketMergeModal.vue
+msgid "Merge into #{0}"
+msgstr "Объединить с обращением №{0}"
+
+#: desk/src/components/ticket/TicketMergeModal.vue
+msgid "Merge with another ticket"
+msgstr "Объединить с другим обращением"
+
+#: desk/src/components/ticket/TicketMergeModal.vue
+msgid "Move into ticket"
+msgstr "Перенести в обращение"
+
+#: desk/src/components/ticket/TicketMergeModal.vue
+msgid "Pick a ticket"
+msgstr "Выберите обращение"
+
+#: desk/src/components/ticket/TicketMergeModal.vue
+msgid "Pick a ticket below. Everything in #{0} will move into it."
+msgstr "Выберите обращение ниже. В него будет перенесено всё содержимое обращения №{0}."
+
+#: desk/src/components/ticket/TicketMergeModal.vue
+msgid "Source and target tickets which are to be merged cannot be the same."
+msgstr "Нельзя объединить обращение с самим собой."
+
+#: desk/src/components/ticket/TicketMergeModal.vue
+msgid "Ticket must be Open or Paused."
+msgstr "Действие доступно для открытых обращений или обращений на паузе."
+
+#: desk/src/components/ticket/TicketMergeModal.vue
+msgid "Ticket must not already be merged."
+msgstr "Обращение уже объединено с другим."
+
+#: desk/src/components/ticket/TicketSplitModal.vue
+msgid "Add a subject for the new ticket"
+msgstr "Введите тему нового обращения"
+
+#: desk/src/components/ticket/TicketSplitModal.vue
+msgid "New Ticket Subject"
+msgstr "Тема нового обращения"
+
+#: desk/src/components/ticket/TicketSplitModal.vue
+msgid "Split into new ticket"
+msgstr "Выделить в новое обращение"
+
+#: desk/src/components/ticket/TicketSplitModal.vue
+msgid "Split ticket"
+msgstr "Разделить обращение"
+
+#: desk/src/components/view-controls/Filter.vue
+msgid "%John%"
+msgstr "%Иван%"
+
+#: desk/src/components/view-controls/Filter.vue
+msgid "01/01/2022 to 01/31/2022"
+msgstr "с 01.01.2022 по 31.01.2022"
+
+#: desk/src/components/view-controls/Filter.vue
+msgid "Empty - Choose a field to filter by"
+msgstr "Пусто. Выберите поле для фильтрации"
+
+#: desk/src/components/view-controls/Filter.vue
+msgid "John, Jane, Doe"
+msgstr "Иван, Анна, Иванов"
+
+#: desk/src/components/view-controls/Filter.vue
+msgid "Select a Value"
+msgstr "Выберите значение"
+
+#: desk/src/components/view-controls/Filter.vue
+msgid "Select an Option"
+msgstr "Выберите вариант"
+
+#: desk/src/composables/contact.ts
+msgid "At least one email address is required"
+msgstr "Укажите хотя бы один адрес электронной почты"
+
+#: desk/src/composables/contact.ts
+msgid "At least one email address must be marked as primary"
+msgstr "Отметьте хотя бы один адрес как основной"
+
+#: desk/src/composables/contact.ts
+msgid "Contact created"
+msgstr "Контакт создан"
+
+#: desk/src/composables/contact.ts
+msgid "Contact created and invited"
+msgstr "Контакт создан, приглашение отправлено"
+
+#: desk/src/composables/contact.ts
+msgid "Contact has no email address to invite"
+msgstr "У контакта нет адреса электронной почты для приглашения"
+
+#: desk/src/composables/contact.ts
+msgid "Contact updated"
+msgstr "Контакт обновлён"
+
+#: desk/src/composables/contact.ts
+msgid "Email address is required"
+msgstr "Укажите адрес электронной почты"
+
+#: desk/src/composables/contact.ts
+msgid "First name is required"
+msgstr "Укажите имя"
+
+#: desk/src/composables/contact.ts
+msgid "Invalid email address: {0}"
+msgstr "Некорректный адрес электронной почты: {0}"
+
+#: desk/src/composables/contact.ts
+msgid "Invitation email resent successfully"
+msgstr "Приглашение отправлено повторно"
+
+#: desk/src/composables/contact.ts
+msgid "Invitation sent"
+msgstr "Приглашение отправлено"
+
+#: desk/src/composables/contact.ts
+msgid "No system user is linked with this contact"
+msgstr "С этим контактом не связан системный пользователь"
+
+#: desk/src/composables/contact.ts
+msgid "Phone Numbers"
+msgstr "Телефоны"
+
+#: desk/src/composables/contact.ts
+msgid "Reset password email sent successfully"
+msgstr "Письмо для сброса пароля отправлено"
+
+#: desk/src/composables/contact.ts
+msgid "Upload profile picture"
+msgstr "Загрузить фото профиля"
+
+#: desk/src/composables/useSLA.ts
+msgid "Due in {0}"
+msgstr "Осталось {0}"
+
+#: desk/src/composables/useSLA.ts
+msgid "Failed by {0}"
+msgstr "Просрочено на {0}"
+
+#: desk/src/composables/useSLA.ts
+msgid "Overdue by {0}"
+msgstr "Просрочено на {0}"
+
+#: desk/src/composables/useView.ts
+msgid "updated"
+msgstr "обновлено"
+
+#: desk/src/pages/SearchAgent.vue
+msgid "{0} filter(s) applied"
+msgstr "Применено фильтров: {0}"
+
+#: desk/src/pages/contact/Contact.vue
+msgid "Last seen {0}"
+msgstr "Последнее посещение: {0}"
+
+#: desk/src/pages/customer/Customer.vue
+msgid "Delete Customer"
+msgstr "Удалить клиента"
+
+#: desk/src/pages/dashboard/Dashboard.vue
+msgid "No agents in this team"
+msgstr "В этой команде нет сотрудников поддержки"
+
+#: desk/src/pages/home/Home.vue
+msgid "Avg. Time Metrics"
+msgstr "Средние показатели времени"
+
+#: desk/src/pages/home/Home.vue
+msgid "My Recent Activity"
+msgstr "Мои недавние действия"
+
+#: desk/src/pages/home/components/PendingTickets.vue
+msgid "tickets"
+msgstr "обращения"
+
+#: desk/src/pages/home/components/RecentActivity.vue
+msgid "Commented"
+msgstr "Оставлен комментарий"
+
+#: desk/src/pages/home/components/RecentActivity.vue
+msgid "No recent activity"
+msgstr "Недавних действий нет"
+
+#: desk/src/pages/home/components/RecentActivity.vue
+msgid "Tickets you act on will show up here"
+msgstr "Здесь появятся обращения, с которыми вы работали"
+
+#: desk/src/pages/home/components/RecentActivity.vue
+msgid "Viewed"
+msgstr "Просмотрено"
+
+#: desk/src/pages/knowledge-base/Article.vue
+msgid "Article published successfully."
+msgstr "Статья опубликована."
+
+#: desk/src/pages/knowledge-base/Article.vue
+msgid "Article unpublished successfully."
+msgstr "Публикация статьи отменена."
+
+#: desk/src/pages/knowledge-base/Article.vue
+msgid "Could not load the article."
+msgstr "Не удалось загрузить статью."
+
+#: desk/src/pages/knowledge-base/Article.vue
+msgid "Updated on {0}"
+msgstr "Обновлено {0}"
+
+#: desk/src/pages/knowledge-base/Article.vue
+msgid "{0} views"
+msgstr "Просмотров — {0}"
+
+#: desk/src/pages/knowledge-base/KnowledgeBaseAgent.vue
+msgid "No articles found"
+msgstr "Статьи не найдены"
+
+#: desk/src/pages/knowledge-base/KnowledgeBaseCustomer.vue
+msgid "Ask a question..."
+msgstr "Задайте вопрос…"
+
+#: desk/src/pages/ticket/MobileTicketAgent.vue
+msgid "Mail"
+msgstr "Почта"
+
+#: desk/src/pages/ticket/TicketCustomer.vue
+msgid "Changes to the description appear as a new message."
+msgstr "Изменения описания появятся в виде нового сообщения."
+
+#: desk/src/pages/ticket/TicketCustomer.vue
+msgid "Could not load the ticket."
+msgstr "Не удалось загрузить обращение."
+
+#: desk/src/pages/ticket/TicketCustomer.vue
+msgid "Ticket updated succesfully."
+msgstr "Обращение обновлено."
+
+#: desk/src/pages/ticket/TicketNew.vue
+msgid "Unable to load form"
+msgstr "Не удалось загрузить форму"
+
+#: desk/src/pages/ticket/Tickets.vue
+msgid "Subject or ticket number"
+msgstr "Тема или номер обращения"
+
+#: desk/src/stores/agentStatus.ts
+msgid "Could not update status."
+msgstr "Не удалось обновить статус."
+
+#: desk/src/stores/agentStatus.ts
+msgid "Status updated successfully."
+msgstr "Статус обновлён."
+
+#: desk/src/stores/agentStatus.ts
+msgid "Your status was changed to {0}."
+msgstr "Ваш статус изменился на «{0}»."
+
+#: desk/src/stores/sla.ts
+msgid "At least one priority is required."
+msgstr "Укажите хотя бы один приоритет."
+
+#: desk/src/stores/sla.ts
+msgid "Break end must be after break start."
+msgstr "Перерыв должен заканчиваться после его начала."
+
+#: desk/src/stores/sla.ts
+msgid "Break must be within working hours."
+msgstr "Перерыв должен быть в пределах рабочего времени."
+
+#: desk/src/stores/sla.ts
+msgid "SLA policy name is required."
+msgstr "Укажите название правила SLA."
+
+#: desk/src/stores/sla.ts
+msgid "Set both break start and break end, or neither."
+msgstr "Укажите и начало, и конец перерыва или оставьте оба поля пустыми."
+
+#: desk/src/stores/statusExpiry.ts
+msgid "This week"
+msgstr "На этой неделе"
+
+#: desk/src/stores/statusExpiry.ts
+msgid "at {0}"
+msgstr "в {0}"
+
+#: desk/src/stores/statusExpiry.ts
+msgid "on {0} at {1}"
+msgstr "{0} в {1}"
+
+#: desk/src/stores/statusExpiry.ts
+msgid "tomorrow at {0}"
+msgstr "завтра в {0}"
+
+#: desk/src/utils.ts
+msgid "Confirm Delete"
+msgstr "Подтвердите удаление"
+
+#: desk/src/utils.ts
+msgid "Link copied."
+msgstr "Ссылка скопирована."
+
+#: helpdesk/api/auth.py
+msgid "Choose a valid language."
+msgstr "Выберите язык из списка."
+
+#: helpdesk/api/auth.py
+msgid "Choose a valid time zone."
+msgstr "Выберите часовой пояс из списка."
+
+#: helpdesk/api/banners.py
+msgid "Unknown banner {0}"
+msgstr "Неизвестное уведомление {0}"
+
+#: helpdesk/api/comment.py
+msgid "Invalid emoji. Only preset emojis are allowed: {0}"
+msgstr "Выберите эмодзи из списка: {0}"
+
+#: helpdesk/api/comment.py
+msgid "Reactions are only supported on ticket comments"
+msgstr "Реакции доступны только для комментариев к обращениям"
+
+#: helpdesk/api/dashboard.py
+msgid "vs prev. day"
+msgstr "к предыдущему дню"
+
+#: helpdesk/api/dashboard.py
+msgid "vs prev. {0} days"
+msgstr "к предыдущим {0} дням"
+
+#: helpdesk/api/dashboard.py
+msgid "vs yesterday"
+msgstr "ко вчерашнему дню"
+
+#: helpdesk/api/dashboard_tags.py
+msgid "Daily volume of the top {0} tags"
+msgstr "Количество обращений в день по {0} самым частым тегам"
+
+#: helpdesk/api/dashboard_tags.py
+msgid "Most used tags in this period"
+msgstr "Самые используемые теги за этот период"
+
+#: helpdesk/api/dashboard_tags.py
+msgid "Tag Trend"
+msgstr "Динамика тегов"
+
+#: helpdesk/api/dashboard_tags.py
+msgid "Top Tags"
+msgstr "Самые частые теги"
+
+#: helpdesk/api/doc.py
+msgid "Assigned on"
+msgstr "Дата назначения"
+
+#: helpdesk/api/doc.py
+msgid "Assigned to"
+msgstr "Исполнитель"
+
+#: helpdesk/api/search.py
+msgid "Search index not available. Build it by running helpdesk.search_sqlite.build_index."
+msgstr "Поисковый индекс отсутствует. Создайте его командой helpdesk.search_sqlite.build_index."
+
+#: helpdesk/api/search.py
+msgid "Search is temporarily unavailable. Please try again later."
+msgstr "Поиск временно недоступен. Повторите попытку позже."
+
+#: helpdesk/api/tags.py
+msgid "Tag label is required"
+msgstr "Укажите название тега"
+
+#: helpdesk/api/ticket_analytics.py
+msgid "Ticket {0} not found."
+msgstr "Обращение {0} не найдено."
+
+#: helpdesk/issue_migration/deadlines.py
+msgid "Automatically closed after {0} days in Replied."
+msgstr "Обращение автоматически закрыто после {0} дн. в статусе «Отвечено»."
+
+#: helpdesk/issue_migration/estimates.py
+msgid "Approval requires positive hours"
+msgstr "Для согласования укажите число часов больше нуля."
+
+#: helpdesk/issue_migration/estimates.py
+msgid "Approved estimates are locked"
+msgstr "Согласованные оценки заблокированы для изменений."
+
+#: helpdesk/issue_migration/estimates.py
+msgid "Cannot remove a graded estimate"
+msgstr "Нельзя удалить оценку с выставленным баллом."
+
+#: helpdesk/issue_migration/estimates.py
+msgid "Check the planning dates before approval"
+msgstr "Перед согласованием проверьте даты планирования."
+
+#: helpdesk/issue_migration/estimates.py
+msgid "Invalid estimate fields"
+msgstr "Проверьте поля оценки."
+
+#: helpdesk/issue_migration/estimates.py
+msgid "Invalid estimate values"
+msgstr "Проверьте значения оценки."
+
+#: helpdesk/issue_migration/estimates.py
+msgid "Invalid grade"
+msgstr "Проверьте значение балла."
+
+#: helpdesk/issue_migration/estimates.py
+msgid "No working hours were allocated"
+msgstr "Рабочие часы не распределены."
+
+#: helpdesk/issue_migration/estimates.py
+msgid "Reload the ticket before changing estimates"
+msgstr "Обновите карточку обращения перед изменением оценок."
+
+#: helpdesk/issue_migration/estimates.py
+msgid "Select a role from the project team"
+msgstr "Выберите роль из команды проекта."
+
+#: helpdesk/issue_migration/estimates.py
+msgid "Select a unique project task before approval"
+msgstr "Перед согласованием выберите одну задачу проекта."
+
+#: helpdesk/issue_migration/estimates.py
+msgid "The Issue work effort rule is unavailable"
+msgstr "Правило расчёта трудозатрат для обращения недоступно."
+
+#: helpdesk/issue_migration/estimates.py
+msgid "This task and role already have a plan. Reconcile it before approval."
+msgstr "Для этой задачи и роли уже есть план. Сверьте его перед согласованием."
+
+#: helpdesk/issue_migration/estimates.py
+msgid "Unknown estimate status or category"
+msgstr "Проверьте статус или категорию оценки."
+
+#: helpdesk/issue_migration/issue_details.py
+msgid "Invalid row"
+msgstr "Проверьте строку."
+
+#: helpdesk/issue_migration/issue_details.py
+msgid "Invalid row fields"
+msgstr "Проверьте поля строки."
+
+#: helpdesk/issue_migration/issue_details.py
+msgid "Reload the ticket before changing its details"
+msgstr "Обновите карточку обращения перед изменением сведений."
+
+#: helpdesk/issue_migration/lifecycle.py
+msgid "A transferred ticket must retain its original reference."
+msgstr "У перенесённого обращения должна сохраниться связь с исходной записью."
+
+#: helpdesk/issue_migration/lifecycle.py
+msgid "Complete the linked tasks before closing this ticket."
+msgstr "Завершите связанные задачи перед закрытием обращения."
+
+#: helpdesk/issue_migration/lifecycle.py
+msgid "Issue writing is suspended during the Helpdesk transition."
+msgstr "Создание и изменение обращений ERPNext приостановлено на время перехода на Helpdesk."
+
+#: helpdesk/issue_migration/lifecycle.py
+msgid "Missing ticket revision"
+msgstr "Не удалось определить версию обращения. Обновите карточку."
+
+#: helpdesk/issue_migration/lifecycle.py
+msgid "Open the Helpdesk portal to submit your request."
+msgstr "Откройте портал Helpdesk, чтобы отправить обращение."
+
+#: helpdesk/issue_migration/lifecycle.py
+msgid "Open the corresponding Helpdesk ticket to change this request."
+msgstr "Откройте связанный тикет Helpdesk, чтобы изменить обращение."
+
+#: helpdesk/issue_migration/lifecycle.py
+msgid "The project is inactive."
+msgstr "Проект неактивен."
+
+#: helpdesk/issue_migration/lifecycle.py
+msgid "This ticket is pending migration checks."
+msgstr "Обращение ожидает проверки переноса."
+
+#: helpdesk/issue_migration/portal.py
+msgid "Cannot verify the original portal request."
+msgstr "Не удалось проверить исходное обращение из портала."
+
+#: helpdesk/issue_migration/portal.py
+msgid "Helpdesk did not preserve the portal request fields."
+msgstr "Не удалось сохранить поля обращения из портала."
+
+#: helpdesk/issue_migration/portal.py
+msgid "Internal requests require Open status"
+msgstr "Новое внутреннее обращение должно иметь статус «Открыто»."
+
+#: helpdesk/issue_migration/portal.py
+msgid "Link the Helpdesk customer to ERPNext before accepting this request."
+msgstr "Свяжите клиента Helpdesk с клиентом ERPNext перед приёмом этого обращения."
+
+#: helpdesk/issue_migration/portal.py
+msgid "This form contains a default outside the approved Issue mapping."
+msgstr "В форме задано значение, которого нет в утверждённом списке для переноса."
+
+#: helpdesk/issue_migration/portal.py
+msgid "This request identifier has already been used."
+msgstr "Этот идентификатор обращения уже использован."
+
+#: helpdesk/issue_migration/portal.py
+msgid "Unsupported Issue status filter."
+msgstr "Фильтр использует неподдерживаемый статус обращения."
+
+#: helpdesk/issue_migration/portal_edit.py
+msgid "Additional attachments"
+msgstr "Дополнительные вложения"
+
+#: helpdesk/issue_migration/portal_edit.py
+msgid "Missing or altered portal attachment"
+msgstr "Вложение отсутствует или изменилось."
+
+#: helpdesk/issue_migration/portal_edit.py
+msgid "Missing or altered portal revision"
+msgstr "Форма обращения изменилась. Обновите её и повторите действие."
+
+#: helpdesk/issue_migration/portal_edit.py
+msgid "Missing portal attachment"
+msgstr "Вложение обращения отсутствует."
+
+#: helpdesk/issue_migration/portal_edit.py
+msgid "Missing portal revision"
+msgstr "Не удалось определить версию обращения. Обновите форму."
+
+#: helpdesk/issue_migration/portal_edit.py
+msgid "The ticket has changed. Reload it before editing."
+msgstr "Карточка обращения изменилась. Обновите её перед редактированием."
+
+#: helpdesk/issue_migration/portal_edit.py
+msgid "Updated description"
+msgstr "Обновлённое описание"
+
+#: helpdesk/issue_migration/project.py
+msgid "Expected a checkbox value"
+msgstr "Проверьте значение флажка."
+
+#: helpdesk/issue_migration/project.py
+msgid "Invalid expected resolution date"
+msgstr "Проверьте плановый срок решения."
+
+#: helpdesk/issue_migration/project.py
+msgid "Reload the ticket before changing the expected date"
+msgstr "Обновите карточку обращения перед изменением планового срока."
+
+#: helpdesk/issue_migration/project.py
+msgid "Reload the ticket before changing the project fields"
+msgstr "Обновите карточку обращения перед изменением полей проекта."
+
+#: helpdesk/issue_migration/project.py
+msgid "Unexpected Issue to Task mapping"
+msgstr "Не удалось сопоставить обращение с задачей."
+
+#: helpdesk/issue_migration/project.py
+msgid "Unknown or unavailable story point"
+msgstr "Выберите доступное значение баллов сложности."
+
+#: helpdesk/issue_migration/split.py
+msgid "Keep the first email in the original ticket"
+msgstr "Оставьте первое письмо в исходном обращении."
+
+#: helpdesk/issue_migration/split.py
+msgid "Missing linked communication"
+msgstr "Связанное сообщение отсутствует."
+
+#: helpdesk/issue_migration/split.py
+msgid "Select a split point that keeps the comment thread together"
+msgstr "Выберите сообщение, с которого начинается отдельная ветка переписки."
+
+#: helpdesk/issue_migration/split.py
+msgid "Splitting is suspended during the handover"
+msgstr "Разделение обращений приостановлено на время перехода."
+
+#: helpdesk/issue_migration/split.py
+msgid "The split ticket needs a shipped priority and type"
+msgstr "Для разделения выберите тип и приоритет из стандартных значений."
+
+#: helpdesk/issue_migration/split.py
+msgid "This message already starts a split ticket"
+msgstr "С этого сообщения уже начинается отдельное обращение."
+
+#: helpdesk/issue_migration/virtual_task.py
+msgid "A transferred request cannot be moved from its project."
+msgstr "Нельзя переместить связанное обращение в другой проект."
+
+#: helpdesk/issue_migration/virtual_task.py
+msgid "A virtual task cannot become an ordinary Task."
+msgstr "Нельзя превратить виртуальную задачу в обычную."
+
+#: helpdesk/issue_migration/virtual_task.py
+msgid "Create virtual tasks from the ticket."
+msgstr "Создавайте виртуальные задачи из тикета."
+
+#: helpdesk/issue_migration/virtual_task.py
+msgid "Unknown virtual task status."
+msgstr "Неизвестный статус виртуальной задачи."
+
+#: helpdesk/issue_migration/virtual_task.py
+msgid "Unsupported ticket priority."
+msgstr "Этот приоритет обращения не поддерживается."
+
+#: helpdesk/issue_migration/virtual_task.py
+msgid "Virtual tasks need a shipped ticket type, priority and status."
+msgstr "Для виртуальной задачи выберите тип, приоритет и статус из стандартного набора."
+
+#: desk/src/components/Settings/General/components/TicketSettings.vue:177
+msgid "e.g. 30"
+msgstr "Например, 30"

@@ -296,7 +296,7 @@ import {
   Dropdown,
   TabButtons,
 } from "frappe-ui";
-import { ECharts } from "frappe-ui/experimental";
+import ECharts from "@/components/HelpdeskChart.vue";
 import { dataTheme } from "@/utils";
 import LucideStar from "~icons/lucide/star";
 import { useRouter } from "vue-router";

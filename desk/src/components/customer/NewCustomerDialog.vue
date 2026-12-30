@@ -33,7 +33,7 @@
             />
             <Link
               :label="__('Country')"
-              placeholder="India"
+              :placeholder="__('India')"
               doctype="Country"
               v-model="state.country"
             >
@@ -65,13 +65,13 @@
             <FormControl
               type="text"
               :label="__('First Name')"
-              placeholder="John"
+              :placeholder="__('John')"
               v-model="primaryContact.firstName"
             />
             <FormControl
               type="text"
               :label="__('Last Name')"
-              placeholder="Doe"
+              :placeholder="__('Doe')"
               v-model="primaryContact.lastName"
             />
           </div>

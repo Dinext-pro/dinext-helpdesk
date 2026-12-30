@@ -105,6 +105,7 @@ import { formatDate } from "@vueuse/core";
 import { timeAgo } from "@/utils";
 import { statusColorMap, statusLabelMap, statusTextColorMap } from "./utils";
 import { useAuthStore } from "@/stores/auth";
+import { __ } from "@/translation";
 
 const show = defineModel();
 const callLog = ref(null);
@@ -219,22 +220,22 @@ function getCallLogDetail(row, log, columns = []) {
     };
   } else if (row === "caller") {
     return {
-      label: log._caller?.label,
+      label: log._caller?.label || __("Unknown"),
       image: log._caller?.image,
     };
   } else if (row === "receiver") {
     return {
-      label: log._receiver?.label,
+      label: log._receiver?.label || __("Unknown"),
       image: log._receiver?.image,
     };
   } else if (row === "type") {
     return {
-      label: log.type,
+      label: __(log.type || "Unknown"),
       icon: incoming ? "lucide-phone-incoming" : "lucide-phone-outgoing",
     };
   } else if (row === "status") {
     return {
-      label: statusLabelMap[log.status],
+      label: __(statusLabelMap[log.status] || log.status || "Unknown"),
       color: statusColorMap[log.status],
     };
   } else if (["modified", "creation"].includes(row)) {

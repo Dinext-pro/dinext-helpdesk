@@ -5,6 +5,7 @@ import {
   HandleExcelPaste,
   PreserveWhitespace,
 } from "@/tiptap-extensions";
+import { __ } from "@/translation";
 import {
   AlignCenter,
   AlignLeft,
@@ -27,12 +28,12 @@ import {
   RichTextKit,
   Separator,
   Strike,
-  commentToolbar,
+  commentToolbar as baseCommentToolbar,
   type CommandMenuItem,
   type MentionSuggestionItem,
   type MenuItem,
 } from "frappe-ui/editor";
-import type { MaybeRefOrGetter } from "vue";
+import { computed, type MaybeRefOrGetter } from "vue";
 
 /**
  * Build the extension list for a Helpdesk rich-text editor.
@@ -79,8 +80,25 @@ export const InsertCodeBlock: CommandMenuItem = {
   action: (editor) => editor.chain().focus().toggleCodeBlock().run(),
 };
 
+function translateCommand(item: CommandMenuItem): CommandMenuItem {
+  return {
+    ...item,
+    label: __(item.label),
+    getLabel: (editor) => __(item.getLabel?.(editor) ?? item.label),
+  };
+}
+
+function localizedToolbar(items: MenuItem[]) {
+  return computed(() => items.map((item) => {
+    if ("items" in item) {
+      return { ...item, label: __(item.label), items: item.items.map(translateCommand) };
+    }
+    return "label" in item ? translateCommand(item) : item;
+  }));
+}
+
 /** Full toolbar mirroring the v0 `textEditorMenuButtons`. */
-export const fullToolbar: MenuItem[] = [
+export const fullToolbar = localizedToolbar([
   HeadingGroup,
   Separator,
   Bold,
@@ -106,13 +124,13 @@ export const fullToolbar: MenuItem[] = [
   HorizontalRule,
   Separator,
   ClearFormatting,
-];
+]);
 
 /**
  * Curated toolbar for the new-ticket / base editor (ports the v0 `fixedMenu`).
  * Kept compact so the toolbar + Discard/Submit fit on one row.
  */
-export const ticketToolbar: MenuItem[] = [
+export const ticketToolbar = localizedToolbar([
   Paragraph,
   HeadingGroup,
   Separator,
@@ -128,7 +146,7 @@ export const ticketToolbar: MenuItem[] = [
   Blockquote,
   InlineCode,
   ClearFormatting,
-];
+]);
 
 /** Compact bubble/inline toolbar for comment display + inline editing. */
-export { commentToolbar };
+export const commentToolbar = localizedToolbar(baseCommentToolbar);

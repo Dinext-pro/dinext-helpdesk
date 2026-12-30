@@ -57,6 +57,7 @@ def get_user():
     )
     user_team = get_agents_team()
     user_team_names = [team["team_name"] for team in user_team]
+    has_call_logs = "telephony" in frappe.get_installed_apps()
 
     return {
         "has_desk_access": has_desk_access,
@@ -65,6 +66,8 @@ def get_user():
         "has_agent_record": has_agent_record,
         "user_id": user_id,
         "is_manager": is_manager,
+        "can_read_call_logs": has_call_logs and frappe.has_permission("TP Call Log", "read"),
+        "can_create_call_log": has_call_logs and frappe.has_permission("TP Call Log", "create"),
         "user_image": user_image,
         "user_first_name": user_first_name,
         "user_name": user_name,
@@ -83,6 +86,32 @@ def get_user():
             else None
         ),
     }
+
+
+@frappe.whitelist(methods=["POST"])
+def set_user_preferences(language: str | None = None, time_zone: str | None = None):
+    """Save the current user's locale preferences without granting User write access."""
+    from frappe.core.doctype.user.user import get_timezones
+
+    user = frappe.session.user
+    if user == "Guest":
+        raise frappe.PermissionError
+
+    preferences = {}
+    if language is not None:
+        if not frappe.db.exists("Language", language):
+            frappe.throw(frappe._("Choose a valid language."))
+        preferences["language"] = language
+    if time_zone is not None:
+        if time_zone not in get_timezones()["timezones"]:
+            frappe.throw(frappe._("Choose a valid time zone."))
+        preferences["time_zone"] = time_zone
+
+    if preferences:
+        frappe.db.set_value("User", user, preferences)
+        if time_zone is not None:
+            frappe.defaults.set_default("time_zone", time_zone, user)
+        frappe.clear_cache(user=user)
 
 
 @frappe.whitelist()

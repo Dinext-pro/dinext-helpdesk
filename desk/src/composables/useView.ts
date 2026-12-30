@@ -28,6 +28,7 @@ const debouncedSetValue = useDebounceFn(
 
 export const views = createListResource({
   doctype: "HD View",
+  url: "helpdesk.api.doc.get_saved_views",
   fields: ["*"],
   transform: (data: any) => {
     data.forEach((view: View) => {
@@ -43,6 +44,11 @@ export const currentView = ref({
   label: "List",
   icon: LucideAlignJustify,
 });
+
+export function displayViewLabel(view: Pick<View, "label" | "is_standard">) {
+  const label = view.label || "";
+  return view.is_standard ? __(label) : label;
+}
 
 export function useView(dt: string = null) {
   const auth = useAuthStore();

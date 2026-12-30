@@ -33,6 +33,8 @@ export const useAuthStore = defineStore("auth", () => {
   const isManager: ComputedRef<boolean> = computed(
     () => user__.value.is_manager
   );
+  const canReadCallLogs = computed(() => Boolean(user__.value.can_read_call_logs));
+  const canCreateCallLog = computed(() => Boolean(user__.value.can_create_call_log));
 
   const userId: ComputedRef<string> = computed(() => user__.value.user_id);
   const userImage: ComputedRef<string> = computed(
@@ -91,6 +93,8 @@ export const useAuthStore = defineStore("auth", () => {
     isAgent,
     hasAgentRecord,
     isManager,
+    canReadCallLogs,
+    canCreateCallLog,
     isLoggedIn,
     reloadUser,
     userFirstName,

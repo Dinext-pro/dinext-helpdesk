@@ -5,12 +5,18 @@
         <Breadcrumbs :items="breadcrumbs" class="-ms-0.5" />
       </template>
       <template #right-header>
+        <Button
+          v-if="ticket.data.portal_edit && !revision && !ticket.loading"
+          data-testid="issue-edit"
+          :label="__('Edit')"
+          @click="beginRevision"
+        />
         <CustomActions
           v-if="ticket.data._customActions"
           :actions="ticket.data._customActions"
         />
         <Button
-          v-if="ticket.data.status !== 'Closed'"
+          v-if="ticket.data.can_close && !ticket.data.internal_service?.status_locked"
           :label="__('Close')"
           theme="gray"
           variant="solid"
@@ -22,7 +28,44 @@
         </Button>
       </template>
     </LayoutHeader>
-    <div class="flex overflow-hidden h-full w-full">
+    <section v-if="ticket.data.internal_service" data-testid="internal-service" class="border-b px-5 py-3">
+      <strong>{{ ticket.data.internal_service.service }}</strong>
+      <p>{{ ticket.data.internal_service.employee_name }}</p>
+      <p>{{ ticket.data.internal_service.department }}</p>
+    </section>
+    <section v-if="revision" data-testid="issue-revision" class="space-y-3 overflow-auto p-5">
+      <label v-if="'subject' in revision" class="block">
+        {{ __("Subject") }}
+        <input v-model="revision.subject" maxlength="140" class="w-full rounded border p-2" />
+      </label>
+      <label v-if="'priority' in revision" class="block">
+        {{ __("Priority") }}
+        <select v-model="revision.priority" class="rounded border p-2">
+          <option v-for="value in revision.priorities" :key="value">{{ value }}</option>
+        </select>
+      </label>
+      <template v-if="'description' in revision">
+        <p class="text-sm">{{ __("Changes to the description appear as a new message.") }}</p>
+        <TicketTextEditor
+          v-if="revision.attach"
+          v-model:content="revision.description"
+          v-model:attachments="revisionFiles"
+          :expand="true"
+          :placeholder="__('Description')"
+          :uploadFunction="(file: any, options: any) => track(uploadFunction(file, null, null, true, options))"
+        />
+        <textarea v-else v-model="revision.description" class="w-full" />
+      </template>
+      <p v-if="saveRevision.error" class="text-sm text-ink-red-4" role="alert">
+        {{ saveRevision.error.messages?.[0] || __("Could not save changes.") }}
+      </p>
+      <div class="flex justify-end gap-2">
+        <Button :disabled="saveRevision.loading || isUploading" @click="cancelRevision">{{ __("Cancel") }}</Button>
+        <Button data-testid="issue-save" variant="solid" :loading="saveRevision.loading"
+          :disabled="isUploading" @click="submitRevision">{{ __("Save") }}</Button>
+      </div>
+    </section>
+    <div v-show="!revision" class="flex overflow-hidden h-full w-full">
       <!-- Main Ticket Comm -->
       <section class="flex flex-col flex-1 w-full md:max-w-[calc(100%-382px)]">
         <div
@@ -48,7 +91,14 @@
           class="flex-1 overflow-hidden [&_[role='tablist']]:px-3 [&_[role='tablist']]:py-1.5 [&_[role='tabpanel'][data-state='active']]:flex-1 [&_[role='tabpanel'][data-state='active']]:flex [&_[role='tabpanel'][data-state='active']]:flex-col [&_[role='tabpanel'][data-state='active']]:overflow-auto [&_[role='tabpanel'][data-state='active']]:min-h-0"
         >
           <template #tab-panel="{ tab }">
-            <TicketCustomerTemplateFields v-if="tab.value === 'details'" />
+            <template v-if="tab.value === 'details'">
+              <TicketCustomerTemplateFields />
+              <TicketFeedbackSummary
+                v-if="ticket.data.feedback_rating"
+                :ticket="ticket.data"
+                class="pt-3"
+              />
+            </template>
             <TicketConversation v-else :show-header="false" class="grow" />
           </template>
         </Tabs>
@@ -109,11 +159,12 @@
 <script setup lang="ts">
 import { LayoutHeader } from "@/components";
 import TicketCustomerSidebar from "@/components/ticket/TicketCustomerSidebar.vue";
+import TicketFeedbackSummary from "@/components/ticket/TicketFeedback.vue";
 import {
   createToast,
   setupCustomizations,
 } from "@/composables/formCustomisation";
-import { useActiveViewers } from "@/composables/realtime";
+import { useActiveViewers, useTicketReconnect } from "@/composables/realtime";
 import { useScreenSize } from "@/composables/screen";
 import { useConfigStore } from "@/stores/config";
 import { globalStore } from "@/stores/globalStore";
@@ -143,7 +194,7 @@ import {
   provide,
   ref,
 } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { ITicket } from "./symbols";
 import TicketConversation from "./TicketConversation.vue";
 import TicketCustomerTemplateFields from "./TicketCustomerTemplateFields.vue";
@@ -156,6 +207,7 @@ interface P {
   ticketId: string;
 }
 const router = useRouter();
+const route = useRoute();
 const props = defineProps<P>();
 
 const { getStatus } = useTicketStatusStore();
@@ -190,6 +242,45 @@ const ticket = createResource({
 });
 
 provide(ITicket, ticket);
+
+const revision = ref(null);
+const revisionFiles = ref([]);
+function beginRevision() {
+  revisionFiles.value = [];
+  const initial = ticket.data.portal_edit;
+  revision.value = { ...initial, initial, name: props.ticketId };
+}
+
+function submitRevision() {
+  const draft = revision.value;
+  if (!draft || saveRevision.loading) return;
+  const changes = {};
+  for (const field of ["subject", "priority", "description"]) {
+    if (draft[field] !== draft.initial[field]) changes[field] = draft[field];
+  }
+  saveRevision.submit({
+    name: draft.name,
+    previous: draft.previous,
+    changes,
+    attachments: revisionFiles.value.map(({ name }) => ({ name })),
+  }).catch(() => {});
+}
+
+function cancelRevision() {
+  const conflict = saveRevision.error?.exc_type === "TimestampMismatchError";
+  revision.value = null;
+  saveRevision.reset();
+  if (conflict) ticket.reload().catch(() => {});
+}
+
+const saveRevision = createResource({
+  url: "helpdesk.issue_migration.portal_edit.save",
+  onSuccess() {
+    revision.value = null;
+    ticket.reload().catch(() => {});
+  },
+  onError: () => {}, // The editor shows the resource error next to the draft.
+});
 const { isUploading, track } = useUploadTracker();
 
 // Read off the content model, not the editor ref: the ref is empty on the first
@@ -347,16 +438,17 @@ function showConfirmationDialog() {
         label: __("Confirm"),
         variant: "solid",
         onClick({ close }: { close: () => void }) {
-          ticket.data.status = "Closed";
-          setValue.submit(
-            { fieldname: "status", value: "Closed" },
-            {
-              onSuccess: () => {
-                toast.success(__("Ticket closed successfully."));
-              },
-            }
-          );
-          close();
+          setValue.submit({ fieldname: "status", value: "Closed" })
+            .then(() => {
+              toast.success(__("Ticket closed successfully."));
+              close();
+            })
+            .catch(error => {
+              const message = error?.messages?.[0];
+              toast.error(message && message !== "Internal Server Error"
+                ? __(message)
+                : __("Could not close ticket."));
+            });
         },
       },
     ],
@@ -365,7 +457,6 @@ function showConfirmationDialog() {
 
 const setValue = createResource({
   url: "frappe.client.set_value",
-  debounce: 300,
   makeParams: (params) => {
     return {
       doctype: "HD Ticket",
@@ -381,7 +472,10 @@ const setValue = createResource({
 });
 
 const breadcrumbs = computed(() => {
-  let items = [{ label: __("Tickets"), route: { name: "TicketsCustomer" } }];
+  const query = route.query.dinext_form ? {
+    dinext_form: route.query.dinext_form, issue_search: route.query.issue_search,
+  } : undefined;
+  let items = [{ label: __("Tickets"), route: { name: "TicketsCustomer", ...(query && { query }) } }];
   items.push({
     label: ticket.data?.subject,
     route: { name: "TicketCustomer" },
@@ -395,26 +489,28 @@ const showEditor = computed(() => ticket.data.status !== "Closed");
 const { isFeedbackMandatory } = useConfigStore();
 const showFeedback = computed(() => {
   const hasAgentCommunication = ticket.data?.communications?.some(
-    (c) => c.sender !== ticket.data.raised_by
+    (c) => c.sent_or_received === "Sent"
   );
   return hasAgentCommunication && isFeedbackMandatory;
 });
 const { startViewing, stopViewing } = useActiveViewers(props.ticketId);
 
+function onTicketUpdate({ ticket_id }: { ticket_id: string }) {
+  if (ticket_id == props.ticketId) ticket.reload();
+}
+
+useTicketReconnect(() => ticket.reload());
+
 onMounted(() => {
   startViewing(props.ticketId);
   document.title = props.ticketId;
 
-  $socket.on("helpdesk:ticket-update", ({ ticket_id }) => {
-    if (ticket_id == props.ticketId) {
-      ticket.reload();
-    }
-  });
+  $socket.on("helpdesk:ticket-update", onTicketUpdate);
 });
 
 onUnmounted(() => {
   stopViewing(props.ticketId);
   document.title = "Helpdesk";
-  $socket.off("helpdesk:ticket-update");
+  $socket.off("helpdesk:ticket-update", onTicketUpdate);
 });
 </script>

@@ -1,0 +1,83 @@
+{
+ "doctype": "DocType",
+ "name": "Dinext Issue Transfer",
+ "module": "Helpdesk",
+ "autoname": "field:source_id",
+ "engine": "InnoDB",
+ "field_order": [
+  "source_id",
+  "ticket_id",
+  "source_hash",
+  "target_hash",
+  "archive",
+  "active",
+  "overdue",
+  "hd_customer",
+  "created_customer_hash",
+  "assignment_state"
+ ],
+ "fields": [
+  {
+   "fieldname": "assignment_state",
+   "label": "Assignment State",
+   "fieldtype": "Long Text"
+  },
+  {
+   "fieldname": "hd_customer",
+   "label": "Helpdesk Customer",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "created_customer_hash",
+   "label": "Created Customer Hash",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "overdue",
+   "label": "Overdue",
+   "fieldtype": "Check",
+   "default": "0"
+  },
+  {
+   "fieldname": "active",
+   "label": "Open Helpdesk",
+   "fieldtype": "Check",
+   "default": "0"
+  },
+  {
+   "fieldname": "source_id",
+   "label": "source id",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "ticket_id",
+   "label": "ticket id",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "source_hash",
+   "label": "source hash",
+   "fieldtype": "Data",
+   "reqd": 1
+  },
+  {
+   "fieldname": "target_hash",
+   "label": "target hash",
+   "fieldtype": "Data",
+   "reqd": 1
+  },
+  {
+   "fieldname": "archive",
+   "label": "archive",
+   "fieldtype": "Long Text",
+   "reqd": 1
+  }
+ ],
+ "permissions": [],
+ "track_changes": 0,
+ "allow_rename": 0
+}

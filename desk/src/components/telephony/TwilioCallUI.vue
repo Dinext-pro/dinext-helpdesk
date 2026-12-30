@@ -62,7 +62,7 @@
             size="md"
             variant="solid"
             theme="red"
-            :label="'Cancel'"
+            :label="__('Cancel')"
             @click="cancelCall"
             class="rounded-6"
           >
@@ -76,7 +76,7 @@
             size="md"
             variant="solid"
             theme="green"
-            :label="'Accept'"
+            :label="__('Accept')"
             class="rounded-6"
             @click="acceptIncomingCall"
           >
@@ -88,7 +88,7 @@
             size="md"
             variant="solid"
             theme="red"
-            :label="'Reject'"
+            :label="__('Reject')"
             class="rounded-6"
             @click="rejectIncomingCall"
           >
@@ -133,7 +133,7 @@
     </div>
     <div v-else-if="calling" class="flex items-center gap-3">
       <div class="my-1">
-        {{ callStatus == "ringing" ? "Ringing..." : "Calling..." }}
+        {{ callStatus == "ringing" ? __("Ringing...") : __("Calling...") }}
       </div>
       <Button
         variant="solid"
@@ -172,6 +172,7 @@
 </template>
 
 <script setup lang="ts">
+import { __ } from "@/translation";
 import { useTelephonyStore } from "@/stores/telephony";
 import { Call, Device } from "@twilio/voice-sdk";
 import { useDraggable, useWindowSize } from "@vueuse/core";
@@ -420,7 +421,7 @@ async function makeOutgoingCall(number) {
   } else {
     onCallFailed && onCallFailed();
     log.value = "Unable to make call.";
-    toast.error("Unable to make call.");
+    toast.error(__("Unable to make call."));
   }
 }
 

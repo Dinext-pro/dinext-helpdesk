@@ -5,17 +5,17 @@
         <div class="flex gap-2 items-center crumbs max-w-[50vw]">
           <Breadcrumbs :items="breadcrumbs" class="-ms-0.5 truncate" />
           <Badge
-            v-if="!article.loading"
+            v-if="article.data?.status"
             variant="subtle"
             :theme="article.data?.status === 'Draft' ? 'amber' : 'green'"
             size="md"
-            >{{ article.data?.status }}</Badge
+            >{{ __(article.data.status) }}</Badge
           >
         </div>
       </template>
       <template #right-header v-if="!isCustomerPortal">
         <!-- Default Buttons -->
-        <div class="flex gap-2" v-if="!editable && !article.loading">
+        <div class="flex gap-2" v-if="article.data && !editable && !article.loading">
           <Button
             :label="
               article.data?.status === 'Draft' ? __('Publish') : __('Unpublish')
@@ -29,7 +29,7 @@
 
     <div
       class="py-4 mx-auto w-full max-w-3xl px-5 flex flex-col"
-      v-if="!article.loading"
+      v-if="article.data && !article.loading"
     >
       <!-- article Info -->
       <div
@@ -82,7 +82,7 @@
                 v-if="!editable && !isCustomerPortal && !isMobileView"
                 class="text-p-sm text-ink-gray-4 items-center"
               >
-                <span>{{ views }} {{ __("views") }}</span>
+                <span>{{ __("{0} views", [String(views)]) }}</span>
               </div>
             </div>
             <div class="flex gap-4 justify-between sm:items-start">
@@ -135,7 +135,7 @@
                     (open) => open && (isConfirmingDeleteArticle = false)
                   "
                 >
-                  <Button size="md" variant="ghost">
+                  <Button size="md" variant="ghost" :aria-label="__('More actions')">
                     <template #icon>
                       <IconMoreHorizontal class="h-4 w-4" />
                     </template>
@@ -200,7 +200,7 @@
             />
             <div class="flex flex-col justify-start gap-1">
               <p class="truncate capitalize text-p-base-medium text-ink-gray-9">
-                <span class="text-base text-ink-gray-5">published by </span>
+                <span class="text-base text-ink-gray-5">{{ __("published by") }} </span>
                 {{ article.data.author.name }}
               </p>
               <div class="flex flex-wrap items-center gap-1">
@@ -222,7 +222,7 @@
                 <span
                   v-if="!editable && !isCustomerPortal && isMobileView"
                   class="text-p-xs text-ink-gray-4 items-center"
-                  >{{ views }} views</span
+                  >{{ __("{0} views", [String(views)]) }}</span
                 >
               </div>
             </div>
@@ -241,6 +241,9 @@
     >
       <LoadingIndicator class="size-8" />
     </div>
+    <p v-else-if="article.error" role="alert" class="p-5 text-ink-gray-7">
+      {{ __("Could not load the article.") }}
+    </p>
     <MoveToCategoryModal
       v-model="moveToModal"
       @move="handleMoveToCategory"
@@ -346,11 +349,11 @@ function handleCategoryCreate() {
         article.data.category_name = category.title;
         toast.success(__("Category created successfully."));
       },
-      onError: (error: string) => {
-        toast.error(error);
+      onError: (error: Error) => {
+        toast.error(error?.messages?.[0] || error?.message || __("Failed to create category"));
       },
     }
-  );
+  ).catch(() => {});
 }
 
 const category = reactive({
@@ -411,11 +414,11 @@ const article: Resource<Article> = createResource({
   params: {
     name: props.articleId,
   },
-  auto: true,
   onSuccess: (data: Article) => {
     content.value = data.content;
     title.value = data.title;
     feedback.value = data.feedback;
+    articleStats.fetch().catch(() => {});
     if (isCustomerPortal.value) {
       capture("article_viewed", {
         data: {
@@ -444,8 +447,12 @@ const articleStats = createResource({
     dislikes.value = data.dislikes;
     views.value = data.views;
   },
-  auto: true,
 });
+
+function loadArticle() {
+  // The resource records errors and runs onError before rejecting.
+  article.reload().catch(() => {});
+}
 
 function incrementArticleViews(articleId: string) {
   incrementView.submit(
@@ -475,10 +482,12 @@ const toggleStatus = debounce(() => {
       onSuccess: (doc: Article) => {
         article.data.modified = doc.modified;
         article.data.published_on = doc.published_on;
-        if (status === "Published")
-          toast.success("Article published successfully.");
-        else toast.success("Article unpublished successfully.");
-        article.reload();
+        toast.success(
+          status === "Published"
+            ? __("Article published successfully.")
+            : __("Article unpublished successfully.")
+        );
+        loadArticle();
       },
     }
   );
@@ -495,9 +504,9 @@ function handleMoveToCategory(category: string) {
     },
     {
       onSuccess: () => {
-        article.reload();
+        loadArticle();
         moveToModal.value = false;
-        toast.success(__(`Article has been successfully moved.`));
+        toast.success(__("Article moved successfully."));
       },
       onError: (error: Error) => {
         let msg = error?.messages?.[0] || error.message;
@@ -505,7 +514,7 @@ function handleMoveToCategory(category: string) {
         moveToModal.value = false;
       },
     }
-  );
+  ).catch(() => {});
 }
 
 function handleEditMode() {
@@ -573,7 +582,7 @@ function handleArticleUpdate() {
         });
         toast.success(__("Article updated successfully."));
         isDirty.value = false;
-        article.reload();
+        loadArticle();
       },
     }
   );
@@ -729,6 +738,7 @@ const breadcrumbs = computed(() => {
 });
 
 onMounted(() => {
+  loadArticle();
   setTimeout(() => {
     scrollToHeading();
   }, 100);

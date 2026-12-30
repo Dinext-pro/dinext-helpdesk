@@ -41,12 +41,12 @@
 
       <template #item-label="{ item }">
         <div class="flex items-center min-w-0 max-w-[50vw]">
-          <span class="truncate">{{ item.label }}</span>
+          <span class="truncate">{{ displayViewLabel(item) }}</span>
           <Badge
             v-if="item.is_standard"
             class="ms-1 flex-shrink-0"
             size="sm"
-            label="Standard"
+            :label="__('Standard')"
           />
         </div>
       </template>
@@ -84,6 +84,7 @@ import LucideChevronDown from "~icons/lucide/chevron-down";
 import LucideCheck from "~icons/lucide/check";
 import Icon from "@helpdesk/shared/Icon.vue";
 import { useScreenSize } from "@/composables/screen";
+import { displayViewLabel } from "@/composables/useView";
 import { Badge, Dropdown } from "frappe-ui";
 import { ref } from "vue";
 import { useRoute } from "vue-router";

@@ -142,7 +142,7 @@ import LucideCheck from "~icons/lucide/check";
 import { computed, onMounted, ref, type PropType, nextTick } from "vue";
 import { EChartsOption } from "echarts";
 import { createResource, Dropdown, DateRangePicker, Button } from "frappe-ui";
-import { ECharts } from "frappe-ui/experimental";
+import ECharts from "@/components/HelpdeskChart.vue";
 import { dataTheme, formatTime } from "@/utils";
 import { __ } from "@/translation";
 import EmptyState from "@/components/EmptyState.vue";

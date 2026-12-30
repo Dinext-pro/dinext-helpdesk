@@ -6,7 +6,7 @@
       </template>
       <template #right-header>
         <CustomActions
-          v-if="template.data?._customActions"
+          v-if="!issueRoute && template.data?._customActions"
           :actions="template.data?._customActions"
         />
       </template>
@@ -15,6 +15,32 @@
     <div
       class="flex flex-col gap-5 py-6 h-full flex-1 self-center overflow-auto mx-auto w-full max-w-4xl px-5"
     >
+      <div v-if="issueRoute" class="flex flex-col gap-2">
+        <p v-if="issueSettings.error" role="alert" class="text-ink-red-4">
+          {{ issueSettings.error.messages?.[0] || __("Unable to load form") }}
+        </p>
+        <template v-if="issueSettings.data">
+          <div class="text-base font-medium">
+            {{ issueSettings.data.title === "Issue" ? __("Ticket") : issueSettings.data.title }}
+            · {{ service || issueSettings.data.issue_type }}
+          </div>
+          <label v-if="issueSettings.data.services?.length" class="flex flex-col gap-2 text-sm text-ink-gray-6">
+            {{ __("Service") }}
+            <select v-model="service" name="internal_service" class="form-select">
+              <option value="">{{ issueSettings.data.issue_type }}</option>
+              <option v-for="item in issueSettings.data.services" :key="item">{{ item }}</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-2 text-sm text-ink-gray-6">
+            {{ __("Priority") }}
+            <select v-model="issuePriority" name="issue_priority" class="form-select">
+              <option v-for="item in issueSettings.data.priorities" :key="item">
+                {{ item }}
+              </option>
+            </select>
+          </label>
+        </template>
+      </div>
       <!-- custom fields descriptions -->
       <div v-if="Boolean(template.data?.about)" class="">
         <div class="prose-f" v-html="sanitize(template.data.about)" />
@@ -84,6 +110,13 @@
           >
             {{ __("Please enter a subject to continue") }}
           </h4>
+          <p
+            v-if="attachments.length && isContentEmpty(description)"
+            class="text-sm text-ink-gray-6 mb-2"
+            role="status"
+          >
+            {{ __("Please provide a description for the attachments.") }}
+          </p>
           <TicketTextEditor
             v-show="subject.length > 2 || description.length > 0"
             ref="editor"
@@ -104,7 +137,7 @@
               >
                 <span class="inline-flex">
                   <Button
-                    :label="__('Submit')"
+                    :label="__('Send')"
                     theme="gray"
                     variant="solid"
                     :disabled="!canSubmit"
@@ -194,6 +227,17 @@ const props = withDefaults(defineProps<P>(), {
 });
 
 const route = useRoute();
+const issueRoute = isCustomerPortal.value && typeof route.query.dinext_form === "string"
+  ? route.query.dinext_form : "";
+const issuePriority = ref("");
+const service = ref("");
+const requestId = issueRoute ? crypto.randomUUID() : "";
+const issueSettings = createResource({
+  url: "helpdesk.issue_migration.portal.describe",
+  auto: Boolean(issueRoute),
+  makeParams: () => ({ route: issueRoute }),
+  onSuccess: (data) => { issuePriority.value = data.priority; },
+});
 const router = useRouter();
 const { $dialog } = globalStore();
 const { updateOnboardingStep } = useOnboarding("helpdesk") ?? {};
@@ -205,7 +249,10 @@ const { isUploading, track } = useUploadTracker();
 const canSubmit = computed(
   () =>
     Boolean(subject.value) &&
-    !isContentEmpty(description.value) &&
+    (issueRoute
+      ? Boolean(issueSettings.data && issuePriority.value) &&
+        (!attachments.value.length || !isContentEmpty(description.value))
+      : !isContentEmpty(description.value)) &&
     !ticket.loading &&
     !isUploading.value
 );
@@ -220,7 +267,7 @@ const template = createResource({
   makeParams: () => ({
     name: props.templateId || "Default",
   }),
-  auto: true,
+  auto: !issueRoute,
   onSuccess: (data) => {
     description.value = data.description_template || "";
     oldFields = window.structuredClone(data.fields || []);
@@ -279,9 +326,18 @@ function handleOnFieldChange(e: any, fieldname: string, fieldtype: string) {
 }
 
 const ticket = createResource({
-  url: "helpdesk.helpdesk.doctype.hd_ticket.api.new",
+  url: issueRoute ? "helpdesk.issue_migration.portal.submit"
+    : "helpdesk.helpdesk.doctype.hd_ticket.api.new",
   debounce: 300,
-  makeParams: () => ({
+  makeParams: () => issueRoute ? {
+    subject: subject.value,
+    description: description.value,
+    attachments: attachments.value,
+    priority: issuePriority.value,
+    service: service.value,
+    route: issueRoute,
+    request_id: requestId,
+  } : ({
     doc: {
       description: description.value,
       subject: subject.value,
@@ -291,17 +347,22 @@ const ticket = createResource({
     attachments: attachments.value,
   }),
   validate: (params) => {
-    const fields = visibleFields.value?.filter((f) => f.required) || [];
-    const toVerify = [...fields, "subject", "description"];
-    for (const field of toVerify) {
-      if (!params.doc[field.fieldname || field]) {
-        return `${field.label || field} is required`;
+    if (issueRoute) return;
+    const fields = [
+      ...visibleFields.value.filter((field) => field.required),
+      { fieldname: "subject", label: "Subject" },
+      { fieldname: "description", label: "Description" },
+    ];
+    for (const field of fields) {
+      if (!params.doc[field.fieldname]) {
+        return __("Fill in the {0} field.", __(field.label || field.fieldname));
       }
     }
   },
   onSuccess: (data) => {
     router.push({
       name: isCustomerPortal.value ? "TicketCustomer" : "TicketAgent",
+      query: issueRoute ? { dinext_form: issueRoute } : undefined,
       params: {
         ticketId: data.name,
       },
@@ -326,6 +387,7 @@ const breadcrumbs = computed(() => {
       label: __("Tickets"),
       route: {
         name: isCustomerPortal.value ? "TicketsCustomer" : "TicketsAgent",
+        query: issueRoute ? { dinext_form: issueRoute } : undefined,
       },
     },
     {

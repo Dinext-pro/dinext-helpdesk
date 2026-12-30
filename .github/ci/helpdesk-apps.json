@@ -1,0 +1,75 @@
+{
+  "frappe": [
+    "dinext_platform",
+    "ef1718195cf9be3c9aef0d6b34351374a3e10bf7"
+  ],
+  "erpnext": [
+    "dinext_erp",
+    "548e80297397ba5d3ca4fb111a923fe784a37f4e"
+  ],
+  "hrms": [
+    "hrms",
+    "b8cdb4431d6322477c4ed7c04d164fe00972298a"
+  ],
+  "telephony": [
+    "telephony",
+    "9c5c379ee1aafdeb3c37a316232594c355a34e9a"
+  ],
+  "doctype_permission": [
+    "doctype_permission",
+    "43a18b9611d9a1fdf69a3c8d25bf953f468a146a"
+  ],
+  "frappe_comment_xt": [
+    "frappe_comment_xt",
+    "7ffdea583ffa04646ccef3c17d3283396cf2e179"
+  ],
+  "dinext_common": [
+    "dinext-common",
+    "fe626f561f66604abc54a3e8eff00cff6d8970a1"
+  ],
+  "dinext_portal": [
+    "dinext-portal",
+    "7deead356166902e287f31593dc5164968192e18"
+  ],
+  "dinext_projects": [
+    "dinext-projects",
+    "395687fcdb97c115cf2db3d23f49fc9231741ac2"
+  ],
+  "dinext_projects_pl": [
+    "dinext-projects-pl",
+    "af0afb1410bd6fc54a9adc85a96d66526fd91e1b"
+  ],
+  "dinext_timesheets": [
+    "dinext-timesheets",
+    "a617d8ad990ea8522311fa76ac683c5f6a4fadb0"
+  ],
+  "project_workload_assignment": [
+    "dinext-project-workload-assignment",
+    "e0689b7f8d0def8b1f6cf5bd7f766b0f604c1d06"
+  ],
+  "dinext_project_tasks_gantt": [
+    "dinext-project-tasks-gantt",
+    "6b5e59c94f65cb3f595cd8e8729db76df9a400cb"
+  ],
+  "dinext_kanban": [
+    "dinext_kanban",
+    "6c293012ef18b822af59e17843968c009eef4e4f"
+  ],
+  "dinext_git": [
+    "dinext-git",
+    "fdd5306fb157ea494c03574a174a4895ff4b6619"
+  ],
+  "crm": [
+    "dinext_crm",
+    "e2b4e0ecfa1a4f2986a6fcc0be9b21a76a1e1081"
+  ],
+  "wiki": [
+    "dinext_wiki",
+    "172239419d367e65033e09ce74dd69f23ff4e08c"
+  ],
+  "huf": [
+    "huf",
+    "ccfc3369c244dca474481ca671430656ee545494"
+  ],
+  "helpdesk": null
+}

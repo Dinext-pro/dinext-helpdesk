@@ -35,6 +35,21 @@ def fake_value(field: str, suffix: str) -> str:
 class TestERPNextIntegration(FrappeTestCase):
     def setUp(self):
         disable_erpnext_sync()
+        # ERPNext's before_tests selects the root group, which its Customer
+        # controller rejects. Exercise real insert/sync with a valid leaf.
+        if "erpnext" in frappe.get_installed_apps():
+            original = frappe.db.get_single_value("Selling Settings", "customer_group")
+            default = frappe.defaults.get_global_default("customer_group")
+            leaf = frappe.db.get_value("Customer Group", {"is_group": 0}, "name")
+            self.assertTrue(leaf, "ERPNext tests require a non-group Customer Group")
+            self.addCleanup(self._set_customer_defaults, original, default)
+            self._set_customer_defaults(leaf, leaf)
+
+    @staticmethod
+    def _set_customer_defaults(group, default):
+        frappe.db.set_single_value("Selling Settings", "customer_group", group)
+        frappe.defaults.set_global_default("customer_group", default)
+        frappe.local.new_doc_templates.pop("Customer", None)
 
     def tearDown(self):
         disable_erpnext_sync()
@@ -778,6 +793,7 @@ class TestERPNextIntegration(FrappeTestCase):
         )
 
         hd_perm.apply_to_all_doctypes = 0
+        hd_perm.applicable_for = "HD Ticket"
         hd_perm.save(ignore_permissions=True)
 
         self.assertEqual(
@@ -975,7 +991,11 @@ class TestERPNextIntegration(FrappeTestCase):
         hd_doc, erp_doc = link_customers(self, "UP Flag")
 
         perm = make_user_permission(
-            "Administrator", "Customer", erp_doc.name, apply_to_all_doctypes=0
+            "Administrator",
+            "Customer",
+            erp_doc.name,
+            apply_to_all_doctypes=0,
+            applicable_for="HD Ticket",
         )
         self.addCleanup(frappe.delete_doc, "User Permission", perm.name, force=True)
         self.addCleanup(

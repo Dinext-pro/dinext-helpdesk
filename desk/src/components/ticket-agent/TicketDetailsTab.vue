@@ -11,10 +11,16 @@
     <!-- Scrollable sections: Key Info + Ticket Info + Recent / Similar Tickets -->
     <div
       ref="scrollAreaRef"
-      class="min-h-0 flex-1 overflow-y-auto border-t"
+      class="min-h-0 flex-1 overflow-y-auto border-t [scrollbar-gutter:stable]"
       @scroll.passive="trimScrollSpacer"
     >
       <div ref="scrollContentRef" class="divide-y-[1px]">
+        <TicketProject
+          v-if="ticket.doc?.name"
+          :key="ticket.doc.name"
+          :ticket="String(ticket.doc.name)"
+          :modified="ticket.doc.modified"
+        />
         <!-- Feedback, only once the contact has rated the ticket -->
         <div v-if="ticket.doc?.feedback_rating">
           <TicketFeedback
@@ -33,7 +39,7 @@
           <div class="space-y-2.5 pb-3 pt-0.5">
             <!-- Assignee -->
             <div class="flex items-center gap-2 leading-5">
-              <FieldLabel label="Assignee" />
+              <FieldLabel :label="__('Assignee')" />
               <div
                 class="-m-1 min-h-[28px] min-w-0 flex-1 items-center overflow-hidden p-1"
               >
@@ -60,7 +66,7 @@
                sit 2px higher and the gap to the Assignee row reads tighter
                than the field-to-field gap. Nudge the row down to even it. -->
             <div class="flex items-start gap-2 pt-1">
-              <FieldLabel label="Tags" class="pt-0.5" />
+              <FieldLabel :label="__('Tags')" class="pt-0.5" />
               <!-- 9px = the Link triggers' 8px padding + 1px border, so chips
                  and the add button start on the same column as the values -->
               <div class="min-w-0 flex-1 py-0.5 ps-[9px]">
@@ -165,13 +171,14 @@ import {
 } from "@/types";
 import { useResizeObserver, useStorage } from "@vueuse/core";
 import { dayjs } from "frappe-ui";
-import { computed, inject, ref } from "vue";
+import { computed, inject, onBeforeUnmount, ref } from "vue";
 import FieldLabel from "../FieldLabel.vue";
 import Section from "../Section.vue";
 import Tags from "../tag/Tags.vue";
 import TicketField from "../TicketField.vue";
 import AssignTo from "./AssignTo.vue";
 import TicketContact from "./TicketContact.vue";
+import TicketProject from "./TicketProject.vue";
 import TicketFeedback from "./TicketFeedback.vue";
 import TicketSLA from "./TicketSLA.vue";
 
@@ -244,8 +251,18 @@ const scrollAreaRef = ref<HTMLElement | null>(null);
 const scrollContentRef = ref<HTMLElement | null>(null);
 const scrollSpacerHeight = ref(0);
 
+// Opening project details can change the scrollbar and the content width.
+// Coalesce measurements and write outside the observer's delivery cycle.
+let spacerFrame: number | undefined;
 useResizeObserver(scrollContentRef, () => {
-  scrollSpacerHeight.value = neededScrollSpacer();
+  if (spacerFrame !== undefined) return;
+  spacerFrame = requestAnimationFrame(() => {
+    spacerFrame = undefined;
+    scrollSpacerHeight.value = neededScrollSpacer();
+  });
+});
+onBeforeUnmount(() => {
+  if (spacerFrame !== undefined) cancelAnimationFrame(spacerFrame);
 });
 
 function neededScrollSpacer(): number {
@@ -326,7 +343,7 @@ function getFieldInFormat(fieldTemplate, fieldMeta) {
     options: fieldMeta?.options || "",
     placeholder:
       fieldTemplate.placeholder ||
-      `Set ${fieldMeta?.label || fieldTemplate.fieldname}...`,
+      __("Set {0}...", [__(fieldMeta?.label || fieldTemplate.fieldname)]),
     readonly: Boolean(fieldMeta.read_only),
     disabled: Boolean(fieldMeta.read_only),
     url_method: fieldTemplate.url_method || "",

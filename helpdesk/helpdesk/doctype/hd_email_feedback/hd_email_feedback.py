@@ -15,16 +15,16 @@ class HDEmailFeedback(Document):
         if not self.key:
             frappe.throw(_("Unauthorized access."), title=_("Unauthorized Access"))
 
-        ticket_exists = frappe.db.exists("HD Ticket", {"key": self.key})
-        if not ticket_exists:
+        self.ticket = frappe.db.get_value("HD Ticket", {"key": self.key}, "name")
+        if not self.ticket:
             frappe.throw(
                 _("Ticket does not exist."),
                 title=_("Tampered Access"),
             )
 
     def validate_existing_feedback(self):
-        existing_feedback = frappe.db.exists("HD Email Feedback", {"key": self.key})
-        if existing_feedback:
+        if (frappe.db.exists("HD Email Feedback", {"key": self.key})
+                or frappe.db.exists("HD Email Feedback", {"ticket": self.ticket})):
             frappe.throw(
                 _("You have already provided feedback for this ticket."),
                 title=_("Feedback Already Exists"),

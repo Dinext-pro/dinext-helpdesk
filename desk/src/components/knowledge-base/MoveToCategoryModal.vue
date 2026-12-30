@@ -1,31 +1,35 @@
 <template>
-  <Dialog v-model:open="showDialog" title="Move To" :actions="actions">
+  <Dialog v-model:open="showDialog" :title="__('Move To')" :actions="actions">
     <template #default>
       <div class="flex flex-col flex-1 gap-3">
         <Link
-          ref="linkRef"
           class="w-full"
           doctype="HD Article Category"
-          placeholder="Select Category"
+          :placeholder="__('Select Category')"
           v-model="category"
-          label="Category"
+          :label="__('Category')"
           :filters="defaultFilters"
           :page-length="100"
+          :aria-invalid="missingCategory || undefined"
         />
+        <p v-if="missingCategory" class="text-base text-ink-red-4" role="alert">
+          {{ __("Category is required") }}
+        </p>
       </div>
     </template>
   </Dialog>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, nextTick } from "vue";
+import { ref, computed, watch } from "vue";
 import { Dialog } from "frappe-ui";
 import Link from "@/components/frappe-ui/Link.vue";
+import { __ } from "@/translation";
 
 const emit = defineEmits(["move"]);
 const showDialog = defineModel<boolean>();
 const category = ref("");
-const linkRef = ref(null);
+const missingCategory = ref(false);
 
 const props = defineProps<{
   excludeCategory?: string;
@@ -38,22 +42,27 @@ const defaultFilters = computed(() => {
     name: ["!=", props.excludeCategory],
   };
 });
-watch(showDialog, async (val) => {
-  if (!val) return;
-  await nextTick();
-  setTimeout(() => {
-    linkRef.value?.$el?.querySelector("button")?.click();
-  }, 300);
+watch(category, () => {
+  missingCategory.value = false;
+});
+watch(showDialog, (open) => {
+  if (!open) {
+    category.value = "";
+    missingCategory.value = false;
+  }
 });
 
-const actions = [
+const actions = computed(() => [
   {
-    label: "Move",
+    label: __("Move"),
     variant: "solid",
     onClick: () => {
+      if (!category.value) {
+        missingCategory.value = true;
+        return;
+      }
       emit("move", category.value);
-      category.value = "";
     },
   },
-];
+]);
 </script>

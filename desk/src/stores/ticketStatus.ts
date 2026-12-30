@@ -5,6 +5,7 @@ import { defineStore } from "pinia";
 export const useTicketStatusStore = defineStore("ticketStatus", () => {
   const statuses = createListResource({
     doctype: "HD Ticket Status",
+    url: "helpdesk.api.doc.get_ticket_status_labels",
     cache: ["HD Ticket Status", "list"],
     fields: [
       "label_agent",

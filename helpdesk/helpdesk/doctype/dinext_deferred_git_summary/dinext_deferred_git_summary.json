@@ -1,0 +1,18 @@
+{
+ "doctype": "DocType",
+ "name": "Dinext Deferred Git Summary",
+ "module": "Helpdesk",
+ "autoname": "field:issue",
+ "engine": "InnoDB",
+ "field_order": ["issue"],
+ "fields": [
+  {
+   "fieldname": "issue",
+   "label": "Issue",
+   "fieldtype": "Data",
+   "reqd": 1
+  }
+ ],
+ "permissions": [],
+ "allow_rename": 0
+}

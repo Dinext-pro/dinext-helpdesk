@@ -2,7 +2,11 @@
   <div>
     <LayoutHeader>
       <template #left-header>
+        <span v-if="issueRoute" class="font-medium">
+          {{ portalTitle }}
+        </span>
         <ViewBreadcrumbs
+          v-else
           :label="__('Tickets')"
           :route-name="isCustomerPortal ? 'TicketsCustomer' : 'TicketsAgent'"
           :options="dropdownOptions"
@@ -12,8 +16,10 @@
       </template>
       <template #right-header>
         <RouterLink
+          v-if="!issueRoute || listViewRef?.list?.data?.can_create"
           class="inline-flex"
-          :to="{ name: isCustomerPortal ? 'TicketNew' : 'TicketAgentNew' }"
+          :to="{ name: isCustomerPortal ? 'TicketNew' : 'TicketAgentNew', query: issueQuery }"
+          data-testid="ticket-create"
         >
           <Button
             class="rtl:flex-row-reverse"
@@ -28,7 +34,14 @@
         </RouterLink>
       </template>
     </LayoutHeader>
+    <form v-if="issueRoute" class="mx-4 mt-3 flex gap-2 sm:mx-5" @submit.prevent="search">
+      <input v-model="searchText" name="issue_search" type="search" maxlength="140"
+        class="form-input min-w-0 grow rounded border-outline-gray-2 text-sm"
+        :aria-label="__('Search')" :placeholder="__('Subject or ticket number')" />
+      <Button type="submit" :label="__('Search')" />
+    </form>
     <ListViewBuilder
+      :key="JSON.stringify(issueQuery)"
       ref="listViewRef"
       :options="options"
       @row-click="
@@ -36,6 +49,7 @@
           $router.push({
             name: isCustomerPortal ? 'TicketCustomer' : 'TicketAgent',
             params: { ticketId: row },
+            query: issueQuery,
           })
       "
     />
@@ -81,7 +95,7 @@ import ExportModal from "@/components/ticket/ExportModal.vue";
 import ViewBreadcrumbs from "@/components/ViewBreadcrumbs.vue";
 import { normalizeFilters } from "@helpdesk/shared/filter";
 import ViewModal from "@/components/ViewModal.vue";
-import { currentView, useView } from "@/composables/useView";
+import { currentView, displayViewLabel, useView } from "@/composables/useView";
 import { useAuthStore } from "@/stores/auth";
 import { globalStore } from "@/stores/globalStore";
 import { useTicketStatusStore } from "@/stores/ticketStatus";
@@ -89,11 +103,29 @@ import { __ } from "@/translation";
 import { View } from "@/types";
 import { isCustomerPortal, shortDuration } from "@/utils";
 import { Badge, dayjsLocal, Tooltip, usePageMeta } from "frappe-ui";
-import { computed, h, onMounted, onUnmounted, reactive, ref } from "vue";
+import { computed, h, onMounted, onUnmounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 const router = useRouter();
 const route = useRoute();
+const issueRoute = computed(() =>
+  isCustomerPortal.value && typeof route.query.dinext_form === "string"
+    ? route.query.dinext_form : ""
+);
+const portalTitle = computed(() => {
+  const title = listViewRef.value?.list?.data?.portal_title;
+  return title && title !== "Issue" ? title : __("Tickets");
+});
+const term = computed(() => String(route.query.issue_search || ""));
+const searchText = ref(term.value);
+watch(term, value => { searchText.value = value; });
+const issueQuery = computed(() => issueRoute.value
+  ? { dinext_form: issueRoute.value, issue_search: term.value }
+  : undefined
+);
+function search() {
+  router.replace({ query: { ...route.query, issue_search: searchText.value.trim() || undefined } });
+}
 
 const {
   getCurrentUserViews,
@@ -128,7 +160,7 @@ const showBulkAssignModal = ref(false);
 // Replying, assigning and editing in bulk are agent-side actions only.
 const agentOnly = () => !isCustomerPortal.value;
 
-const selectBannerActions = [
+const selectBannerActions = computed(() => [
   {
     label: __("Reply"),
     icon: "lucide-corner-up-left",
@@ -166,10 +198,15 @@ const selectBannerActions = [
       showBulkEditModal.value = true;
     },
   },
-];
+]);
 
 const options = computed(() => ({
   doctype: "HD Ticket",
+  ...(issueRoute.value ? {
+    listMethod: "helpdesk.issue_migration.portal.list_data",
+    listParams: { route: issueRoute.value, text: term.value },
+    rowQuery: issueQuery.value,
+  } : {}),
   columnConfig: {
     subject: {
       custom: ({ row, item }) => {
@@ -180,7 +217,7 @@ const options = computed(() => ({
           {
             class: ["truncate flex-1", !isSeen && "font-semibold"],
           },
-          item
+          issueRoute.value && row.issue_key ? row.issue_key + " · " + item : item
         );
       },
     },
@@ -195,7 +232,7 @@ const options = computed(() => ({
           { class: "flex items-center gap-1.5 justify-start w-full" },
           [
             h(IndicatorIcon, { class: status?.["parsed_color"] }),
-            h("span", { class: "truncate flex-1 text-base" }, label),
+            h("span", { class: "truncate flex-1 text-base" }, __(label || item || "")),
           ]
         );
       },
@@ -221,9 +258,9 @@ const options = computed(() => ({
     },
   },
   isCustomerPortal: isCustomerPortal.value,
-  selectable: true,
-  showSelectBanner: true,
-  selectBannerActions,
+  selectable: !issueRoute.value,
+  showSelectBanner: !issueRoute.value,
+  selectBannerActions: selectBannerActions.value,
   emptyState: {
     title: __("No tickets found"),
     icon: h(TicketIcon, {
@@ -338,13 +375,38 @@ async function exportRows(
     pageLength = listSelections.value.size;
     conditions.push(["name", "in", Array.from(listSelections.value)]);
   }
-  const filters = JSON.stringify(conditions);
-
-  window.location.href = `/api/method/frappe.desk.reportview.export_query?file_format_type=${export_type}&title=HD Ticket&doctype=HD Ticket&fields=${fields}&filters=${encodeURIComponent(
-    filters
-  )}&order_by=${order_by}&page_length=${pageLength}&start=0&view=Report&with_comment_count=1`;
+  postDownload("/api/method/frappe.desk.reportview.export_query", {
+    file_format_type: export_type,
+    title: "HD Ticket",
+    doctype: "HD Ticket",
+    fields,
+    filters: JSON.stringify(conditions),
+    order_by,
+    page_length: String(pageLength),
+    start: "0",
+    view: "Report",
+    with_comment_count: "1",
+  });
   reset();
   showExportModal.value = false;
+}
+
+/** Submit filters and the CSRF token in the request body for the browser download. */
+function postDownload(url: string, params: Record<string, string>) {
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = url;
+  const fields = { ...params, csrf_token: window.csrf_token ?? "" };
+  for (const [name, value] of Object.entries(fields)) {
+    const input = document.createElement("input");
+    input.type = "hidden";
+    input.name = name;
+    input.value = value;
+    form.append(input);
+  }
+  document.body.append(form);
+  form.submit();
+  form.remove();
 }
 
 function reset(reload = false) {
@@ -440,7 +502,7 @@ function parseViews(views: View[]) {
       ...view,
       onClick: () => {
         currentView.value = {
-          label: view.label,
+          label: displayViewLabel(view),
           icon: view.icon,
         };
         router.push({

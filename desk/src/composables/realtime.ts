@@ -1,8 +1,30 @@
 import { useAuthStore } from "@/stores/auth";
 import { globalStore } from "@/stores/globalStore";
-import { reactive, ref, watch } from "vue";
+import { onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 
 const currentViewers = reactive<Record<string, string[]> | null>({});
+
+export function useTicketReconnect(refresh: () => void) {
+  const { $socket } = globalStore();
+  let disconnected = false;
+  const onDisconnect = () => {
+    disconnected = true;
+  };
+  const onConnect = () => {
+    if (!disconnected) return;
+    disconnected = false;
+    refresh();
+  };
+
+  onMounted(() => {
+    $socket.on("disconnect", onDisconnect);
+    $socket.on("connect", onConnect);
+  });
+  onBeforeUnmount(() => {
+    $socket.off("disconnect", onDisconnect);
+    $socket.off("connect", onConnect);
+  });
+}
 
 export function useActiveViewers(ticketId: string) {
   const { $socket } = globalStore();

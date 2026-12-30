@@ -43,7 +43,7 @@
           @success="
             (f: File) => $emit('update:attachments', [...attachments, f])
           "
-          @failure="() => toast.error('Error uploading file')"
+          @failure="() => toast.error(__('Could not upload the file.'))"
         >
           <template #default="{ openFileSelector }">
             <Button
@@ -52,6 +52,7 @@
               @click="openFileSelector()"
               size="xs"
               icon="lucide-paperclip"
+              :aria-label="__('Attach file')"
               class="mr-2"
             />
           </template>

@@ -34,8 +34,7 @@
               class="flex items-center gap-0.5 text-ink-gray-5 hover:text-ink-gray-6 cursor-pointer shrink-0"
             >
               <div class="flex gap-1">
-                <span>vs</span>
-                <span>{{ __(currentDuration).toLowerCase() }}</span>
+                <span>{{ __("Compared with {0}", [__(currentDuration).toLowerCase()]) }}</span>
               </div>
               <LucideChevronDown class="size-4" />
             </div>
@@ -91,7 +90,7 @@
           <div
             class="flex items-center gap-0.5 text-ink-gray-5 hover:text-ink-gray-6 cursor-pointer shrink-0"
           >
-            vs {{ __(currentDuration).toLowerCase() }}
+            {{ __("Compared with {0}", [__(currentDuration).toLowerCase()]) }}
             <LucideChevronDown class="size-4" />
           </div>
           <template #item-label="{ item }">
@@ -121,7 +120,7 @@ import LucideChevronDown from "~icons/lucide/chevron-down";
 import { __ } from "@/translation";
 import { EChartsOption } from "echarts";
 import { Dropdown } from "frappe-ui";
-import { ECharts } from "frappe-ui/experimental";
+import ECharts from "./HelpdeskChart.vue";
 import { computed, type PropType } from "vue";
 
 const props = defineProps({

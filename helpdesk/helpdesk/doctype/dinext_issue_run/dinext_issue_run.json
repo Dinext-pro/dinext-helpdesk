@@ -1,0 +1,44 @@
+{
+ "doctype": "DocType",
+ "name": "Dinext Issue Run",
+ "module": "Helpdesk",
+ "autoname": "field:run_id",
+ "engine": "InnoDB",
+ "field_order": [
+  "run_id",
+  "phase",
+  "checkpoint",
+  "manifest"
+ ],
+ "fields": [
+  {
+   "fieldname": "run_id",
+   "label": "Run ID",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "phase",
+   "label": "Phase",
+   "fieldtype": "Select",
+   "reqd": 1,
+   "options": "import\nactivate\nrollback"
+  },
+  {
+   "fieldname": "checkpoint",
+   "label": "Checkpoint",
+   "fieldtype": "Int",
+   "default": "0"
+  },
+  {
+   "fieldname": "manifest",
+   "label": "Manifest",
+   "fieldtype": "Long Text",
+   "reqd": 1
+  }
+ ],
+ "permissions": [],
+ "track_changes": 0,
+ "allow_rename": 0
+}

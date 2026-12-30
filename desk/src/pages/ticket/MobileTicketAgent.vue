@@ -169,6 +169,12 @@
                   "
                   class="!border-0"
                 />
+                <TicketProject
+                  v-if="ticket.doc?.name"
+                  :key="ticket.doc.name"
+                  :ticket="String(ticket.doc.name)"
+                  :modified="ticket.doc.modified"
+                />
               </div>
 
               <!-- Rest Activities -->
@@ -289,6 +295,7 @@ import CustomActions from "@helpdesk/shared/CustomActions.vue";
 import AssignTo from "@/components/ticket-agent/AssignTo.vue";
 import SetContactPhoneModal from "@/components/ticket/SetContactPhoneModal.vue";
 import TicketSLA from "@/components/ticket-agent/TicketSLA.vue";
+import TicketProject from "@/components/ticket-agent/TicketProject.vue";
 import TicketAgentFields from "@/components/ticket/TicketAgentFields.vue";
 import {
   createToast,
@@ -297,12 +304,14 @@ import {
 } from "@/composables/formCustomisation";
 import { useScreenSize } from "@/composables/screen";
 import { useActiveTabManager } from "@/composables/useActiveTabManager";
+import { useTicketReconnect } from "@/composables/realtime";
 import {
   reloadTicket,
   revalidateTicket,
   useTicket,
 } from "@/composables/useTicket";
 import { globalStore } from "@/stores/globalStore";
+import { useNotificationStore } from "@/stores/notification";
 import { getMeta } from "@/stores/meta";
 import { useTelephonyStore } from "@/stores/telephony";
 import { useTicketStatusStore } from "@/stores/ticketStatus";
@@ -347,6 +356,12 @@ const props = defineProps({
 
 const ticketComposable = computed(() => useTicket(props.ticketId));
 const ticket = computed(() => ticketComposable.value.ticket);
+const notifications = useNotificationStore();
+
+useTicketReconnect(() => {
+  reloadTicket(props.ticketId);
+  notifications.controller.reload();
+});
 const assignees = computed(() => ticketComposable.value.assignees);
 const contact = computed(() => ticketComposable.value.contact);
 
@@ -436,7 +451,8 @@ const ticketFields = computed(() => {
         fieldtype: fieldMeta?.fieldtype,
         options: fieldMeta?.options || "",
         placeholder:
-          f.placeholder || `Enter ${fieldMeta?.label || f.fieldname}`,
+          f.placeholder ||
+          __("Enter {0}", [__(fieldMeta?.label || f.fieldname)]),
         readonly: Boolean(fieldMeta.read_only),
         disabled: Boolean(fieldMeta.read_only),
         url_method: f.url_method || "",
@@ -508,7 +524,7 @@ const dropdownOptions = computed(() =>
     .map((o: HDTicketStatus) => ({
       label: o.label_agent,
       value: o.label_agent,
-      onClick: () => ticket.value.setValue.submit({ status: o.label_agent }),
+      onClick: () => ticket.value.setValue.submit({ status: o.label_agent }).catch(() => {}),
       icon: () =>
         h(IndicatorIcon, {
           class: o.parsed_color,

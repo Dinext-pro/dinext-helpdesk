@@ -211,7 +211,7 @@
 <script setup lang="ts">
 import { useScreenSize } from "@/composables/screen";
 import { useAuthStore } from "@/stores/auth";
-import { __ } from "@/translation";
+import { __, interfaceLocale } from "@/translation";
 import { Link } from "@framework/ui";
 import { useStorage } from "@vueuse/core";
 import {
@@ -270,7 +270,6 @@ const dashboardTitle = computed(() => {
 });
 
 interface ChartEmptyState {
-  // header of the card, shown untranslated only when the chart itself is missing
   chartTitle: string;
   chartSubtitle?: string;
   title: string;
@@ -332,7 +331,7 @@ const emptyStates = computed(() =>
 
 function chartEmptyState(chart: any) {
   const state = emptyStateByChart[chart?.key] ?? {
-    title: `No ${String(chart?.title).toLowerCase()} available`,
+    title: "No Data Found",
   };
   return [
     { ...state, chartTitle: chart?.title, chartSubtitle: chart?.subtitle },
@@ -370,8 +369,7 @@ const tabButtons = computed(() => {
 
 const hasAppliedFilter = computed(() =>
   Boolean(
-    filters.agent ||
-      filters.team ||
+    (isManager && !viewMyStats.value && (filters.agent || filters.team)) ||
       (filters.period && filters.period !== getLastXDays(30))
   )
 );
@@ -441,7 +439,7 @@ const teamMembers = createResource({
   },
 });
 
-const { isManager, userId } = useAuthStore();
+const { isManager, userId, language } = useAuthStore();
 
 const viewMyStats = ref(false);
 const activeTab = useStorage("dashboard_active_tab", "organization");
@@ -589,20 +587,22 @@ function formatter(range: string) {
     preset.value = __("Last 30 Days");
     return preset.value;
   }
-  let [from, to] = range.split(",");
-  return `${formatRange(from)} to ${formatRange(to)}`;
-}
-
-function formatRange(date: string) {
-  const dateObj = new Date(date);
-  return dateObj.toLocaleDateString("en-US", {
+  const dates = range.split(",").filter(Boolean)
+    .map((date) => new Date(`${date}T00:00:00Z`))
+    .filter((date) => Number.isFinite(date.valueOf()));
+  if (!dates.length) return __("Period");
+  const currentYear = dayjs().tz(window.timezone?.system).year();
+  const dateFormat = new Intl.DateTimeFormat(interfaceLocale(language), {
     month: "short",
     day: "numeric",
-    year:
-      dateObj.getFullYear() === new Date().getFullYear()
-        ? undefined
-        : "numeric",
+    year: dates.some((date) => date.getUTCFullYear() !== currentYear)
+      ? "numeric"
+      : undefined,
+    timeZone: "UTC",
   });
+  return dates.length === 2
+    ? dateFormat.formatRange(dates[0], dates[1])
+    : dateFormat.format(dates[0]);
 }
 
 watch(

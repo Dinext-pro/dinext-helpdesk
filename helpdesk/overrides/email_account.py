@@ -1,5 +1,7 @@
 import re
-from email import message_from_string
+from contextlib import ExitStack
+from email import message_from_bytes, message_from_string
+from email.errors import MissingHeaderBodySeparatorDefect
 
 import frappe
 from frappe import _
@@ -8,6 +10,9 @@ from frappe.email.doctype.email_account.email_account import EmailAccount
 from frappe.email.doctype.email_queue.email_queue import EmailQueue
 from frappe.email.receive import InboundMail
 from frappe.utils import parse_addr
+
+# transfer encodings the email parser leaves on an attached mail
+ENCODINGS = ("quoted-printable", "base64")
 
 
 def auto_generated_reason(msg) -> str | None:
@@ -61,6 +66,51 @@ class CustomInboundMail(InboundMail):
        2. If still no parent, use the References header from emails, which may contain multiple message IDs in a thread
     """
 
+    def process(self):
+        if self.flags.delivery_key:
+            providers = frappe.get_hooks("hd_inbound_receipt")
+            if len(providers) != 1:
+                frappe.throw(_("Check the inbound receipt handler configuration."))
+            return frappe.get_attr(providers[0])(self, super().process)
+        return super().process()
+
+    def reference_document(self):
+        if self._reference_document is not None:
+            return self._reference_document
+        reference = super().reference_document()
+        # Queue links can still point to an archived document after migration.
+        self._reference_document = None
+        for provider in frappe.get_hooks("hd_inbound_reference"):
+            replacement = frappe.get_attr(provider)(self, reference)
+            if replacement:
+                reference = replacement
+                break
+        self._reference_document = reference
+        return reference
+
+    def is_exist_in_system(self):
+        existing = super().is_exist_in_system()
+        for provider in frappe.get_hooks("hd_inbound_inbox"):
+            existing = frappe.get_attr(provider)(self, existing)
+        for provider in frappe.get_hooks("hd_inbound_duplicate"):
+            existing = frappe.get_attr(provider)(self, existing)
+        return existing
+
+    def match_record_by_subject_and_sender(self, doctype):
+        if doctype == "HD Ticket" and self.flags.dinext_managed_inbox:
+            from helpdesk.issue_migration.intake import match_mail_subject
+
+            return match_mail_subject(self)
+        return super().match_record_by_subject_and_sender(doctype)
+
+    def _create_reference_document(self, doctype):
+        if doctype == "HD Ticket":
+            for provider in frappe.get_hooks("hd_inbound_create_ticket"):
+                name = frappe.get_attr(provider)(self)
+                if name:
+                    return name
+        return super()._create_reference_document(doctype)
+
     def _find_communication_by_message_id(self, msg_id: str):
         """Return a Communication for msg_id, checking both Communication and EmailQueue."""
         # Direct hit: incoming email stored its message_id on Communication
@@ -99,6 +149,27 @@ class CustomInboundMail(InboundMail):
 
         self._parent_communication = ""
         return self._parent_communication
+
+    def show_attached_email_headers_in_content(self, part):
+        if part.get("Content-Transfer-Encoding", "").lower() in ENCODINGS:
+            self.decode_attached_mail(part)
+        super().show_attached_email_headers_in_content(part)
+
+    def decode_attached_mail(self, part):
+        """The email parser reads an attached mail still encoded: decode it and parse it again."""
+        part.set_payload(self.get_text_as_sent(part.get_payload(0)))
+        attached = message_from_bytes(part.get_payload(decode=True))
+        del part["Content-Transfer-Encoding"]
+        part.set_payload([attached])
+
+    def get_text_as_sent(self, attached) -> str:
+        """The parser ends the headers at a line that is not one: writing it back adds a blank line there."""
+        text = attached.as_string()
+        if any(
+            isinstance(d, MissingHeaderBodySeparatorDefect) for d in attached.defects
+        ):
+            return text.replace("\n\n", "\n", 1)
+        return text
 
 
 class CustomEmailAccount(EmailAccount):
@@ -221,7 +292,9 @@ class CustomEmailAccount(EmailAccount):
                     self.handle_bad_emails(index, message, frappe.get_traceback())
                     continue
 
-        if not self.enable_incoming:
+        if not self.enable_incoming or any(
+            frappe.get_attr(provider)(self) for provider in frappe.get_hooks("hd_inbound_paused")
+        ):
             return []
 
         try:
@@ -241,29 +314,34 @@ class CustomEmailAccount(EmailAccount):
                 email_server = self.get_incoming_server(
                     in_receive=True, email_sync_rule=email_sync_rule
                 )
-                if self.use_imap:
-                    # process all given imap folder
-                    for folder in self.imap_folder:
-                        if email_server.select_imap_folder(folder.folder_name):
-                            email_server.settings["uid_validity"] = folder.uidvalidity
-                            messages = (
-                                email_server.get_messages(
-                                    folder=f'"{folder.folder_name}"'
-                                )
-                                or {}
-                            )
-                            process_mail(messages, folder.append_to)
-                else:
-                    # process the pop3 account
-                    messages = email_server.get_messages() or {}
-                    process_mail(messages)
 
-                # close connection to mailserver
-                email_server.logout()
+                def pull_folder(append_to=None, **kwargs):
+                    with ExitStack() as stack:
+                        for provider in frappe.get_hooks("hd_inbound_capture"):
+                            stack.enter_context(frappe.get_attr(provider)(self, email_server, mails))
+                        process_mail(email_server.get_messages(**kwargs) or {}, append_to)
+
+                try:
+                    if self.use_imap:
+                        for folder in self.imap_folder:
+                            if email_server.select_imap_folder(folder.folder_name):
+                                email_server.settings["uid_validity"] = folder.uidvalidity
+                                pull_folder(folder.append_to, folder=f'"{folder.folder_name}"')
+                    else:
+                        pull_folder()
+                finally:
+                    email_server.logout()
         except Exception:
             self.log_error(
                 title=_("Error while connecting to email account {0}").format(self.name)
             )
             return []
 
+        for provider in frappe.get_hooks("hd_inbound_batch"):
+            batch = frappe.get_attr(provider)(self, mails)
+            if batch is not None:
+                # Persist MIME bytes and the pull watermark before the framework
+                # starts a separate transaction for each message.
+                frappe.db.commit()  # nosemgrep
+                return batch
         return mails

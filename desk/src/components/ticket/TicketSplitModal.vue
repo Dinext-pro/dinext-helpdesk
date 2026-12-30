@@ -1,5 +1,5 @@
 <template>
-  <Dialog title="Split ticket" v-model:open="showDialog">
+  <Dialog :title="__('Split ticket')" v-model:open="showDialog">
     <template #default>
       <div class="flex flex-col gap-4">
         <p class="text-p-base text-ink-gray-8">
@@ -8,10 +8,10 @@
           {{ __("from this email onwards will be moved to new ticket.") }}
         </p>
         <FormControl
-          label="New Ticket Subject"
+          :label="__('New Ticket Subject')"
           type="text"
           v-model="subject"
-          placeholder="Add a subject for the new ticket"
+          :placeholder="__('Add a subject for the new ticket')"
         />
         <div
           class="flex items-center gap-2 rounded-5 p-2 ring-1 ring-outline-elevation-2"
@@ -30,7 +30,7 @@
       <Button
         class="w-full"
         variant="solid"
-        label="Split into new ticket"
+        :label="__('Split into new ticket')"
         :loading="splitTicket.loading"
         :icon-left="LucideSplit"
         @click="handleTicketSplit"
@@ -47,17 +47,11 @@ import LucideSplit from "~icons/lucide/split";
 import TriangleAlert from "~icons/lucide/triangle-alert";
 
 interface Props {
-  ticket_id: string;
   communication_id: string;
 }
 
-interface E {
-  (event: "update"): void;
-  //   (event: "rowClick", row: any): void;
-}
-
 const props = defineProps<Props>();
-const emit = defineEmits<E>();
+const emit = defineEmits<{ split: [] }>();
 const showDialog = defineModel<boolean>();
 
 const subject = ref(null);
@@ -82,7 +76,7 @@ const splitTicket = createResource({
       window.location.origin + "/helpdesk/tickets/" + newTicket,
       "_blank"
     );
-    window.location.reload();
+    emit("split");
   },
 });
 

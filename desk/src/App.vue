@@ -1,12 +1,18 @@
 <template>
   <FrappeUIProvider>
     <router-view />
+    <TimesheetReminder
+      v-if="['TicketAgent', 'TicketCustomer'].includes(String($route.name))"
+      :key="$route.fullPath"
+      :ticket="String($route.params.ticketId)"
+    />
   </FrappeUIProvider>
   <Dialogs />
 </template>
 
 <script setup lang="ts">
 import { Dialogs } from "@/components/dialogs";
+import TimesheetReminder from "@/components/ticket/TimesheetReminder.vue";
 import { useConfigStore } from "@/stores/config";
 import { useFavicon } from "@vueuse/core";
 import { FrappeUIProvider, setConfig, toast, useColorScheme } from "frappe-ui";

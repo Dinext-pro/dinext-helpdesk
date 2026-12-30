@@ -10,6 +10,9 @@ from frappe import _
 from helpdesk.utils import is_admin, is_agent
 
 MAX_PINNED_COMMENTS = 5
+DESK_COMMENT_FIELDS = (
+    "comments", "assignment_logs", "attachment_logs", "info_logs", "like_logs", "workflow_logs",
+)
 
 
 def before_insert(doc, method: str | None = None):
@@ -77,3 +80,46 @@ def can_see_ticket_comments(ticket: str, user: str | None = None) -> bool:
     if not is_agent(user):
         return False
     return bool(frappe.has_permission("HD Ticket", "read", doc=ticket, user=user))
+
+
+def filter_desk_notes(response, request=None):
+    """Protect the Desk payload even when Comment XT supplies its timeline."""
+    info = frappe.response.get("docinfo")
+    if not info or info.get("doctype") != "HD Ticket" or response is None or not response.is_json:
+        return
+
+    try:
+        if can_see_ticket_comments(str(info["name"])):
+            return
+        payload = response.get_json()
+        for field in DESK_COMMENT_FIELDS:
+            if field in payload["docinfo"]:
+                payload["docinfo"][field] = []
+        for doc in payload.get("docs") or []:
+            if doc.get("doctype") == "HD Ticket":
+                doc.pop("_comments", None)
+        response.set_data(frappe.as_json(payload))
+    except Exception:
+        # Frappe logs failures in after-request hooks and still sends the response.
+        response.status_code = 403
+        response.set_data(b'{"exc_type":"PermissionError"}')
+        raise
+
+
+@frappe.whitelist()
+def get_all_replies(reference_doctype: str, reference_name: str):
+    """Apply Helpdesk's internal-note permissions at the external reply endpoint."""
+    if "frappe_comment_xt" not in frappe.get_installed_apps():
+        raise frappe.DoesNotExistError
+    canonical_type = frappe.db.get_value("DocType", reference_doctype, "name") if reference_doctype else None
+    if canonical_type == "HD Ticket" and not can_see_ticket_comments(reference_name):
+        return {}
+
+    endpoint = "frappe_comment_xt.overrides.whitelist.comment.get_all_replies"
+    overrides = frappe.get_hooks("override_whitelisted_methods", {}).get(endpoint, [])
+    handler = f"{__name__}.get_all_replies"
+    if handler in overrides:
+        # Delegate through the previously registered integration, if installed.
+        overrides = overrides[:overrides.index(handler)]
+    read_replies = frappe.get_attr(overrides[-1] if overrides else endpoint)
+    return read_replies(reference_doctype, reference_name)

@@ -1,6 +1,6 @@
 <template>
   <Dialog
-    title="Merge with another category"
+    :title="__('Merge with another category')"
     @after-leave="
       () => {
         toCategory = null;
@@ -10,39 +10,53 @@
   >
     <template #default>
       <p class="text-p-base text-ink-gray-8 mb-4">
-        This will move all articles of the
-        <span class="whitespace-nowrap font-semibold">{{ categoryTitle }}</span>
-        category to the selected category. This change is irreversible!
+        {{ __("All articles in {0} will move to the selected category. This change cannot be undone.", categoryTitle) }}
       </p>
       <Link
         class="form-control"
         doctype="HD Article Category"
-        placeholder="Select Category"
+        :placeholder="__('Select Category')"
         v-model="toCategory"
-        label="Category"
+        :label="__('Category')"
         :page-length="100"
+        :aria-invalid="missingTarget || undefined"
       />
+      <p v-if="missingTarget" class="mt-2 text-base text-ink-red-4" role="alert">
+        {{ __("Target is required") }}
+      </p>
     </template>
     <template #actions>
       <Button
         class="w-full"
         variant="solid"
-        label="Merge"
-        @click="emit('merge', categoryId, toCategory)"
+        :label="__('Merge')"
+        @click="merge"
       />
     </template>
   </Dialog>
 </template>
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, watch } from "vue";
 import { Dialog } from "frappe-ui";
 import { Link } from "@/components";
-defineProps<{
+const props = defineProps<{
   categoryId: string;
   categoryTitle: string;
 }>();
 const emit = defineEmits(["merge"]);
 const showDialog = defineModel<boolean>();
 
-const toCategory = ref("");
+const toCategory = ref<string | null>(null);
+const missingTarget = ref(false);
+watch([toCategory, showDialog], () => {
+  missingTarget.value = false;
+});
+
+function merge() {
+  if (!toCategory.value) {
+    missingTarget.value = true;
+    return;
+  }
+  emit("merge", props.categoryId, toCategory.value);
+}
 </script>

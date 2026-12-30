@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+from runpy import run_path
 import shutil
 from xml.etree import ElementTree
 import subprocess
@@ -191,8 +192,9 @@ def main():
             raise RuntimeError(f"Test failures in {report}")
 
     versions = subprocess.check_output(["bench", "version"], cwd=bench, text=True)
+    helpdesk_version = run_path(str(workspace / "helpdesk/__init__.py"))["__version__"]
     for app, expected_version in {"frappe": "15.123.1", "erpnext": "15.123.1",
-                                  "hrms": "15.64.6", "telephony": "0.0.1", "helpdesk": "15.2.1"}.items():
+                                  "hrms": "15.64.6", "telephony": "0.0.1", "helpdesk": helpdesk_version}.items():
         if not any(line.split()[:2] == [app, expected_version] for line in versions.splitlines()):
             raise RuntimeError(f"Missing expected version {app} {expected_version}:\n{versions}")
     (report_dir / "environment.json").write_text(json.dumps({
