@@ -16,6 +16,7 @@ VIRTUAL_TASK_SCENARIOS = (
     "test_receipts.run",
     "test_direct_virtual_task.run",
     "test_gantt.run",
+    "test_git.run",
 )
 SCENARIOS = (
     "test_site.run",
@@ -93,7 +94,7 @@ def check_site(bench):
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--list", action="store_true", help="List the scenarios without connecting to Frappe")
-    parser.add_argument("--virtual-task", action="store_true", help="Run mail and virtual task scenarios")
+    parser.add_argument("--virtual-task", action="store_true", help="Run mail, virtual task and Git scenarios")
     parser.add_argument("--coverage", action="store_true", help="Record coverage using the CI coverage configuration")
     args = parser.parse_args()
     scenarios = VIRTUAL_TASK_SCENARIOS if args.virtual_task else SCENARIOS

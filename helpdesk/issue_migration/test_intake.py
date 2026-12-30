@@ -297,7 +297,7 @@ def prepare_git_rollback(project, ticket):
     instance = make_gitlab_instance()
     mapping = instance + "-rollback"
     frappe.get_doc(doctype="GitLab Project Mapping", name=mapping, parent=project, parenttype="Project",
-                   parentfield="custom_git_project_mappings", gitlab_instance=instance, project=project,
+                   parentfield="custom_git_project_mappings", gitlab_instance=instance,
                    gitlab_group_path="migration", gitlab_project_path="migration/" + instance.lower(),
                    gitlab_project_id="99", default_base_branch="main", enabled=1, is_default=1).db_insert()
     key = ticket_key(ticket)

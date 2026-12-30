@@ -24,7 +24,7 @@ def seed(port, secret, token):
     set_encrypted_password("GitLab Instance", instance, secret, "webhook_secret")
     set_encrypted_password("User", owner, token, "custom_gitlab_branch_api_token")
     frappe.get_doc(doctype="GitLab Project Mapping", name=mapping, parent=key, parenttype="Project",
-                   parentfield="custom_git_project_mappings", gitlab_instance=instance, project=key,
+                   parentfield="custom_git_project_mappings", gitlab_instance=instance,
                    gitlab_group_path="migration", gitlab_project_path=project, gitlab_project_id="99",
                    branch_naming_template="feature/{key}", default_base_branch="main",
                    enabled=1, is_default=1).db_insert()
