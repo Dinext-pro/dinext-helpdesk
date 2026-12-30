@@ -350,11 +350,11 @@ function getValueControl(f) {
       type: "select",
       options: [
         {
-          label: "Set",
+          label: __("Field is set"),
           value: "set",
         },
         {
-          label: "Not Set",
+          label: __("Field is not set"),
           value: "not set",
         },
       ],
@@ -415,7 +415,7 @@ function getValuePlaceholder(f) {
   if (operator === "like" || operator === "not like") {
     return isNumber ? __("%100%") : __("%John%");
   }
-  if (operator === "is" || operator === "is not") return __("Set");
+  if (operator === "is" || operator === "is not") return __("Field is set");
   if (operator === "timespan") return __("Last Week");
   if (isNumber) return __("1000");
   if (typeDate.includes(fieldtype)) return __("01/01/2022");

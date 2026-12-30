@@ -63,6 +63,17 @@ def run():
         assert translations["Could not add the comment"] == "Не удалось добавить комментарий"
         assert translations["Instant, top-notch help"] == "Помогли сразу и отлично"
         assert all(token in translations["{0} out of {1}"] for token in ("{0}", "{1}"))
+        assert translations["Compared with {0}"] == "Сравнение с периодом «{0}»"
+        assert translations["Field is set"] == "Поле заполнено"
+        assert translations["Field is not set"] == "Поле не заполнено"
+        assert translations["Clear filters"] == "Сбросить фильтры"
+        assert translations["Desk workspace"] == "Рабочий стол"
+        assert translations["Preferences"] == "Предпочтения"
+        assert translations["Tomorrow"] == "Завтра"
+        agent_status = ("Active: The agent is available and working.<br>\n"
+                        "Away: The agent is temporarily unreachable.<br>\n"
+                        "Unavailable: The agent is off and unavailable.")
+        assert translations[agent_status].startswith("Активен: сотрудник на связи")
         assert frappe.db.get_value("HD Ticket", fixture["ticket"], "priority") == "High"
         fields = ["language", "time_zone"]
         peer_preferences = frappe.db.get_value("User", fixture["other"], fields)

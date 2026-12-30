@@ -242,11 +242,11 @@ function getValueControl() {
       type: "select",
       options: [
         {
-          label: "Set",
+          label: __("Field is set"),
           value: "set",
         },
         {
-          label: "Not Set",
+          label: __("Field is not set"),
           value: "not set",
         },
       ],
