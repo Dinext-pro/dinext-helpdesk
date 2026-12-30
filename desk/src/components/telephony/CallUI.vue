@@ -6,7 +6,7 @@
     :title="__('Make call')"
     :actions="[
       {
-        label: `Call using ${callMedium}`,
+        label: __('Call using {0}', [callMedium]),
         variant: 'solid',
         onClick: makeCallUsing,
       },
@@ -18,14 +18,14 @@
         <FormControl
           type="select"
           v-model="callMedium"
-          :label="'Calling Medium'"
+          :label="__('Calling Medium')"
           :options="['Twilio', 'Exotel']"
         />
         <div class="flex flex-col gap-1">
           <FormControl
             type="checkbox"
             v-model="isDefaultMedium"
-            :label="`Make ${callMedium} as default calling medium`"
+            :label="__('Use {0} as the default calling medium', [callMedium])"
           />
 
           <div v-if="isDefaultMedium" class="text-sm text-ink-gray-4">

@@ -46,7 +46,7 @@
             v-if="!props.condition[0]"
             disabled
             type="text"
-            :placeholder="'operator'"
+            :placeholder="__('Operator')"
             class="w-full"
           />
           <FormControl
@@ -64,7 +64,7 @@
             v-if="!props.condition[0]"
             disabled
             type="text"
-            :placeholder="'condition'"
+            :placeholder="__('Condition')"
             class="w-full"
           />
           <component
@@ -72,7 +72,7 @@
             :is="getValueControl()"
             v-model="props.condition[2]"
             @change="updateValue"
-            :placeholder="'condition'"
+            :placeholder="__('Condition')"
           />
         </div>
       </div>
@@ -109,6 +109,7 @@
 </template>
 
 <script setup lang="ts">
+import { __ } from "@/translation";
 import { StarRating } from "@/components";
 import { Link } from "@framework/ui";
 import {
@@ -169,7 +170,7 @@ const dropdownOptions = computed(() => {
 
   if (!props.isGroup && props.level < 4) {
     options.push({
-      label: "Turn into a group",
+      label: __("Turn into a group"),
       icon: () => h(GroupIcon),
       onClick: () => {
         emit("turnIntoGroup");
@@ -179,7 +180,7 @@ const dropdownOptions = computed(() => {
 
   if (props.isGroup) {
     options.push({
-      label: "Ungroup conditions",
+      label: __("Ungroup conditions"),
       icon: () => h(UnGroupIcon),
       onClick: () => {
         emit("unGroupConditions");
@@ -188,7 +189,7 @@ const dropdownOptions = computed(() => {
   }
 
   options.push({
-    label: "Remove",
+    label: __("Remove"),
     icon: "lucide-trash-2",
     theme: "red",
     onClick: () => {
@@ -198,7 +199,7 @@ const dropdownOptions = computed(() => {
   });
 
   options.push({
-    label: "Remove group",
+    label: __("Remove group"),
     icon: "lucide-trash-2",
     theme: "red",
     onClick: () => {
@@ -426,7 +427,7 @@ function getOperators() {
   }
   const op = options.find((o) => o.value == props.condition[1]);
   props.condition[1] = op?.value || options[0].value;
-  return options;
+  return options.map((option) => ({ ...option, label: __(option.label) }));
 }
 
 function getDefaultValue(field) {

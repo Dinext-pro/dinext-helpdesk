@@ -2,7 +2,7 @@
   <Dialog
     v-model:open="dialog.show"
     size="sm"
-    :title="dialog.editing ? 'Edit Holiday' : 'Add Holiday'"
+    :title="dialog.editing ? __('Edit Holiday') : __('Add Holiday')"
     @after-leave="resetForm"
   >
     <template #default>
@@ -61,6 +61,7 @@
 </template>
 
 <script setup lang="ts">
+import { __ } from "@/translation";
 import { getDateFormat, getFormattedDate } from "@/utils";
 import {
   Dialog,
@@ -116,9 +117,10 @@ const onSave = () => {
 
   if (holidayDate.isBefore(fromDate) || holidayDate.isAfter(toDate)) {
     toast.error(
-      `Holiday date must be between ${getFormattedDate(
-        holidayData.value.from_date
-      )} and ${getFormattedDate(holidayData.value.to_date)}`
+      __("Holiday date must be between {0} and {1}.", [
+        getFormattedDate(holidayData.value.from_date),
+        getFormattedDate(holidayData.value.to_date),
+      ])
     );
     return;
   }
@@ -136,7 +138,7 @@ const onSave = () => {
       getFormattedDate(holidayExists.holiday_date) !==
         getFormattedDate(dialog.value.editing.holiday_date)
     ) {
-      toast.error("Holiday already exists");
+      toast.error(__("Holiday already exists"));
       return;
     }
     const holidayIndex = holidayData.value.holidays.indexOf(
@@ -153,7 +155,7 @@ const onSave = () => {
         getFormattedDate(dialog.value.holiday_date)
     );
     if (index !== -1) {
-      toast.error("Holiday already exists");
+      toast.error(__("Holiday already exists"));
       return;
     }
     holidayData.value.holidays.push({

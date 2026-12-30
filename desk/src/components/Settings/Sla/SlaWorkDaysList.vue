@@ -98,12 +98,12 @@ const columns = computed<Column[]>(() => [
     width: "minmax(6.5rem, 1fr)",
   },
   {
-    label: "Start time",
+    label: __("Start time"),
     key: "start_time",
     isRequired: true,
   },
   {
-    label: "End time",
+    label: __("End time"),
     key: "end_time",
     isRequired: true,
   },

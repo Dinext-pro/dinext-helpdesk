@@ -61,6 +61,7 @@
 </template>
 
 <script setup lang="ts">
+import { __ } from "@/translation";
 import {
   slaActiveScreen,
   slaData,
@@ -122,7 +123,7 @@ const addRow = () => {
   );
 
   if (availablePriorities.length === 0) {
-    toast.error("All available priorities have already been added");
+    toast.error(__("All available priorities have already been added"));
     return;
   }
 
@@ -138,27 +139,27 @@ const addRow = () => {
 
 const columns = computed(() => [
   {
-    label: "Priority",
+    label: __("Priority"),
     key: "priority",
     isRequired: true,
   },
   {
-    label: "Default priority",
+    label: __("Default priority"),
     key: "default_priority",
     isRequired: true,
   },
   {
-    label: "First response time",
+    label: __("First response time"),
     key: "response_time",
     isRequired: true,
   },
   {
-    label: "Resolution time",
+    label: __("Resolution time"),
     key: "resolution_time",
     isRequired: true,
   },
   //   slaData.value.apply_sla_for_resolution && {
-  //     label: "Resolution time",
+  //     label: __("Resolution time"),
   //     key: "resolution_time",
   //     isRequired: Boolean(slaData.value.apply_sla_for_resolution),
   //   },

@@ -70,6 +70,9 @@ def run():
         assert translations["Desk workspace"] == "Рабочий стол"
         assert translations["Preferences"] == "Предпочтения"
         assert translations["Tomorrow"] == "Завтра"
+        assert translations["And"] == "И"
+        assert translations["Call using {0}"] == "Позвонить через {0}"
+        assert "{0}" in translations["Priority {0}: Response time is required."]
         agent_status = ("Active: The agent is available and working.<br>\n"
                         "Away: The agent is temporarily unreachable.<br>\n"
                         "Unavailable: The agent is off and unavailable.")

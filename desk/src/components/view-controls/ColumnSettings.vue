@@ -116,7 +116,7 @@
                 class="sm:w-full w-52"
                 v-model="column.width"
                 placeholder="10rem"
-                :description="'Width can be in number, pixel or rem (eg. 3, 30px, 10rem)'"
+                :description="__('Width can be in number, pixel or rem (eg. 3, 30px, 10rem)')"
                 :debounce="500"
               />
             </div>
